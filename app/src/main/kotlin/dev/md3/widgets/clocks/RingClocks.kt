@@ -11,6 +11,9 @@ import dev.md3.widgets.engine.Shapes
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.WidgetSpec
 import dev.md3.widgets.engine.alpha
+import dev.md3.widgets.engine.choice
+import dev.md3.widgets.engine.digits
+import dev.md3.widgets.engine.toggle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot

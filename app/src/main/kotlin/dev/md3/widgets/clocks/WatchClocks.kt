@@ -2,11 +2,18 @@ package dev.md3.widgets.clocks
 
 import android.graphics.Color
 import dev.md3.widgets.engine.Family
+import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Pen
 import dev.md3.widgets.engine.Shapes
+import dev.md3.widgets.engine.Sym
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.WidgetSpec
 import dev.md3.widgets.engine.alpha
+import dev.md3.widgets.engine.choice
+import dev.md3.widgets.engine.digits
+import dev.md3.widgets.engine.plain
+import dev.md3.widgets.engine.range
+import dev.md3.widgets.engine.toggle
 import kotlin.math.PI
 import kotlin.math.hypot
 import kotlin.math.max
@@ -36,7 +43,7 @@ private fun Pen.shortTicks(radius: Float, color: Int, long: Float, short: Float,
 
 // ConcentricClockWidget
 val ConcentricClock = WidgetSpec(
-    "concentric_clock", "Concentric", WATCH, usesWeather = true, usesStatus = true,
+    "concentric_clock", "Concentric", WATCH, needs = setOf(Need.WEATHER, Need.STATUS),
     own = listOf(
         choice(
             "dialStyle", "Dial", "concentric", "concentric" to "Concentric", "outer_only" to "Outer ring",
@@ -120,7 +127,7 @@ private fun Pen.concentric() {
             val label = at.status.weather?.sunset?.let(::clockTime) ?: "--:--"
             val style = plain(16.9f, true)
             val left = cx - (18 + 3 + measure(label, style)) / 2
-            icon('\uE81A', 18f, colors.text, left + 9, 26.4f, 1)
+            icon(Sym.sunny, 18f, colors.text, left + 9, 26.4f, 1)
             text(label, style, colors.text, left + 21, 26.4f, 0f, 0.5f)
         }
         val bottom = set.choice("bottomSubDialContent")
@@ -131,7 +138,7 @@ private fun Pen.concentric() {
             val label = if (battery) "${at.status.battery ?: "--"}%" else "${at.status.weather?.temperature ?: "--"}°"
             val style = plain(10.8f, true)
             val left = cx - (12 + 3 + measure(label, style)) / 2
-            icon(if (!battery) '\uE1FF' else if (at.status.charging) '\uE1A3' else '\uE1A5', 12f, colors.accent, left + 6, y)
+            icon(if (!battery) Sym.device_thermostat else if (at.status.charging) Sym.battery_charging_full else Sym.battery_full, 12f, colors.accent, left + 6, y)
             text(label, style, colors.onPillBg, left + 15, y, 0f, 0.5f)
         }
         if (set.bool("showHourText")) {
@@ -274,7 +281,7 @@ private fun Pen.clockTime(minutes: Int): String {
 
 // WearOSClockWidget
 val WearOsClock = WidgetSpec(
-    "clock_wearos", "Wear OS", WATCH, usesWeather = true, usesStatus = true,
+    "clock_wearos", "Wear OS", WATCH, needs = setOf(Need.WEATHER, Need.STATUS),
     own = listOf(
         toggle("showBezelRing", "Bezel", group = "Face"),
         toggle("showOuterNumbers", "Outer numbers", group = "Face"),
@@ -312,7 +319,7 @@ val WearOsClock = WidgetSpec(
         ticks(12) { i, angle -> if (i != 0 && i != 3) upright(two(i * 5), digits(12f, true), white, angle, r) }
         shortTicks(r, white, 7f, 4f, 2.2f, 1.4f, 0.28f, 0.16f)
     }
-    if (set.bool("showDistroLogo")) icon('\uE859', 14f, white, cx, cy - 240 * 0.96f * 0.37f)
+    if (set.bool("showDistroLogo")) icon(Sym.android, 14f, white, cx, cy - 240 * 0.96f * 0.37f)
     if (set.bool("showSunsetComplication")) sunsetDial(cx + 6, o + w * 0.17f, w * 0.18f)
     if (set.bool("showDigitalTimePill")) {
         val x = o + w * 0.20f
@@ -330,12 +337,12 @@ val WearOsClock = WidgetSpec(
         center(at.status.battery?.toString() ?: "--", digits(ph / 2, true), colors.primary, x + pw / 2, cy)
     }
     if (set.bool("showHourSubDial")) hourDial(o + w * 0.35f, o + w * 0.63f, w * 0.22f)
-    if (bedtime) icon('\uE1F9', 11f, white, cx, o + w * 0.994f - 5.5f, 1)
+    if (bedtime) icon(Sym.bedtime, 11f, white, cx, o + w * 0.994f - 5.5f, 1)
     if (set.bool("showKdeConnect")) {
         val on = at.status.online
         val y = o + w * 0.38f + 19
         circle(cx + 38, y, 19f, colors.secondaryContainer.alpha(if (on) 1f else 0.4f))
-        icon(if (on) '\uE7BA' else '\uE201', 22f, colors.onSecondaryContainer.alpha(if (on) 1f else 0.55f), cx + 38, y, 1)
+        icon(if (on) Sym.mobile else Sym.mobile_off, 22f, colors.onSecondaryContainer.alpha(if (on) 1f else 0.55f), cx + 38, y, 1)
     }
     if (set.bool("showDateComplication")) {
         val y = o + w * 0.58f
@@ -371,7 +378,7 @@ private fun Pen.sunsetDial(x: Float, y: Float, size: Float) {
         }
     }
     center(sunset?.let(::clockTime) ?: "--:--", plain(size * 0.22f, true), Color.WHITE, x, my - 2)
-    icon('\uE81A', 12f, Color.WHITE, x, y + size * 0.98f - 4.5f, 1)
+    icon(Sym.sunny, 12f, Color.WHITE, x, y + size * 0.98f - 4.5f, 1)
 }
 
 private fun Pen.hourDial(x: Float, y: Float, size: Float) {
@@ -395,7 +402,7 @@ private val SIDES = arrayOf("weather" to "Weather", "battery" to "Battery", "mem
 
 // WearOSArcClock
 val WearOsArcClock = WidgetSpec(
-    "wearos_arc_clock", "Wear OS arc", WATCH, usesWeather = true, usesStatus = true,
+    "wearos_arc_clock", "Wear OS arc", WATCH, needs = setOf(Need.WEATHER, Need.STATUS),
     own = listOf(
         toggle("enableBackgroundPattern", "Dotted background", group = "Face"),
         toggle("blackBackground", "Black background", false, "Face"),
@@ -506,8 +513,8 @@ private fun Pen.gauge(kind: String, x: Float, y: Float, color: Int, track: Int) 
     val middle = top + style.height + 1 + iconHeight / 2
     when (kind) {
         "weather" -> weatherIcon(status.weather?.icon ?: "clear_day", x - 6.5f, middle - 6.5f, 13f)
-        "battery" -> icon(if (status.charging) '\uE1A3' else '\uE1A4', 13f, color, x, middle)
-        "storage" -> icon('\uE1DB', 13f, color, x, middle)
-        else -> icon('\uE322', 13f, color, x, middle)
+        "battery" -> icon(if (status.charging) Sym.battery_charging_full else Sym.battery_full, 13f, color, x, middle)
+        "storage" -> icon(Sym.storage, 13f, color, x, middle)
+        else -> icon(Sym.memory, 13f, color, x, middle)
     }
 }

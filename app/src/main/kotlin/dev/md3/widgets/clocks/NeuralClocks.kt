@@ -3,11 +3,13 @@ package dev.md3.widgets.clocks
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import dev.md3.widgets.engine.Neural
+import dev.md3.widgets.engine.NeuralKit
 import dev.md3.widgets.engine.Pen
 import dev.md3.widgets.engine.Rounding
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.WidgetSpec
 import dev.md3.widgets.engine.mix
+import dev.md3.widgets.engine.toggle
 
 private const val NEURAL = "Neural"
 
@@ -17,30 +19,18 @@ private val OPTIONS = listOf(
     // A launcher picture can only change once a minute, so there is no option for seconds.
 )
 
-/** Colours and tiles the two neural clocks share. */
-private class NeuralKit(val pen: Pen) {
+/** The date, icon and part of day the two neural clocks share. */
+private class ClockKit(val pen: Pen) {
     private val c = pen.colors
-    val standard = c.scheme == "default" && !pen.set.bool("useSchemeBackground")
-    val primaryText = if (standard) c.onSurface else c.text
-    private val inverse = c.m3.inverseSurface.toArgb()
-    private val primaryTile =
-        if (c.dark) FloatArray(3).let { ColorUtils.colorToHSL(inverse, it); it[2] = 0.98f; ColorUtils.HSLToColor(it) } else inverse
-    val onPrimaryTile = c.m3.inversePrimary.toArgb()
-    val onTonalTile = if (c.scheme == "inverse_surface") inverse else c.onPillFill
+    val neural = NeuralKit(pen)
+    val primaryText get() = neural.text
+    val onPrimaryTile get() = neural.onPrimaryTile
+    val onTonalTile get() = neural.onTonalTile
 
-    fun card() {
-        val low = if (c.dark) c.m3.surfaceContainerLow.toArgb() else c.m3.surfaceContainerLowest.toArgb()
-        val surface = pen.tint(if (standard) mix(low, c.accent, if (c.dark) 0.90f else 0.94f) else c.card)
-        val light = if (c.dark) mix(c.onAccent, c.accent, 0.78f) else c.accent
-        val dots = if (c.dark) c.accent else c.onAccent
-        Neural.card(pen, pen.width, pen.height, Rounding.VERY_LARGE, surface, light, dots)
-    }
+    fun card() = neural.card()
 
     fun tile(x: Float, y: Float, w: Float, h: Float, radius: Float, primary: Boolean, lights: List<Float>, emphasis: Float) =
-        Neural.tile(
-            pen, x, y, w, h, radius, if (primary) primaryTile else c.pillFill, c.accent,
-            if (primary) onPrimaryTile else onTonalTile, lights, emphasis,
-        )
+        neural.tile(x, y, w, h, radius, primary, lights, emphasis)
 
     fun badge(x: Float, y: Float, size: Float, textSize: Float, wght: Int) {
         pen.shape("Sunny", x, y, size, c.accent)
@@ -64,7 +54,7 @@ private fun Pen.weekday() = at.date("EEEE").replaceFirstChar { it.uppercase(at.l
 
 // NeuralClockWidget
 val NeuralClock = WidgetSpec("clock_neural", "Neural", NEURAL, 492f, own = OPTIONS, bleed = 12f, without = setOf("shadow")) {
-    val kit = NeuralKit(this)
+    val kit = ClockKit(this)
     kit.card()
     kit.tile(18f, 18f, 248f, 204f, 34f, true, listOf(0.08f, 0.14f, 0.90f, 0.90f), 0.42f)
     val hours = fit(at.hours, Type(102f, 940, 128, 100, 144), 208f, 98f, 78f)
@@ -93,7 +83,7 @@ val NeuralClock = WidgetSpec("clock_neural", "Neural", NEURAL, 492f, own = OPTIO
 
 // NeuralTallClockWidget
 val NeuralTallClock = WidgetSpec("clock_neural_tall", "Neural tall", NEURAL, 240f, 492f, own = OPTIONS, bleed = 12f, without = setOf("shadow")) {
-    val kit = NeuralKit(this)
+    val kit = ClockKit(this)
     kit.card()
     val showDate = set.bool("showDate")
     if (showDate) {

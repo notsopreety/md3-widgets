@@ -9,11 +9,11 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.core.content.edit
+import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Weather
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import java.time.LocalDateTime
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -37,12 +37,19 @@ object WeatherStore {
     /** The last report, unless it is too old to be true. */
     fun latest(context: Context): Weather? {
         val prefs = prefs(context)
-        if (System.currentTimeMillis() - prefs.getLong("time", 0) > STALE) return null
-        return Weather(
-            prefs.getString("city", "")!!, prefs.getInt("temperature", 0), prefs.getString("icon", "cloudy")!!,
-            prefs.getInt("sunrise", 0), prefs.getInt("sunset", 0),
-        )
+        val time = prefs.getLong("time", 0)
+        if (System.currentTimeMillis() - time > STALE) return null
+        cached?.let { (at, weather) -> if (at == time) return weather }
+        return try {
+            Weather.parse(JSONObject(prefs.getString("report", "")!!), prefs.getString("city", "")!!).also { cached = time to it }
+        } catch (_: JSONException) {
+            null
+        }
     }
+
+    /** The parsed report and when it came, so a redraw does not read it again. */
+    @Volatile
+    private var cached: Pair<Long, Weather>? = null
 
     /** Fetches and saves a report. Returns false if no such city exists. Call off the main thread. */
     @Throws(IOException::class, JSONException::class)
@@ -63,41 +70,20 @@ object WeatherStore {
         val report = get(
             "https://api.open-meteo.com/v1/forecast",
             "latitude" to prefs.getString("lat", "")!!, "longitude" to prefs.getString("lon", "")!!,
-            "current" to "temperature_2m,weather_code,is_day", "daily" to "sunrise,sunset", "forecast_days" to "1",
-            "timezone" to "auto", "temperature_unit" to if (fahrenheit) "fahrenheit" else "celsius",
+            "current" to "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,uv_index",
+            "daily" to "sunrise,sunset,temperature_2m_max,temperature_2m_min,weather_code",
+            "hourly" to "temperature_2m,weather_code", "timezone" to "auto",
+            "temperature_unit" to if (fahrenheit) "fahrenheit" else "celsius",
+            "wind_speed_unit" to if (fahrenheit) "mph" else "kmh",
         )
         // The user may have typed another city meanwhile.
         if (city(context) != query) return true
-        val now = report.getJSONObject("current")
-        val day = report.getJSONObject("daily")
-        fun minutes(key: String) = LocalDateTime.parse(day.getJSONArray(key).getString(0)).let { it.hour * 60 + it.minute }
+        Weather.parse(report, "") // Throws on anything unusable, before it replaces a good report.
         prefs.edit {
-            putInt("temperature", Math.round(now.getDouble("temperature_2m")).toInt())
-            putString("icon", icon(now.getInt("weather_code"), now.getInt("is_day") == 1))
-            putInt("sunrise", minutes("sunrise"))
-            putInt("sunset", minutes("sunset"))
+            putString("report", report.toString())
             putLong("time", System.currentTimeMillis())
         }
         return true
-    }
-
-    /** WMO weather codes to the names of the shell's icons. */
-    private fun icon(code: Int, day: Boolean): String {
-        val part = if (day) "day" else "night"
-        return when (code) {
-            0 -> "clear_$part"
-            1 -> "mostly_clear_$part"
-            2 -> "partly_cloudy_$part"
-            45, 48 -> "haze_fog_dust_smoke"
-            51, 53, 55 -> "drizzle"
-            56, 57, 66, 67 -> "icy"
-            61, 63, 80, 81 -> "showers_rain"
-            65, 82 -> "heavy_rain"
-            71, 73, 77, 85 -> "showers_snow"
-            75, 86 -> "heavy_snow"
-            95, 96, 99 -> "isolated_thunderstorms"
-            else -> "cloudy"
-        }
     }
 
     private fun get(address: String, vararg query: Pair<String, String>): JSONObject {
@@ -121,7 +107,7 @@ class WeatherJob : JobService() {
             var retry = false
             try {
                 WeatherStore.fetch(this)
-                Updater.refresh(this, { _, spec -> spec.usesWeather })
+                Updater.refresh(this, { _, spec -> Need.WEATHER in spec.needs })
             } catch (e: IOException) {
                 Log.i("WeatherJob", "No weather: ${e.message}")
                 retry = true
@@ -137,12 +123,21 @@ class WeatherJob : JobService() {
 
     companion object {
         private const val ID = 1
+        private const val NOW = 2
+
+        /** Fetches once as soon as there is a network; the user asked by tapping a widget. */
+        fun now(context: Context) {
+            if (WeatherStore.city(context).isEmpty()) return
+            context.getSystemService(JobScheduler::class.java).schedule(
+                JobInfo.Builder(NOW, ComponentName(context, WeatherJob::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build(),
+            )
+        }
 
         /** Starts or stops the hourly job to match what is placed. Cheap when nothing changed. */
         fun plan(context: Context) {
             val app = context.applicationContext
             val jobs = app.getSystemService(JobScheduler::class.java)
-            val wanted = WeatherStore.city(app).isNotEmpty() && Updater.placed(app).values.any { it.usesWeather }
+            val wanted = WeatherStore.city(app).isNotEmpty() && Updater.placed(app).values.any { Need.WEATHER in it.needs }
             val planned = jobs.getPendingJob(ID) != null
             if (wanted && !planned) {
                 jobs.schedule(

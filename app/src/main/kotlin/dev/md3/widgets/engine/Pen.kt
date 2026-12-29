@@ -28,6 +28,7 @@ import kotlin.math.sqrt
 object Rounding {
     const val SMALL = 12f
     const val NORMAL = 17f
+    const val WINDOW = 18f
     const val LARGE = 24f
     const val VERY_LARGE = 32f
 }
@@ -58,6 +59,14 @@ class Pen(
     val cx get() = width / 2
     val cy get() = height / 2
     val shadows = set.bool("shadow")
+
+    /** Parts that were made tappable while drawing. */
+    val zones = mutableListOf<Zone>()
+
+    /** Makes a part of the picture answer taps with [action]; [label] is what a screen reader says. */
+    fun zone(x: Float, y: Float, w: Float, h: Float, action: Action, label: String) {
+        zones += Zone(x, y, w, h, action, label)
+    }
 
     /** A background colour with the widget's own opacity applied. */
     fun tint(color: Int): Int = if (set.bool("tint")) color.fade(set.int("tintOpacity") / 100f) else color
@@ -156,6 +165,34 @@ class Pen(
         return text.take(end).trimEnd() + "…"
     }
 
+    /** Breaks a text at its spaces into at most [lines] lines; the last one is cut short if need be. */
+    fun wrap(text: String, style: Type, maxWidth: Float, lines: Int): List<String> {
+        val out = mutableListOf<String>()
+        var rest = text.trim()
+        while (rest.isNotEmpty() && out.size < lines - 1 && measure(rest, style) > maxWidth) {
+            var end = rest.length
+            while (end > 0 && measure(rest.take(end), style) > maxWidth) end = rest.lastIndexOf(' ', end - 1)
+            // A single word that is too long is left for the last line to shorten.
+            if (end <= 0) break
+            out += rest.take(end)
+            rest = rest.drop(end).trim()
+        }
+        if (rest.isNotEmpty()) out += elide(rest, style, maxWidth)
+        return out
+    }
+
+    /** Draws wrapped lines from [y] down, [leading] line heights apart. Returns the height used. */
+    fun paragraph(
+        text: String, style: Type, color: Int, x: Float, y: Float, maxWidth: Float, lines: Int,
+        leading: Float = 1f, ax: Float = 0f, alpha: Float = 1f,
+    ): Float {
+        val step = style.height * leading
+        val all = wrap(text, style, maxWidth, lines)
+        // Qt takes the room it saves off the top of each line.
+        all.forEachIndexed { i, line -> text(line, style, color, x, y + step * i - (style.height - step), ax, 0f, alpha) }
+        return step * all.size
+    }
+
     fun icon(symbol: Char, size: Float, color: Int, x: Float, y: Float, fill: Int = 0, alpha: Float = 1f) =
         center(symbol.toString(), Type(size, family = Family.ICON, fill = fill), color, x, y, alpha)
 
@@ -178,6 +215,12 @@ class Pen(
         val r = minOf(radius, w / 2, h / 2)
         box.set(x, y, x + w, y + h)
         canvas.drawRoundRect(box, r, r, fill(color))
+    }
+
+    /** A bottom edge where long lists end: from see-through to [color]. */
+    fun fadeOut(x: Float, y: Float, w: Float, h: Float, color: Int) {
+        val shader = LinearGradient(0f, y, 0f, y + h, color.alpha(0f), color, Shader.TileMode.CLAMP)
+        canvas.drawRect(x, y, x + w, y + h, fill(Color.BLACK).apply { this.shader = shader })
     }
 
     fun border(x: Float, y: Float, w: Float, h: Float, radius: Float, thickness: Float, color: Int) {
@@ -242,6 +285,7 @@ class Pen(
 
     /** Draws [block] as one picture at [alpha], so that parts that overlap do not add up. */
     inline fun faded(alpha: Float, block: () -> Unit) {
+        if (alpha == 1f) return block()
         val saved = canvas.saveLayerAlpha(null, (alpha * 255).toInt())
         block()
         canvas.restoreToCount(saved)
@@ -341,10 +385,12 @@ class Pen(
 
     /** A soft dark rim along the inside of a circle. */
     fun innerShadow(x: Float, y: Float, radius: Float, softness: Float, alpha: Float) {
-        val inside = Path().apply { addCircle(x, y, radius, Path.Direction.CW) }
-        val outside = Path().apply {
-            addCircle(x, y, radius, Path.Direction.CW)
-            addRect(x - radius * 2, y - radius * 2, x + radius * 2, y + radius * 2, Path.Direction.CW)
+        innerShadow(Path().apply { addCircle(x, y, radius, Path.Direction.CW) }, softness, alpha)
+    }
+
+    fun innerShadow(inside: Path, softness: Float, alpha: Float) {
+        val outside = Path(inside).apply {
+            addRect(-width, -height, width * 2, height * 2, Path.Direction.CW)
             fillType = Path.FillType.EVEN_ODD
         }
         clipped(inside) {
@@ -353,6 +399,24 @@ class Pen(
     }
 
     // Shared pieces
+
+    /** Stands in for a widget that still needs something from the user. */
+    fun notice(missing: Missing) {
+        card()
+        val low = height < 160
+        val style = Type(if (low) 15f else 17f, 550, 100, 100)
+        val lines = wrap(missing.text, style, width - if (low) 96 else 40, 3)
+        if (low) {
+            shape("Cookie9Sided", 14f, cy - 26, 52f, colors.accent)
+            icon(missing.symbol, 26f, colors.onAccent, 40f, cy, 1)
+            lines.forEachIndexed { i, line -> text(line, style, colors.text, 78f, cy + (i - lines.size / 2f) * style.height) }
+        } else {
+            val top = cy - (72 + 12 + lines.size * style.height) / 2
+            shape("Cookie9Sided", cx - 36, top, 72f, colors.accent)
+            icon(missing.symbol, 34f, colors.onAccent, cx, top + 36, 1)
+            lines.forEachIndexed { i, line -> text(line, style, colors.text, cx, top + 84 + i * style.height, 0.5f) }
+        }
+    }
 
     /** Material's progress ring: a wavy indicator, a flat track and a gap between them. */
     fun progressRing(

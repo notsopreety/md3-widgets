@@ -1,5 +1,6 @@
 package dev.md3.widgets.ui
 
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -30,11 +31,23 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.md3.widgets.engine.Picture
 import dev.md3.widgets.engine.Renderer
+import dev.md3.widgets.engine.Samples
+import dev.md3.widgets.widget.StatusSource
 import dev.md3.widgets.widget.Updater
 import dev.md3.widgets.widget.WidgetStore
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+
+/** At most this much memory for pictures of the gallery. */
+private const val CACHE = 24 * 1024 * 1024
+
+private val pictures = object : LruCache<List<Any?>, Picture>(CACHE) {
+    override fun sizeOf(key: List<Any?>, value: Picture) = value.bitmap.byteCount + (value.second?.byteCount ?: 0)
+}
+
+/** Frees what can be drawn again. */
+fun trimPreviews() = pictures.evictAll()
 
 /** The current minute, counted only while the screen is visible. */
 @Composable
@@ -55,7 +68,8 @@ fun rememberMinute(): State<Long> {
 
 /**
  * The widget exactly as the home screen shows it, from the same renderer, on the same background
- * thread. [version] changes whenever its settings do.
+ * thread. What is not set up yet is shown with made-up contents. [version] changes whenever its
+ * settings do. Pictures are kept, so scrolling back through the gallery draws nothing twice.
  */
 @Composable
 fun WidgetPreview(scope: WidgetStore.Scope, version: Int, minute: Long, modifier: Modifier = Modifier, seconds: Boolean = false) {
@@ -69,8 +83,14 @@ fun WidgetPreview(scope: WidgetStore.Scope, version: Int, minute: Long, modifier
         var picture by remember(scope.spec.id) { mutableStateOf<Picture?>(null) }
         LaunchedEffect(scope.spec.id, scope.widgetId, version, minute, dark, configuration, width, height) {
             picture = withContext(Updater.dispatcher) {
-                val at = Updater.moment(context, listOf(scope))
-                Renderer.draw(context, scope.spec, WidgetStore.values(context, scope), at, dark, width, height)
+                val values = WidgetStore.values(context, scope)
+                val status = Samples.fill(StatusSource.read(context, listOf(scope)), scope.spec)
+                val at = Updater.moment(context, listOf(scope), status)
+                val key = listOf(
+                    scope.spec.id, values.signature(), status, at.now.toLocalDate(),
+                    (at.hour24 * 60 + at.minute) / scope.spec.pace.minutes, dark, configuration.hashCode(), width, height,
+                )
+                pictures[key] ?: Renderer.draw(context, scope.spec, values, at, dark, width, height).also { pictures.put(key, it) }
             }
         }
         val shown = picture ?: return@BoxWithConstraints

@@ -16,17 +16,14 @@ data class Status(
     val event: Pair<String, String> = "" to "",
     val alarm: Pair<String, String> = "" to "",
     val weather: Weather? = null,
+    /** Everything from the start of the month to five weeks from now, by time. */
+    val agenda: List<Event>? = null,
+    /** Why something is missing, for the widgets that are about nothing else. */
+    val missing: Map<Need, Missing> = emptyMap(),
 )
 
-data class Weather(
-    val city: String,
-    val temperature: Int,
-    /** Name of a picture in assets/weather. */
-    val icon: String,
-    /** Minutes after midnight. */
-    val sunrise: Int,
-    val sunset: Int,
-)
+/** What to tell the user in place of a widget that has nothing to show yet. */
+data class Missing(val symbol: Char, val text: String, val action: String = Action.SETTINGS)
 
 /** The instant a clock is drawn at, with the texts nearly every clock needs. */
 class Moment(
@@ -53,6 +50,12 @@ class Moment(
         hour24 < 18 -> "Afternoon"
         hour24 < 22 -> "Evening"
         else -> "Night"
+    }
+
+    /** A time of day given in minutes after midnight. */
+    fun clock(minutes: Int): String {
+        val hour = minutes / 60
+        return if (is24h) "${two(hour)}:${two(minutes % 60)}" else "${if (hour % 12 == 0) 12 else hour % 12}:${two(minutes % 60)} ${if (hour < 12) "AM" else "PM"}"
     }
 
     /** A date text without the dots some languages put after short names. */

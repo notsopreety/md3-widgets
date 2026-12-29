@@ -6,6 +6,7 @@ import dev.md3.widgets.engine.Family
 import dev.md3.widgets.engine.Rounding
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.WidgetSpec
+import dev.md3.widgets.engine.toggle
 
 private const val CHARACTER = "Character"
 

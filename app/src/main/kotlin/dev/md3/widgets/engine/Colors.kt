@@ -7,6 +7,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** [share] of [a] over the rest of [b], alpha included. */
@@ -43,6 +44,29 @@ class WidgetColors(
     val secondaryContainer = m3.secondaryContainer.toArgb()
     val onSecondaryContainer = m3.onSecondaryContainer.toArgb()
     val onSurface = m3.onSurface.toArgb()
+
+    /** The one spot that should stand out most, and what is written on it. */
+    val highlight = when (scheme) {
+        "default" -> m3.onSurfaceVariant.toArgb()
+        "hero_primary" -> onPrimary
+        "muted_surface", "secondary_fixed" -> accent
+        "tertiary_showcase" -> primary
+        else -> pillFill
+    }
+    val onHighlight = when (scheme) {
+        "default" -> m3.surfaceContainerHigh.toArgb()
+        "hero_primary" -> primary
+        "muted_surface" -> onAccent
+        "secondary_fixed" -> m3.onSecondaryFixed.toArgb()
+        "tertiary_showcase" -> onPrimary
+        else -> onPillFill
+    }
+
+    /** Whichever of the two text colours reads better on [fill]. */
+    fun contentOn(fill: Int): Int {
+        fun light(color: Int) = 0.2126f * Color.red(color) + 0.7152f * Color.green(color) + 0.0722f * Color.blue(color)
+        return if (abs(light(text) - light(fill)) >= abs(light(card) - light(fill))) text else card
+    }
 }
 
 object Palettes {

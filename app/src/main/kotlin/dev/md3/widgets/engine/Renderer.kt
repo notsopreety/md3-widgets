@@ -9,8 +9,11 @@ import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.math.sqrt
 
-/** A drawn widget. The second hand, if it has one, is a separate strip that turns around ([cx], [cy]). */
-class Picture(val bitmap: Bitmap, val second: Bitmap?, val cx: Float, val cy: Float)
+/**
+ * A drawn widget. The second hand, if it has one, is a separate strip that turns around ([cx], [cy]).
+ * The [zones] are in pixels here.
+ */
+class Picture(val bitmap: Bitmap, val second: Bitmap?, val cx: Float, val cy: Float, val zones: List<Zone>)
 
 object Renderer {
     /** The most pixels one widget may take; keeps a widget's update far below the system's limit. */
@@ -48,7 +51,8 @@ object Renderer {
         canvas.setMatrix(placement)
         val pen = pen(canvas, scale, size)
         pen.placement = placement
-        spec.draw(pen)
+        val missing = at.status.missing[spec.requires]
+        if (missing == null) spec.draw(pen) else pen.notice(missing)
 
         val hand = spec.second?.invoke(pen(Canvas(), scale, size))
         val quoteShift = (size.width - spec.width) / 2
@@ -67,6 +71,7 @@ object Renderer {
         }
         return Picture(
             bitmap, strip, ((hand?.cx ?: 0f) + quoteShift + room) * scale, ((hand?.cy ?: 0f) + room) * scale,
+            pen.zones.map { it.copy(x = (it.x + room) * scale, y = (it.y + room) * scale, width = it.width * scale, height = it.height * scale) },
         )
     }
 }

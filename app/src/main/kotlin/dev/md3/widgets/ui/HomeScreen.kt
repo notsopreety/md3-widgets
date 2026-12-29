@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -26,7 +28,9 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,22 +44,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.md3.widgets.R
-import dev.md3.widgets.clocks.Library
+import dev.md3.widgets.Category
+import dev.md3.widgets.Library
 import dev.md3.widgets.engine.WidgetSpec
 import dev.md3.widgets.widget.WidgetStore
-
-private val groups = Library.map { it.group }.distinct()
 
 /** The gallery. [placed] are the widgets on the home screen, [version] changes with any setting. */
 @Composable
 fun HomeScreen(placed: List<WidgetStore.Scope>, version: Int, onOpen: (WidgetStore.Scope) -> Unit, onOpenSettings: () -> Unit) {
+    var category by rememberSaveable { mutableStateOf(Category.CLOCKS) }
     var group by rememberSaveable { mutableStateOf<String?>(null) }
-    val shown = remember(group) { Library.filter { group == null || it.group == group } }
+    val shown = remember(category, group) { category.widgets.filter { group == null || it.group == group } }
     val minute by rememberMinute()
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val direction = LocalLayoutDirection.current
@@ -82,13 +88,15 @@ fun HomeScreen(placed: List<WidgetStore.Scope>, version: Int, onOpen: (WidgetSto
             }
             item(span = StaggeredGridItemSpan.FullLine) {
                 Column {
-                    SectionHeader(stringResource(R.string.clocks, Library.size))
-                    GroupFilter(group) { group = it }
+                    SectionHeader(stringResource(R.string.library, Library.size))
+                    CategoryFilter(category) { category = it; group = null }
+                    val groups = remember(category) { category.widgets.map { it.group }.distinct() }
+                    if (groups.size > 1) GroupFilter(groups, group) { group = it }
                 }
             }
             items(
                 shown, key = { it.id },
-                span = { if (it.width > 1.5f * it.height) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane },
+                span = { if (it.width > 400) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane },
             ) { spec -> WidgetCard(spec, version, minute, Modifier.animateItem()) { onOpen(WidgetStore.Scope(spec)) } }
         }
     }
@@ -106,8 +114,30 @@ private fun HomeHeader(onOpenSettings: () -> Unit) {
     }
 }
 
+/** One connected row; the chosen category takes the colour and the shape of a pressed button. */
 @Composable
-private fun GroupFilter(selected: String?, onSelect: (String?) -> Unit) {
+private fun CategoryFilter(selected: Category, onSelect: (Category) -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        Category.entries.forEachIndexed { i, category ->
+            ToggleButton(
+                checked = category == selected,
+                onCheckedChange = { onSelect(category) },
+                shapes = when (i) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    Category.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
+            ) { Text(category.label, maxLines = 1) }
+        }
+    }
+}
+
+@Composable
+private fun GroupFilter(groups: List<String>, selected: String?, onSelect: (String?) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(selected == null, { onSelect(null) }, { Text(stringResource(R.string.all)) })
         groups.forEach { name -> FilterChip(selected == name, { onSelect(name) }, { Text(name) }) }

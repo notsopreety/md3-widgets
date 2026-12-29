@@ -199,6 +199,7 @@ private fun ToggleRow(setting: Setting.Toggle, on: Boolean, put: (Boolean) -> Un
 @Composable
 private fun ChoiceRow(setting: Setting.Choice, selected: String, put: (String) -> Unit) = Column(row) {
     Text(setting.label, style = MaterialTheme.typography.titleMedium)
+    if (setting.key == WidgetStore.SCHEME) return@Column SchemePicker(selected, put)
     val short = setting.options.size <= 3 && setting.options.all { it.second.length <= 10 }
     if (short) {
         ButtonRow(setting.options, selected, put)

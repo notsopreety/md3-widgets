@@ -6,10 +6,14 @@ import dev.md3.widgets.engine.Pen
 import dev.md3.widgets.engine.Rounding
 import dev.md3.widgets.engine.Setting
 import dev.md3.widgets.engine.Shapes
+import dev.md3.widgets.engine.Sym
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.WidgetSpec
 import dev.md3.widgets.engine.alpha
+import dev.md3.widgets.engine.choice
 import dev.md3.widgets.engine.mix
+import dev.md3.widgets.engine.range
+import dev.md3.widgets.engine.toggle
 
 private const val ANALOG = "Analog"
 
@@ -31,7 +35,7 @@ internal fun Pen.drawQuote(top: Float) {
     if (quote.isEmpty()) return
     val w = measure(quote, READING) + 42
     shadowed(true, radius = 7f, dy = 2f) { rect(cx - w / 2, top, w, 34.4f, Rounding.SMALL, tint(colors.inner)) }
-    icon('\uE244', 22f, colors.accent, cx - w / 2 + 19, top + 4 + 13.2f)
+    icon(Sym.format_quote, 22f, colors.accent, cx - w / 2 + 19, top + 4 + 13.2f)
     text(quote, READING, colors.text, cx - w / 2 + 34, top + 4)
 }
 

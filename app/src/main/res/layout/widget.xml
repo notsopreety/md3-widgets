@@ -30,4 +30,12 @@
             android:hand_minute="@drawable/nothing"
             android:importantForAccessibility="no" />
     </FrameLayout>
+
+    <!-- As large as the picture, so that buttons lie exactly on what is drawn. -->
+    <FrameLayout
+        android:id="@+id/zones"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layoutDirection="ltr" />
 </FrameLayout>

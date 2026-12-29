@@ -1,11 +1,17 @@
 package dev.md3.widgets.clocks
 
+import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Pen
 import dev.md3.widgets.engine.Rounding
 import dev.md3.widgets.engine.Shapes
+import dev.md3.widgets.engine.Sym
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.WidgetSpec
+import dev.md3.widgets.engine.digits
 import dev.md3.widgets.engine.mix
+import dev.md3.widgets.engine.mono
+import dev.md3.widgets.engine.plain
+import dev.md3.widgets.engine.toggle
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -195,7 +201,7 @@ val GridCardClock = WidgetSpec("grid_card_clock", "Grid card", TYPE) {
 
 // ExpressiveCardClockWidget
 val ExpressiveCardClock = WidgetSpec(
-    "clock_expressive_card", "Expressive card", TYPE, usesWeather = true,
+    "clock_expressive_card", "Expressive card", TYPE, needs = setOf(Need.WEATHER),
 ) {
     card()
     val margin = 14.4f
@@ -211,7 +217,7 @@ val ExpressiveCardClock = WidgetSpec(
     val gap = (height - margin * 2 - used) / if (weather == null) 2 else 3
     var y = margin
     if (weather != null) {
-        icon('\uF154', 18f, colors.subtext, margin + 9, y + placeHeight / 2)
+        icon(Sym.airwave, 18f, colors.subtext, margin + 9, y + placeHeight / 2)
         text(elide(weather.city, place, width - margin * 2 - 22), place, colors.subtext, margin + 22, y + placeHeight / 2, 0f, 0.5f)
         y += placeHeight + gap
     }

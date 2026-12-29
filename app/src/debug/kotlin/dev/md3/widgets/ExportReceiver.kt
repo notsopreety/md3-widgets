@@ -6,15 +6,16 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.util.Log
-import dev.md3.widgets.clocks.Library
 import dev.md3.widgets.engine.Moment
 import dev.md3.widgets.engine.Renderer
 import dev.md3.widgets.engine.Setting
 import dev.md3.widgets.engine.Status
 import dev.md3.widgets.engine.Values
-import dev.md3.widgets.engine.Weather
+import dev.md3.widgets.engine.WidgetSpec
+import dev.md3.widgets.engine.Samples
 import dev.md3.widgets.widget.Updater
 import java.io.File
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -30,19 +31,21 @@ class ExportReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val size = intent.getIntExtra("size", 480)
         val dark = intent.getBooleanExtra("dark", false)
-        val only = intent.getStringExtra("only")
+        // Ids or categories, separated by commas.
+        val only = intent.getStringExtra("only")?.split(',')
+        val chosen = Category.entries.flatMap { c -> c.widgets.filter { only == null || c.name.lowercase() in only || it.id in only } }
         val suffix = intent.getStringExtra("suffix").orEmpty()
         val changes = intent.getStringExtra("set").orEmpty().split(',').filter { '=' in it }
             .associate { it.substringBefore('=') to parse(it.substringAfter('=')) }
         val at = Moment(
             LocalDateTime.of(2026, 9, 16, 10, 8, 36), true, Locale.UK,
-            Status(80, false, 46, 62, true, "Design review" to "11:00 - 12:00", "Alarm" to "Thu 07:00", Weather("Berlin", 21, "partly_cloudy_day", 400, 1160)),
+            Status(80, false, 46, 62, true, "Design review" to "11:00 - 12:00", "Alarm" to "Thu 07:00", Samples.weather, Samples.agenda(LocalDate.of(2026, 9, 16))),
         )
-        if (intent.getBooleanExtra("check", false)) return check(context, at)
+        if (intent.getBooleanExtra("check", false)) return check(context, at, chosen)
         val out = File(context.filesDir, "export").apply { mkdirs() }
         val pending = goAsync()
         CoroutineScope(Updater.dispatcher).launch {
-            for (spec in Library.filter { only == null || it.id == only }) {
+            for (spec in chosen) {
                 val scale = size / 240f
                 val values = Values(spec.settings) { changes[it] }
                 fun draw() = Renderer.draw(context, spec, values, at, dark, (spec.width * scale).toInt(), (spec.height * scale).toInt())
@@ -70,11 +73,11 @@ class ExportReceiver : BroadcastReceiver() {
     }
 
     /** Draws every value of every setting once and names those that crash or change nothing. */
-    private fun check(context: Context, at: Moment) {
+    private fun check(context: Context, at: Moment, widgets: List<WidgetSpec>) {
         val pending = goAsync()
         CoroutineScope(Updater.dispatcher).launch {
             var count = 0
-            for (spec in Library) {
+            for (spec in widgets) {
                 fun draw(changes: Map<String, Any>, moment: Moment = at, width: Int = 120, height: Int = 120): Int? = try {
                     count++
                     val picture = Renderer.draw(context, spec, Values(spec.settings) { changes[it] }, moment, false, width, height)

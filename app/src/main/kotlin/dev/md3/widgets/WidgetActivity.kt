@@ -17,14 +17,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import dev.md3.widgets.clocks.Library
 import dev.md3.widgets.ui.WidgetActions
 import dev.md3.widgets.ui.WidgetScreen
 import dev.md3.widgets.ui.theme.Md3WidgetsTheme
+import dev.md3.widgets.engine.Need
 import dev.md3.widgets.widget.Providers
-import dev.md3.widgets.widget.StatusSource
 import dev.md3.widgets.widget.Updater
-import dev.md3.widgets.widget.WeatherJob
+import dev.md3.widgets.widget.CalendarSource
+import dev.md3.widgets.widget.planJobs
 import dev.md3.widgets.widget.WeatherStore
 import dev.md3.widgets.widget.WidgetStore
 import kotlinx.coroutines.delay
@@ -53,7 +53,7 @@ class WidgetActivity : ComponentActivity() {
             Md3WidgetsTheme {
                 val current = version
                 val values = remember(current) { WidgetStore.values(this, scope) }
-                val wantsCalendar = scope.spec.id == "wearos_arc_clock" && values.choice("bottomComplication") == "calendar"
+                val wantsCalendar = Need.AGENDA in scope.spec.needs || scope.spec.id == "wearos_arc_clock" && values.choice("bottomComplication") == "calendar"
                 WidgetScreen(
                     scope, values, current, remember(current) { WidgetStore.isChanged(this, scope) },
                     WidgetActions(
@@ -62,9 +62,9 @@ class WidgetActivity : ComponentActivity() {
                         reset = { WidgetStore.reset(this, scope); changed() },
                         put = { setting, value -> WidgetStore.put(this, scope, setting, value); changed() },
                         allowCalendar = { calendar.launch(Manifest.permission.READ_CALENDAR) }
-                            .takeIf { wantsCalendar && !StatusSource.canReadCalendar(this) },
+                            .takeIf { wantsCalendar && !CalendarSource.allowed(this) },
                         chooseCity = { startActivity(Intent(this, SettingsActivity::class.java)) }
-                            .takeIf { scope.spec.usesWeather && WeatherStore.city(this).isEmpty() },
+                            .takeIf { Need.WEATHER in scope.spec.needs && WeatherStore.city(this).isEmpty() },
                     ),
                 )
                 // The home screen follows once the user pauses, not at every step of a slider.
@@ -95,7 +95,7 @@ class WidgetActivity : ComponentActivity() {
         if (!dirty) return
         dirty = false
         Updater.refresh(this, { id, spec -> if (scope.widgetId == null) spec == scope.spec else id == scope.widgetId })
-        WeatherJob.plan(this)
+        planJobs(this)
     }
 
     private fun add() {
@@ -112,7 +112,7 @@ class WidgetActivity : ComponentActivity() {
             return WidgetStore.Scope(spec, id)
         }
         val kind = intent.getStringExtra(KIND)
-        return Library.firstOrNull { it.id == kind }?.let { WidgetStore.Scope(it) }
+        return widgetSpec(kind)?.let { WidgetStore.Scope(it) }
     }
 
     companion object {

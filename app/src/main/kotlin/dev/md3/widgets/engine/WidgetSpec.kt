@@ -15,13 +15,16 @@ class SecondHand(val cx: Float, val cy: Float, val reach: Float, val thickness: 
 class WidgetSpec(
     val id: String,
     val name: String,
-    val group: String,
+    /** A heading inside its category; only the clocks are many enough to need one. */
+    val group: String = "",
     val width: Float = 240f,
     val height: Float = 240f,
     own: List<Setting> = emptyList(),
-    /** What the picture shows besides the time, so the updater only reads what it needs. */
-    val usesWeather: Boolean = false,
-    val usesStatus: Boolean = false,
+    val needs: Set<Need> = emptySet(),
+    /** The one thing without which there is nothing to draw; the user is told how to supply it. */
+    val requires: Need? = null,
+    val pace: Pace = Pace.MINUTE,
+    val opens: Opens = Opens.CLOCK,
     /** Room around the design size for light that spills over the edge. */
     val bleed: Float = 0f,
     /** For widgets whose size follows their content or settings. */
@@ -31,7 +34,10 @@ class WidgetSpec(
     without: Set<String> = emptySet(),
     val draw: Pen.() -> Unit,
 ) {
-    val settings: List<Setting> = own + Common.filter { it.key !in without }
+    val settings: List<Setting> = own + Common.filter { it.key !in without } + Setting.Choice(
+        "tap", "When tapped", Action.OPEN,
+        listOf(Action.OPEN to opens.label, "settings" to "Customise", "none" to "Nothing"), "Behaviour",
+    )
 
     companion object {
         /** For clocks that are only text on the wallpaper. */
@@ -48,10 +54,6 @@ class WidgetSpec(
             Setting.Range("tintOpacity", "Background opacity", 55, 0, 100, 5, "Appearance", "%") { it.bool("tint") },
             Setting.Toggle("shadow", "Shadow", false, "Appearance"),
             Setting.Range("scale", "Size", 100, 50, 100, 5, "Appearance", "%"),
-            Setting.Choice(
-                "tap", "When tapped", "clock",
-                listOf("clock" to "Open clock", "settings" to "Customise", "none" to "Nothing"), "Behaviour",
-            ),
         )
     }
 }

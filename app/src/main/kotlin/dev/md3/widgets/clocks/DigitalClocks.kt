@@ -7,7 +7,12 @@ import dev.md3.widgets.engine.Rounding
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.WidgetSpec
 import dev.md3.widgets.engine.alpha
+import dev.md3.widgets.engine.choice
+import dev.md3.widgets.engine.digits
 import dev.md3.widgets.engine.fade
+import dev.md3.widgets.engine.plain
+import dev.md3.widgets.engine.range
+import dev.md3.widgets.engine.toggle
 import kotlin.math.max
 import kotlin.math.min
 

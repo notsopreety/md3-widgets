@@ -24,8 +24,17 @@ object WidgetStore {
         val all = prefs(context).all
         return Values(scope.spec.settings) { key ->
             (if (scope.widgetId != null) all[scope.prefix + key] else null) ?: all["${scope.spec.id}/$key"]
+                ?: if (key == SCHEME) all[EVERY + key] else null
         }
     }
+
+    /** The colour scheme of every widget that has none of its own. */
+    fun scheme(context: Context): String = prefs(context).getString(EVERY + SCHEME, null) ?: "default"
+
+    fun putScheme(context: Context, scheme: String) = prefs(context).edit { putString(EVERY + SCHEME, scheme) }
+
+    const val SCHEME = "scheme"
+    private const val EVERY = "*/"
 
     fun put(context: Context, scope: Scope, setting: Setting, value: Any) = prefs(context).edit {
         val key = scope.prefix + setting.key

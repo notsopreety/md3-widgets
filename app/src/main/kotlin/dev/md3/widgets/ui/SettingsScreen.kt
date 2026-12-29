@@ -31,11 +31,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import dev.md3.widgets.engine.Need
 import dev.md3.widgets.BuildConfig
 import dev.md3.widgets.R
 import dev.md3.widgets.ThemeMode
 import dev.md3.widgets.widget.Updater
 import dev.md3.widgets.widget.WeatherStore
+import dev.md3.widgets.widget.WidgetStore
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -72,6 +74,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
+        item { SectionHeader(stringResource(R.string.widget_colours)) }
+        item { ColoursCard() }
         item { SectionHeader(stringResource(R.string.weather)) }
         item { WeatherCard() }
         item { SectionHeader(stringResource(R.string.about)) }
@@ -107,6 +111,20 @@ private fun ThemeCard() {
     }
 }
 
+@Composable
+private fun ColoursCard() {
+    val context = LocalContext.current
+    var selected by remember { mutableStateOf(WidgetStore.scheme(context)) }
+    ExpressiveCard {
+        Text(stringResource(R.string.widget_colours_hint), style = MaterialTheme.typography.bodyMedium)
+        SchemePicker(selected) {
+            selected = it
+            WidgetStore.putScheme(context, it)
+            Updater.refresh(context)
+        }
+    }
+}
+
 /** The city for the clocks that show the weather. Nothing goes online while it is empty. */
 @Composable
 private fun WeatherCard() {
@@ -121,7 +139,7 @@ private fun WeatherCard() {
         if (busy) return
         WeatherStore.setCity(context, city)
         result = null
-        if (city.isBlank()) return Updater.refresh(context, { _, spec -> spec.usesWeather })
+        if (city.isBlank()) return Updater.refresh(context, { _, spec -> Need.WEATHER in spec.needs })
         busy = true
         scope.launch {
             result = withContext(Dispatchers.IO) {
@@ -137,7 +155,7 @@ private fun WeatherCard() {
                     offline
                 }
             }
-            Updater.refresh(context, { _, spec -> spec.usesWeather })
+            Updater.refresh(context, { _, spec -> Need.WEATHER in spec.needs })
             busy = false
         }
     }

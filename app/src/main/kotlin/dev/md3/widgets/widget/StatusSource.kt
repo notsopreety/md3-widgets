@@ -1,32 +1,43 @@
 package dev.md3.widgets.widget
 
-import android.Manifest
 import android.app.ActivityManager
 import android.app.AlarmManager
-import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.os.BatteryManager
 import android.os.Environment
 import android.os.StatFs
-import android.provider.CalendarContract.Instances
 import android.text.format.DateFormat
 import dev.md3.widgets.R
+import dev.md3.widgets.engine.Action
+import dev.md3.widgets.engine.Missing
+import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Status
-import java.time.Instant
-import java.time.LocalDate
+import dev.md3.widgets.engine.Sym
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Date
 
 /** Reads battery, memory and so on, and only when a widget that shows them is drawn. */
 object StatusSource {
     fun read(context: Context, scopes: List<WidgetStore.Scope>): Status {
-        val weather = if (scopes.any { it.spec.usesWeather }) WeatherStore.latest(context) else null
-        val full = scopes.filter { it.spec.usesStatus }
-        if (full.isEmpty()) return Status(weather = weather)
+        val needs = scopes.flatMapTo(mutableSetOf()) { it.spec.needs }
+        val missing = mutableMapOf<Need, Missing>()
+        val weather = if (Need.WEATHER in needs) WeatherStore.latest(context) else null
+        if (weather == null && Need.WEATHER in needs) {
+            val none = WeatherStore.city(context).isEmpty()
+            missing[Need.WEATHER] =
+                if (none) Missing(Sym.location_on, context.getString(R.string.need_city))
+                else Missing(Sym.cloud_off, context.getString(R.string.need_network), Action.REFRESH)
+        }
+        val agenda = if (Need.AGENDA in needs) CalendarSource.read(context) else null
+        if (agenda == null && Need.AGENDA in needs) {
+            missing[Need.AGENDA] = Missing(Sym.calendar_month, context.getString(R.string.need_calendar))
+        }
+        val full = scopes.filter { Need.STATUS in it.spec.needs }
+        if (full.isEmpty()) return Status(weather = weather, agenda = agenda, missing = missing)
 
         val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
@@ -45,39 +56,19 @@ object StatusSource {
             event = if ("calendar" in bottoms) event(context) else "" to "",
             alarm = if ("alarm" in bottoms) alarm(context) else "" to "",
             weather = weather,
+            agenda = agenda,
+            missing = missing,
         )
     }
 
-    fun canReadCalendar(context: Context) =
-        context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
-
     /** Today's next event, or the first one if all are over, as in the shell. */
     private fun event(context: Context): Pair<String, String> {
-        if (!canReadCalendar(context)) return context.getString(R.string.calendar_off) to ""
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
-        val from = today.atStartOfDay(zone).toInstant().toEpochMilli()
-        val to = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
-        val uri = Instances.CONTENT_URI.buildUpon().also {
-            ContentUris.appendId(it, from)
-            ContentUris.appendId(it, to)
-        }.build()
-        val columns = arrayOf(Instances.TITLE, Instances.BEGIN, Instances.END, Instances.ALL_DAY)
-        var chosen: Pair<String, String>? = null
-        context.contentResolver.query(uri, columns, "${Instances.VISIBLE} = 1", null, Instances.BEGIN)?.use { rows ->
-            val now = System.currentTimeMillis()
-            while (rows.moveToNext()) {
-                val over = rows.getLong(2) <= now
-                if (over && chosen != null) continue
-                // All-day events are stored in UTC and can belong to a neighbouring day here.
-                val allDay = rows.getInt(3) == 1
-                if (allDay && Instant.ofEpochMilli(rows.getLong(1)).atZone(ZoneId.of("UTC")).toLocalDate() != today) continue
-                val time = if (allDay) "" else "${time(context, rows.getLong(1))} - ${time(context, rows.getLong(2))}"
-                chosen = rows.getString(0).orEmpty().ifEmpty { context.getString(R.string.event) } to time
-                if (!over) break
-            }
-        }
-        return chosen ?: (context.getString(R.string.no_events) to "")
+        val now = LocalDateTime.now()
+        val today = CalendarSource.read(context)?.filter { it.isOn(now.toLocalDate()) }
+            ?: return context.getString(R.string.calendar_off) to ""
+        val event = today.firstOrNull { it.over > now } ?: today.firstOrNull() ?: return context.getString(R.string.no_events) to ""
+        fun time(at: LocalDateTime) = time(context, at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
+        return event.title to if (event.allDay) "" else "${time(event.start)} - ${time(event.end)}"
     }
 
     private fun alarm(context: Context): Pair<String, String> {
