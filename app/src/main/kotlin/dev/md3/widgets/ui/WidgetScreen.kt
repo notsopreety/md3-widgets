@@ -61,7 +61,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.md3.widgets.R
+import dev.md3.widgets.apps.Apps
+import dev.md3.widgets.engine.Contact
 import dev.md3.widgets.engine.Setting
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import dev.md3.widgets.engine.Values
 import dev.md3.widgets.widget.Setup
 import dev.md3.widgets.widget.WidgetStore
@@ -73,8 +77,8 @@ class WidgetActions(
     val add: () -> Unit,
     val reset: () -> Unit,
     val put: (Setting, Any) -> Unit,
-    /** Lets the user choose a picture for a setting. */
-    val pick: (Setting.Photo) -> Unit,
+    /** Lets the user choose a picture or a contact for a setting. */
+    val pick: (Setting) -> Unit,
     /** What the widget still lacks. */
     val setups: List<Setup>,
     val grant: (Setup) -> Unit,
@@ -166,7 +170,11 @@ private fun LazyListScope.group(name: String, settings: List<Setting>, values: V
                     is Setting.Toggle -> ToggleRow(setting, values.bool(setting.key)) { put(setting, it) }
                     is Setting.Choice -> ChoiceRow(setting, values.choice(setting.key)) { put(setting, it) }
                     is Setting.Range -> RangeRow(setting, values.int(setting.key)) { put(setting, it) }
-                    is Setting.Photo -> PhotoRow(setting, values.text(setting.key).isNotEmpty(), { actions.pick(setting) }) { put(setting, "") }
+                    is Setting.Photo -> PickRow(setting.label, null, values.text(setting.key).isNotEmpty(), { actions.pick(setting) }) { put(setting, "") }
+                    is Setting.App -> AppRow(setting, values.text(setting.key)) { put(setting, it) }
+                    is Setting.Contact -> Contact.of(values.text(setting.key)).let { chosen ->
+                        PickRow(setting.label, chosen?.name, chosen != null, { actions.pick(setting) }) { put(setting, "") }
+                    }
                     is Setting.Input -> InputRow(setting, values.text(setting.key)) { put(setting, it) }
                 }
             }
@@ -267,10 +275,23 @@ internal fun RangeRow(setting: Setting.Range, value: Int, put: (Int) -> Unit) = 
 }
 
 @Composable
-private fun PhotoRow(setting: Setting.Photo, chosen: Boolean, pick: () -> Unit, remove: () -> Unit) = Row(
+private fun AppRow(setting: Setting.App, id: String, put: (String) -> Unit) {
+    val context = LocalContext.current
+    var open by rememberSaveable { mutableStateOf(false) }
+    val app = remember(id) { Apps.load(context, id) }
+    PickRow(setting.label, app?.name, id.isNotEmpty(), { open = true }) { put("") }
+    if (open) AppPicker({ open = false }, put)
+}
+
+/** [detail] says what is chosen. */
+@Composable
+private fun PickRow(label: String, detail: String?, chosen: Boolean, pick: () -> Unit, remove: () -> Unit) = Row(
     row, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
-    Text(setting.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+    Column(Modifier.weight(1f)) {
+        Text(label, style = MaterialTheme.typography.titleMedium)
+        if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
     if (chosen) TextButton(remove, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.remove)) }
     FilledTonalButton(pick, shapes = ButtonDefaults.shapes()) { Text(stringResource(if (chosen) R.string.change else R.string.choose)) }
 }

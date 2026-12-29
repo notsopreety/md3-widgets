@@ -64,9 +64,11 @@ object WidgetStore {
     }
 
     /** The names of all photos any widget uses. */
-    fun photos(context: Context) = prefs(context).all.filterKeys { it.endsWith("/$PHOTO") }.values.toSet()
-
-    const val PHOTO = "photo"
+    fun photos(context: Context): Set<String> = prefs(context).all.entries.flatMapTo(mutableSetOf()) { (key, value) ->
+        // A widget may have several photos, and a contact brings its own along.
+        val name = key.substringAfter('/')
+        if (name.startsWith("photo") || name.startsWith("contact")) value.toString().split('\n') else emptyList()
+    }
 
     fun isChanged(context: Context, scope: Scope) = prefs(context).all.keys.any { it.startsWith(scope.prefix) }
 

@@ -6,6 +6,7 @@ import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Opens
 import dev.md3.widgets.engine.Pace
 import dev.md3.widgets.engine.Pen
+import dev.md3.widgets.engine.Ringer
 import dev.md3.widgets.engine.Rounding
 import dev.md3.widgets.engine.Shapes
 import dev.md3.widgets.engine.Switches
@@ -56,6 +57,71 @@ val DarkPill = switch("dark_mode_pill", "Dark mode", 240f, 120f, "dark") {
 val RecordPill = switch("screen_record_pill", "Screen recorder", 240f, 120f, "record") {
     Triple(it.recording, if (it.recording) Sym.stop else Sym.videocam, if (it.recording) "Recording" else "Record")
 }
+// The rest of this group is not from the shell.
+val TorchPill = switch("torch_pill", "Torch", 240f, 120f, "torch") {
+    Triple(it.torch, if (it.torch) Sym.flashlight_on else Sym.flashlight_off, "Torch")
+}
+val QuietPill = switch("dnd_pill", "Do not disturb", 240f, 120f, "dnd") {
+    Triple(it.quiet, if (it.quiet) Sym.do_not_disturb_on else Sym.do_not_disturb_off, "Quiet")
+}
+val RotationPill = switch("rotation_pill", "Auto-rotate", 240f, 120f, "rotation") {
+    Triple(it.rotation, if (it.rotation) Sym.screen_rotation else Sym.screen_lock_rotation, if (it.rotation) "Rotates" else "Locked")
+}
+val DataPill = switch("mobile_data_pill", "Mobile data", 240f, 120f, "data") {
+    Triple(it.mobileData && !it.airplane, Sym.signal_cellular_alt, "Data")
+}
+val HotspotPill = switch("hotspot_pill", "Hotspot", 240f, 120f, "hotspot") { Triple(it.hotspot, Sym.wifi_tethering, "Hotspot") }
+val AirplanePill = switch("airplane_pill", "Airplane mode", 240f, 120f, "airplane") {
+    Triple(it.airplane, if (it.airplane) Sym.flight else Sym.airplanemode_inactive, "Airplane")
+}
+val LocationPill = switch("location_pill", "Location", 240f, 120f, "location") {
+    Triple(it.location, if (it.location) Sym.location_on else Sym.location_off, "Location")
+}
+
+/** Ring, vibrate or silent. */
+val SoundMode = WidgetSpec(
+    "sound_mode", "Sound mode", width = 492f, height = 120f, needs = setOf(Need.SWITCHES), requires = Need.SWITCHES, pace = Pace.NEWS, opens = Opens.SWITCH,
+) {
+    val now = (at.status[Need.SWITCHES] ?: Need.SWITCHES.sample(at.now)).ringer
+    card(60f)
+    var x = 12f
+    Ringer.entries.forEachIndexed { i, mode ->
+        val on = mode == now
+        val wide = if (on) 224f else 118f
+        val symbol = when (mode) { Ringer.RING -> Sym.notifications; Ringer.VIBRATE -> Sym.vibration; Ringer.SILENT -> Sym.notifications_off }
+        button(
+            x, 12f, wide, 96f, symbol, if (on) mode.label else "", if (on) colors.accent else colors.pillBg, if (on) colors.onAccent else colors.text,
+            Action(Action.SWITCH, mode.key).takeIf { set.choice("tap") == Action.OPEN }, mode.label, 36f, Type(26f, 650, 100, 100),
+            left = if (on || i == 0) 48f else 16f, right = if (on || i == 2) 48f else 16f,
+        )
+        x += wide + 4
+    }
+}
+
+/** Eight switches on one card. */
+val SwitchPanel = WidgetSpec(
+    "switch_panel", "Switch panel", width = 492f, needs = setOf(Need.SWITCHES), requires = Need.SWITCHES, pace = Pace.NEWS, opens = Opens.SWITCH,
+) {
+    val s = at.status[Need.SWITCHES] ?: Need.SWITCHES.sample(at.now)
+    card(Rounding.VERY_LARGE)
+    listOf(
+        listOf("wifi", "Wi-Fi", if (s.wifi) Sym.wifi else Sym.wifi_off, s.wifi), listOf("bluetooth", "Bluetooth", if (s.bluetooth) Sym.bluetooth else Sym.bluetooth_disabled, s.bluetooth),
+        listOf("data", "Data", Sym.signal_cellular_alt, s.mobileData && !s.airplane), listOf("airplane", "Airplane", Sym.flight, s.airplane),
+        listOf("torch", "Torch", if (s.torch) Sym.flashlight_on else Sym.flashlight_off, s.torch), listOf("dnd", "Quiet", Sym.do_not_disturb_on, s.quiet),
+        listOf("rotation", "Rotate", Sym.screen_rotation, s.rotation), listOf("location", "Location", Sym.location_on, s.location),
+    ).forEachIndexed { i, (does, label, symbol, on) ->
+        val x = 14 + 116f * (i % 4)
+        val y = 14 + 106f * (i / 4)
+        val lit = on as Boolean
+        // On is round, off is square, as Android's own quick settings do it.
+        rect(x + 4, y + 2, 108f, 70f, if (lit) 35f else 20f, if (lit) colors.accent else colors.pillBg)
+        icon(symbol as Char, 32f, if (lit) colors.onAccent else colors.text, x + 58, y + 37, 1)
+        val style = Type(14f, 600, 95, 100)
+        text(label as String, fit(label, style, 110f, 1000f, 10f), if (lit) colors.text else colors.subtext, x + 58, y + 76, 0.5f)
+        if (set.choice("tap") == Action.OPEN) zone(x, y, 116f, 104f, Action(Action.SWITCH, does as String), label)
+    }
+}
+
 // SessionGridWidget. A phone has no session to leave; the other two tiles lead to what is kept with the power menu.
 val SessionGrid = still("session_grid", "Power and lock") {
     card()

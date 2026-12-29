@@ -49,12 +49,37 @@ sealed interface Setting {
         override val visible: (Values) -> Boolean = { true },
     ) : Setting
 
+    /** One of the installed apps; stored is its launcher activity, see Apps. */
+    class App(
+        override val key: String,
+        override val label: String,
+        override val group: String = "This widget",
+        override val visible: (Values) -> Boolean = { true },
+    ) : Setting
+
+    /** Someone from the contacts; stored is what [Contact] reads. */
+    class Contact(
+        override val key: String,
+        override val label: String,
+        override val group: String = "This widget",
+        override val visible: (Values) -> Boolean = { true },
+    ) : Setting
+
     class Input(
         override val key: String,
         override val label: String,
         override val group: String = "",
         override val visible: (Values) -> Boolean = { true },
     ) : Setting
+}
+
+/** A contact the user chose, kept with the widget; [photo] is the name of the app's own copy. */
+data class Contact(val name: String, val number: String, val photo: String) {
+    fun store() = listOf(name, number, photo).joinToString("\n") { it.replace('\n', ' ') }
+
+    companion object {
+        fun of(stored: String): Contact? = stored.split('\n').takeIf { it.size == 3 }?.let { (name, number, photo) -> Contact(name, number, photo) }
+    }
 }
 
 /** Stored values over a schema's defaults. [read] returns null for anything never changed. */

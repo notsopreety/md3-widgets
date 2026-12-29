@@ -61,7 +61,27 @@ data class Switches(
     val playing: Boolean,
     val recording: Boolean,
     val night: Boolean,
+    val torch: Boolean = false,
+    /** Do not disturb, in any of its degrees. */
+    val quiet: Boolean = false,
+    val ringer: Ringer = Ringer.RING,
+    val rotation: Boolean = false,
+    val airplane: Boolean = false,
+    val hotspot: Boolean = false,
+    val location: Boolean = false,
+    val mobileData: Boolean = false,
 )
+
+enum class Ringer(val key: String, val label: String) { RING("ring", "Ring"), VIBRATE("vibrate", "Vibrate"), SILENT("silent", "Silent") }
+
+/** Bytes sent and received by all apps together. */
+data class DataUse(val mobileToday: Long, val mobileMonth: Long, val wifiToday: Long, val wifiMonth: Long)
+
+/** The next time an alarm rings. */
+data class NextAlarm(val time: LocalDateTime)
+
+/** Where the top of the phone points, in degrees from north; null before it was ever asked. [live] while it still turns. */
+data class Heading(val degrees: Int?, val live: Boolean)
 
 /** What is playing, or was until just now. */
 data class Track(

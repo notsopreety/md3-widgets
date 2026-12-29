@@ -1,5 +1,6 @@
 package dev.md3.widgets
 
+import dev.md3.widgets.apps.*
 import dev.md3.widgets.clocks.*
 import dev.md3.widgets.dates.*
 import dev.md3.widgets.engine.Moment
@@ -34,6 +35,7 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
         ForecastWeather, HourlyWeather, CardWeather, NeuralWeather, NeuralSquareWeather, MonolithWeather, DaylightWeather,
         RibbonWeather, StripWeather, CollageWeather, DialWeather, PatternWeather, RangesWeather, SilhouetteWeather,
         PillWeather, TypographyWeather, IconWeather, ShapeWeather, ExpressiveWeather, CircleWeather, NothingWeather,
+        WindWeather, HumidityWeather, VisibilityWeather, UvWeather,
     )),
     DATES("Calendar", "date", listOf(
         NeuralDate, MonthGridDate, NextEventDate, BannerDate, TypeDate, ShapesDate, StackDate, TileDate, MinimalDate,
@@ -46,28 +48,38 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
     )),
     PHOTO("Photos", "photo", listOf(
         ShapePhoto, CirclePhoto, SquarePhoto, WidePhoto, TallPhoto, FramedPhoto, WeatherPhoto, TemperaturePhoto,
+        PairPhoto, NamedPhoto, ClockPhoto,
     )),
     DEVICES("Devices", "battery", listOf(
         DeviceList, SmallDeviceList, DeviceFillCards, PhoneBattery, BarsBattery, CableBattery,
         EarbudsDevice, StemDevice, HeadphoneDevice, HeadphoneCookieDevice,
+        RingBattery, DotsBattery, LiquidBattery, WatchBattery,
     )),
     RESOURCES("Resources", "monitor", listOf(
-        ResourceTiles, ResourceColumns, ResourceFillCards, RamPill, DiskPill, CpuPill, DottedRam, DottedDisk, DottedCpu,
+        ResourceTiles, ResourceColumns, ResourceFillCards, RamPill, DiskPill, CpuPill, DottedRam, DottedDisk, DottedCpu, DataUsage,
     )),
     SYSTEM("System", "switch", listOf(
         VolumePill, WifiPill, BluetoothPill, MicPill, DarkPill, RecordPill, SessionGrid,
+        SwitchPanel, SoundMode, TorchPill, QuietPill, RotationPill, DataPill, HotspotPill, AirplanePill, LocationPill,
+    )),
+    APPS("Apps", "", listOf(
+        AppShape, AppPill, Folder, FolderShape, AppRow, AppGrid,
     )),
     UTILITY("Utilities", "", listOf(
         Greeting, AtAGlance, PixelSearchBar, SearchShortcuts, AndroidSearchBar, SearchPill, QuickActions, AiChat,
         Notes, NotesWide, Inbox, InboxWide, Quote,
         TodoFocus, TodoBoard, TodoColumn, CountdownTimer, StopwatchTimer, PomodoroTimer, WaterGlass, WaterReminder,
-        Converter, Translator, Shelf, ShelfWide, ShelfTall, FavoritesGrid, FavoritesRow, HomeDevices, GithubWide, GithubTall, Dice,
+        Converter, Translator, Shelf, ShelfWide, ShelfTall, FavoritesGrid, FavoritesRow, HomeDevices, GithubWide, GithubTall,
+        NextAlarmClock, Compass, NamePlate, Proverb, Facts,
+    )),
+    GAMES("Games", "", listOf(
+        TicTacToe, Snake, Dice,
     )),
     WELLBEING("Wellbeing", "", listOf(
-        ScreenRing, ScreenLimits, Bedtime, DayBalance, Vitals, Break,
+        ScreenRing, ScreenLimits, Bedtime, DayBalance, Vitals, Break, StepRing, ScreenMood,
     )),
     PEOPLE("People & dates", "", listOf(
-        NextBirthday, Birthdays, Favorites, Countdowns, Holiday,
+        NextBirthday, Birthdays, Favorites, Countdowns, Holiday, ContactCard, ContactShape, ContactPill,
     )),
 }
 

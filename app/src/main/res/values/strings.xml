@@ -82,6 +82,16 @@
     <string name="need_home">Connect Home Assistant</string>
     <string name="need_home_hint">To see and switch your lamps. The app talks to it directly</string>
     <string name="no_answer">No answer yet. Tap to try again</string>
+    <string name="no_torch">The light is not available now</string>
+    <string name="no_alarm_set">No alarm is set</string>
+    <string name="no_compass">This phone has no compass</string>
+    <string name="need_data_hint">Android keeps the amount of data behind this permission. It never leaves the phone</string>
+    <string name="grant_quiet">Do not disturb</string>
+    <string name="grant_quiet_hint">For the do not disturb switch and for silencing the phone</string>
+    <string name="grant_rotation">Change system settings</string>
+    <string name="grant_rotation_hint">Used by the rotation switch only</string>
+    <string name="choose_app">Choose an app</string>
+    <string name="search_apps">Search apps</string>
     <string name="no_app">No app can open this</string>
     <string name="timers">Timers</string>
     <string name="times_up">Time\'s up</string>

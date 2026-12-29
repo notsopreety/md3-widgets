@@ -98,6 +98,8 @@ class ExportReceiver : BroadcastReceiver() {
                         is Setting.Choice -> setting.options.map { it.first }
                         is Setting.Range -> listOf(setting.min, setting.max)
                         is Setting.Photo -> listOf("", "missing.webp")
+                        is Setting.App -> listOf("", "${context.packageName}/dev.md3.widgets.MainActivity", "no.such/no.such.App")
+                        is Setting.Contact -> listOf("", "Mia Larsen\n+4912345\n")
                         is Setting.Input -> listOf("", "Hello from the test")
                     }
                 }

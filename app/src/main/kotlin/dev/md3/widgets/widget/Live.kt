@@ -1,5 +1,8 @@
 package dev.md3.widgets.widget
 
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.location.LocationManager
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.content.BroadcastReceiver
@@ -33,8 +36,12 @@ object Live {
         listOf(
             Intent.ACTION_USER_PRESENT, AudioManager.RINGER_MODE_CHANGED_ACTION, VOLUME, WifiManager.WIFI_STATE_CHANGED_ACTION,
             BluetoothAdapter.ACTION_STATE_CHANGED, AudioManager.ACTION_HEADSET_PLUG,
+            Intent.ACTION_AIRPLANE_MODE_CHANGED, LocationManager.MODE_CHANGED_ACTION, NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED,
+            NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED,
+            AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED,
         ).forEach(filter::addAction)
         app.registerReceiver(receiver, filter)
+        Torch.start(app)
         val changes = object : ContentObserver(main) {
             override fun onChange(selfChange: Boolean) = soon(app, Need.SWITCHES)
         }
@@ -56,6 +63,9 @@ object Live {
             soon(context, Need.BATTERY, Need.STATUS, Need.RESOURCES, Need.SWITCHES, Need.BLUETOOTH, Need.SCREEN, Need.STEPS)
             WebJob.catchUp(context)
         }
+        // What is seen stays the same, but the buttons now do something else.
+        NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED -> Updater.refresh(context, { _, spec -> Need.SWITCHES in spec.needs })
+        AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED -> soon(context, Need.ALARM, Need.STATUS)
         else -> soon(context, Need.SWITCHES, Need.BLUETOOTH, Need.TRACK)
     }
 

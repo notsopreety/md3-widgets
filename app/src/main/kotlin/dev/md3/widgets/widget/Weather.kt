@@ -112,7 +112,7 @@ object WeatherStore {
         val report = get(
             "https://api.open-meteo.com/v1/forecast",
             "latitude" to prefs.getString("lat", "")!!, "longitude" to prefs.getString("lon", "")!!,
-            "current" to "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,uv_index",
+            "current" to "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,uv_index,visibility",
             "daily" to "sunrise,sunset,temperature_2m_max,temperature_2m_min,weather_code",
             "hourly" to "temperature_2m,weather_code", "timezone" to "auto",
             "temperature_unit" to if (fahrenheit) "fahrenheit" else "celsius",

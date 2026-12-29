@@ -12,6 +12,7 @@ import dev.md3.widgets.engine.Setting
 import dev.md3.widgets.engine.Shapes
 import dev.md3.widgets.engine.Sym
 import dev.md3.widgets.engine.Weather
+import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.WidgetSpec
 import dev.md3.widgets.engine.alpha
 import dev.md3.widgets.engine.argb
@@ -32,8 +33,8 @@ private fun photo(id: String, name: String, width: Float = 240f, height: Float =
     )
 
 /** The chosen picture inside [outline]; until there is one, an example that says what to do. */
-private fun Pen.picture(outline: Path, x: Float, y: Float, w: Float, h: Float, under: Int) = masked(outline) {
-    val chosen = Photos.load(context, set.text("photo"))
+private fun Pen.picture(outline: Path, x: Float, y: Float, w: Float, h: Float, under: Int, key: String = "photo") = masked(outline) {
+    val chosen = Photos.load(context, set.text(key))
     if (chosen == null) {
         image(Samples.picture, x, y, w, h)
         circle(x + w / 2, y + h / 2, 30f, colors.accent)
@@ -117,4 +118,50 @@ val TemperaturePhoto = photo("photo_minimal_temp_2x1", "With temperature", 492f,
     val wide = measure(figure, style) + 32
     rect(476 - wide, 176f, wide, 48f, 24f, colors.card.alpha(0.75f))
     center(figure, style, colors.text, 476 - wide / 2, 200f)
+}
+
+/* These the shell does not have. */
+
+/** Two people, two photos. */
+val PairPhoto = photo("photo_pair", "Two photos", 492f, own = listOf(
+    Setting.Photo("photo2", "Second photo", "Look"),
+    choice("plate", "Shapes", "Cookie12Sided", "Cookie12Sided" to "Cookies", "Clover8Leaf" to "Clovers", "Flower" to "Flowers", "Arch" to "Arches", "Circle" to "Circles"),
+    toggle("heart", "Heart between them"),
+), flow = Flow.WHOLE) {
+    val outline = Shapes.unit(set.choice("plate"))
+    listOf("photo" to 0f, "photo2" to 252f).forEach { (key, x) ->
+        shape(outline, x, 0f, 240f, tint(colors.card))
+        picture(placed(outline, x + 7, 7f, 226f), x + 7, 7f, 226f, 226f, tint(colors.inner), key)
+    }
+    if (set.bool("heart")) {
+        circle(cx, cy, 44f, colors.card)
+        shape("Heart", cx - 32, cy - 30, 64f, colors.accent)
+    }
+}
+
+/** A photo with a name on it. */
+val NamedPhoto = photo("photo_name", "With a name", own = listOf(Setting.Input("name", "Name", "This widget"))) {
+    if (shadows) card(Rounding.VERY_LARGE)
+    picture(rounded(0f, 0f, width, height, Rounding.VERY_LARGE), 0f, 0f, width, height, tint(colors.card))
+    val name = set.text("name").ifBlank { "Sunday" }
+    val style = fit(name, Type(24f, 700, 100, 100), 176f, 1000f, 14f)
+    val shown = elide(name, style, 180f)
+    val wide = measure(shown, style) + 40 / ease.kx
+    rect(12f, 178f, wide, 50f, 25f, colors.accent)
+    center(shown, style, colors.onAccent, 12 + wide / 2, 203f)
+}
+
+/** The time and the battery next to a photo. */
+val ClockPhoto = WidgetSpec("photo_clock", "With clock", width = 492f, own = listOf(PHOTO), needs = setOf(Need.BATTERY), pace = Pace.MINUTE, opens = Opens.CLOCK) {
+    card(Rounding.VERY_LARGE)
+    picture(rounded(12f, 12f, 226f, 216f, Rounding.LARGE), 12f, 12f, 226f, 216f, tint(colors.inner))
+    text(at.hours, Type(96f, 820, 90, 100), colors.accent, 262f, 118f, 0f, 1f)
+    text(at.minutes, Type(96f, 300, 90, 100), colors.text, 262f, 204f, 0f, 1f)
+    val date = at.date("EEE d MMM")
+    text(date, fit(date, Type(17f, 600, 100, 100), 210f, 1000f, 12f), colors.subtext, 264f, 224f, 0f, 1f)
+    at.status[Need.BATTERY]?.let {
+        rect(404f, 24f, 64f, 116f, 32f, colors.pillBg)
+        icon(if (it.charging) Sym.bolt else Sym.battery_full, 30f, colors.accent, 436f, 58f, 1)
+        center("${it.level}%", fit("${it.level}%", Type(20f, 700, 95, 100), 54f, 1000f, 12f), colors.text, 436f, 106f)
+    }
 }

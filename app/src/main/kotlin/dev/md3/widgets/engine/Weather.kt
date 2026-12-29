@@ -28,6 +28,8 @@ data class Weather(
     /** Every third hour of today and tomorrow. */
     val hours: List<Hour>,
     val days: List<Day>,
+    /** How far one can see, in metres; null when the report does not say. */
+    val visibility: Int? = null,
 ) {
     data class Hour(val hour: Int, val temperature: Int, val sky: Sky)
     data class Day(val date: LocalDate, val low: Int, val high: Int, val sky: Sky)
@@ -59,6 +61,7 @@ data class Weather(
                 wind = "${now.round("wind_speed_10m")} ${report.getJSONObject("current_units").getString("wind_speed_10m").replace("mp/h", "mph")}",
                 windFrom = floor(now.optDouble("wind_direction_10m", 0.0) / 22.5 + 0.5).toFloat() % 16 * 22.5f,
                 uv = now.round("uv_index"),
+                visibility = now.optDouble("visibility").takeIf { !it.isNaN() }?.roundToInt(),
                 sunrise = minutes("sunrise"),
                 sunset = minutes("sunset"),
                 hours = (0 until minOf(48, hourly.getJSONArray("time").length()) step 3).map {

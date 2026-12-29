@@ -97,6 +97,16 @@ object Shapes {
         "SoftBurst" -> MaterialShapes.SoftBurst
         "Flower" -> MaterialShapes.Flower
         "Puffy" -> MaterialShapes.Puffy
+        "Ghostish" -> MaterialShapes.Ghostish
+        "Heart" -> MaterialShapes.Heart
+        "Slanted" -> MaterialShapes.Slanted
+        "Bun" -> MaterialShapes.Bun
+        "SoftBoom" -> MaterialShapes.SoftBoom
+        "Oval" -> MaterialShapes.Oval
+        "Diamond" -> MaterialShapes.Diamond
+        "Triangle" -> MaterialShapes.Triangle
+        "Fan" -> MaterialShapes.Fan
+        "ClamShell" -> MaterialShapes.ClamShell
         else -> MaterialShapes.Circle
     }
 }

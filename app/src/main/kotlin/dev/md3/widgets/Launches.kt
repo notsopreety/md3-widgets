@@ -29,6 +29,7 @@ object Launches {
         "maps" -> listOf(app(Intent.CATEGORY_APP_MAPS))
         "mail" -> listOf(app(Intent.CATEGORY_APP_EMAIL))
         "compose" -> listOf(Intent(Intent.ACTION_SENDTO, "mailto:".toUri()))
+        "hotspot" -> listOf(Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"), Intent(Settings.ACTION_WIRELESS_SETTINGS))
         "settings" -> listOf(Intent(Settings.ACTION_SETTINGS))
         else -> emptyList()
     }

@@ -1,9 +1,9 @@
 # MD3 Widgets
 
-169 home screen widgets in Material 3 Expressive, coloured by your wallpaper (Material You): clocks,
-weather, calendar, music, photos, devices and Bluetooth, resources, system, utilities, wellbeing,
-people and dates. Each one can be customised by kind or one by one. The designs are ported from the
-desktop widgets of the Quickshell setup ii-p3drovfx. [WIDGETS.md](WIDGETS.md) shows all of them.
+208 home screen widgets in Material 3 Expressive, coloured by your wallpaper (Material You): clocks,
+weather, calendar, music, photos, devices and Bluetooth, resources, system, apps, utilities, games,
+wellbeing, people and dates. Each one can be customised by kind or one by one. Most designs are ported
+from the desktop widgets of the Quickshell setup ii-p3drovfx. [WIDGETS.md](WIDGETS.md) shows all of them.
 
 Kotlin and Jetpack Compose; works on any Android 12+ phone, including AOSP-based ROMs (no Google
 Play services).
@@ -28,7 +28,7 @@ use that one function, so they always look the same.
     app/src/main/kotlin/dev/md3/widgets/
       Library.kt   every widget by category
       engine/      drawing (Pen, Parts, Shapes, Type), colour schemes (Colors), settings, samples
-      clocks/ weather/ dates/ media/ photo/ phone/ utility/ wellbeing/ people/    the widgets
+      clocks/ weather/ dates/ media/ photo/ phone/ apps/ utility/ wellbeing/ people/    the widgets
       widget/      updating, taps, and one Source for each kind of information
       ui/          the app's screens
 

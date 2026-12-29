@@ -1,6 +1,13 @@
 package dev.md3.widgets.widget
 
 import android.Manifest
+import android.app.NotificationManager
+import android.hardware.camera2.CameraAccessException
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.location.LocationManager
+import android.telephony.TelephonyManager
+import dev.md3.widgets.engine.Ringer
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.bluetooth.BluetoothClass
@@ -165,7 +172,63 @@ object SwitchSource : Source<Switches>(Need.SWITCHES) {
             playing = audio.isMusicActive,
             recording = RecordService.running,
             night = Updater.isNight(context),
+            torch = Torch.on,
+            quiet = context.getSystemService(NotificationManager::class.java).currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL,
+            ringer = when (audio.ringerMode) {
+                AudioManager.RINGER_MODE_SILENT -> Ringer.SILENT
+                AudioManager.RINGER_MODE_VIBRATE -> Ringer.VIBRATE
+                else -> Ringer.RING
+            },
+            rotation = Settings.System.getInt(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1,
+            airplane = Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1,
+            hotspot = context.registerReceiver(null, IntentFilter(HOTSPOT))?.getIntExtra("wifi_state", 0) == 13,
+            location = context.getSystemService(LocationManager::class.java).isLocationEnabled,
+            mobileData = mobileData(context),
         )
+    }
+}
+
+/** Not public, but kept by the system for whoever asks; without it the hotspot button only never lights up. */
+private const val HOTSPOT = "android.net.wifi.WIFI_AP_STATE_CHANGED"
+
+@SuppressLint("MissingPermission") // The right to see the network's state, which needs no question, is enough.
+private fun mobileData(context: Context) = try {
+    context.getSystemService(TelephonyManager::class.java)?.isDataEnabled ?: false
+} catch (_: SecurityException) {
+    false
+} catch (_: UnsupportedOperationException) {
+    false // A tablet without a SIM.
+}
+
+/** The camera's light. Android tells about it only those who listen. */
+object Torch {
+    var on = false
+        private set
+    private var camera: String? = null
+
+    fun start(context: Context) {
+        val app = context.applicationContext
+        val manager = app.getSystemService(CameraManager::class.java) ?: return
+        manager.registerTorchCallback(app.mainExecutor, object : CameraManager.TorchCallback() {
+            override fun onTorchModeChanged(id: String, enabled: Boolean) {
+                if (camera == null || enabled) camera = id
+                if (id != camera || enabled == on) return
+                on = enabled
+                Updater.news(app, Need.SWITCHES)
+            }
+        })
+    }
+
+    /** False if the phone has no light, or the camera is using it. */
+    fun flip(context: Context): Boolean {
+        val manager = context.getSystemService(CameraManager::class.java) ?: return false
+        return try {
+            val id = camera ?: manager.cameraIdList.firstOrNull { manager.getCameraCharacteristics(it)[CameraCharacteristics.FLASH_INFO_AVAILABLE] == true } ?: return false
+            manager.setTorchMode(id, !on)
+            true
+        } catch (_: CameraAccessException) {
+            false
+        }
     }
 }
 

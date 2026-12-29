@@ -29,6 +29,15 @@ data class Action(val name: String, val value: String = "") {
         /** The dialler with the number in the value. */
         const val DIAL = "dial"
 
+        /** A text message to the number in the value. */
+        const val MESSAGE = "message"
+
+        /** An installed app, by its launcher activity. */
+        const val APP = "app"
+
+        /** Reads the compass for a few seconds. */
+        const val COMPASS = "compass"
+
         /** An app or a search, by its key in Launches. */
         const val LAUNCH = "launch"
 
@@ -66,5 +75,6 @@ enum class Opens(val label: String) {
     CLOCK("Open clock"), WEATHER("Refresh"), CALENDAR("Open calendar"), BATTERY("Open battery usage"), STORAGE("Open device info"),
     BLUETOOTH("Open Bluetooth"), SWITCH("Switch"), PLAYER("Open player"),
     SCREEN("Open Digital Wellbeing"), CONTACTS("Open contacts"), DATES("Edit dates"), TASKS("Edit tasks"), NOTES("Edit notes"),
-    MAIL("Open mail"), TRANSLATE("Open translator"), GITHUB("Open GitHub"), ASSISTANT("Open assistant"), SEARCH("Search"), NOTHING("Nothing"),
+    MAIL("Open mail"), TRANSLATE("Open translator"), GITHUB("Open GitHub"), ASSISTANT("Open assistant"), SEARCH("Search"),
+    APP("Open"), DATA("Open data usage"), COMPASS("Find north"), NOTHING("Nothing"),
 }

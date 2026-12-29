@@ -12,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import dev.md3.widgets.engine.Action
+import dev.md3.widgets.widget.Switcher
 import dev.md3.widgets.widget.RecordService
 import dev.md3.widgets.widget.ShelfSource
 
@@ -35,6 +36,11 @@ class HelperActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState != null) return
         when (name) {
+            // The way to a switch the user has not allowed yet, or has meanwhile.
+            Action.SWITCH if value != "record" -> {
+                val page = Switcher.permit(this, value)
+                if (page == null) { Switcher.flip(this, value); finish() } else open(listOf(page))
+            }
             Action.SWITCH -> record.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
             Action.LAUNCH -> open(Launches.intents(this, value))
             Action.WEB -> open(listOf(Intent(Intent.ACTION_VIEW, (if ("://" in value) value else "https://$value").toUri())))

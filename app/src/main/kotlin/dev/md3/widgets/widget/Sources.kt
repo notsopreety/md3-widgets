@@ -37,6 +37,7 @@ object Sources {
         PhoneSource, BatterySource, WeatherSource, CalendarSource, ResourceSource, BluetoothSource, SwitchSource, TrackSource, LyricsSource,
         ScreenSource, StepSource, WaterSource, PeopleSource, HolidaySource, OccasionSource,
         TaskSource, NoteSource, TimerSource, ShelfSource, MailSource, LightSource, GithubSource, TranslationSource,
+        DataSource, AlarmSource, HeadingSource,
     )
 
     fun of(needs: Set<Need<*>>) = all.filter { it.need in needs }

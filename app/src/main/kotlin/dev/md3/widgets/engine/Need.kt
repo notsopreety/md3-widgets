@@ -38,6 +38,9 @@ class Need<T : Any>(val name: String, private val make: (LocalDateTime) -> T) {
         val MAIL = Need("mail") { Samples.mail(it) }
         val LIGHTS = Need("lights") { Samples.lights }
         val GITHUB = Need("github") { Samples.contributions(it.toLocalDate()) }
+        val DATA = Need("data") { Samples.data }
+        val ALARM = Need("alarm") { NextAlarm(it.toLocalDate().plusDays(1).atTime(7, 0)) }
+        val HEADING = Need("heading") { Heading(312, false) }
         val TRANSLATION = Need("translation") { Samples.translation }
     }
 }

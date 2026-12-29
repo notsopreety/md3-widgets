@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.AlarmClock
@@ -38,6 +39,9 @@ object Taps {
             Opens.BATTERY -> activity(context, widgetId, Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
             Opens.STORAGE -> activity(context, widgetId, Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
             Opens.BLUETOOTH -> activity(context, widgetId, Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+            Opens.APP -> null // So are its buttons.
+            Opens.DATA -> activity(context, widgetId, Intent(Settings.ACTION_DATA_USAGE_SETTINGS))
+            Opens.COMPASS -> of(context, spec, widgetId, Action(Action.COMPASS))
             Opens.SWITCH -> null // The whole widget is a zone.
             Opens.PLAYER -> TrackSource.open(context) ?: activity(context, widgetId, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC))
             Opens.SCREEN -> activity(context, widgetId, Intent(WELLBEING).takeIf { it.resolveActivity(context.packageManager) != null } ?: Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
@@ -55,6 +59,8 @@ object Taps {
         }
         Action.NEW_EVENT -> activity(context, widgetId, Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI))
         Action.DIAL -> activity(context, widgetId, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", action.value, null)))
+        Action.MESSAGE -> activity(context, widgetId, Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", action.value, null)))
+        Action.APP -> ComponentName.unflattenFromString(action.value)?.let { activity(context, widgetId, Intent.makeMainActivity(it)) }
         Action.EDIT -> activity(context, widgetId, DeskActivity.intent(context, action.value))
         Action.LAUNCH, Action.WEB, Action.SHELF -> activity(context, widgetId, HelperActivity.intent(context, action))
         Action.SWITCH -> when (action.value) {
@@ -62,6 +68,13 @@ object Taps {
             "wifi" -> activity(context, widgetId, Intent(Settings.Panel.ACTION_WIFI))
             "bluetooth" -> activity(context, widgetId, Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
             "dark" -> activity(context, widgetId, Intent(Settings.ACTION_DISPLAY_SETTINGS))
+            "airplane" -> activity(context, widgetId, Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
+            "location" -> activity(context, widgetId, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            "data" -> activity(context, widgetId, Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
+            "hotspot" -> of(context, spec, widgetId, Action(Action.LAUNCH, "hotspot"))
+            "dnd", "ring", "vibrate", "silent", "rotation" ->
+                if (Switcher.permit(context, action.value) == null) broadcast(context, widgetId, action)
+                else activity(context, widgetId, HelperActivity.intent(context, action))
             "record" -> if (RecordService.running) broadcast(context, widgetId, Action(Action.SWITCH, "record_stop"))
             else activity(context, widgetId, HelperActivity.intent(context, action))
             else -> broadcast(context, widgetId, action)
@@ -69,8 +82,11 @@ object Taps {
         else -> broadcast(context, widgetId, action)
     }
 
+    /** A page of this app starts anew: one left open for another widget would only come to the front. */
     private fun activity(context: Context, id: Int, intent: Intent) = PendingIntent.getActivity(
-        context, id, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        context, id,
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or if (intent.component?.packageName == context.packageName) Intent.FLAG_ACTIVITY_CLEAR_TASK else 0),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
     /** The action is part of the intent's identity, so two buttons of a widget never get mixed up. */
@@ -85,6 +101,7 @@ object Taps {
         val value = intent.getStringExtra(VALUE).orEmpty()
         when (intent.getStringExtra(NAME)) {
             Action.SWITCH -> Switcher.flip(context, value)
+            Action.COMPASS -> return HeadingSource.run(context, done)
             Action.LIGHT -> return LightSource.run(context, value, done)
             Action.TRANSLATE -> return TranslationSource.run(context, value, done)
             Action.DESK -> Desk.run(context, value)

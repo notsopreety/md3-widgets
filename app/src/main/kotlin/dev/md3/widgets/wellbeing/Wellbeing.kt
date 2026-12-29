@@ -15,6 +15,7 @@ import dev.md3.widgets.engine.Setting
 import dev.md3.widgets.engine.Sym
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.WidgetSpec
+import dev.md3.widgets.engine.badge
 import dev.md3.widgets.engine.button
 import dev.md3.widgets.engine.corners
 import dev.md3.widgets.engine.fade
@@ -203,6 +204,39 @@ val Vitals = WidgetSpec(
         if (steps >= goal) colors.accent else colors.subtext, 22f, 200f, 0f, 1f,
     )
     wavyBar(22f, 213f, 448f, steps.toFloat() / goal, colors.accent, colors.pillBg, 6f, 12f)
+}
+
+/** The steps on a ring around the feet. */
+val StepRing = WidgetSpec(
+    "steps_ring", "Steps ring", own = listOf(range("goal", "Goal", 8000, 1000, 30000, 500, " steps")),
+    needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.NOTHING, flow = Flow.CENTRE,
+) {
+    card()
+    val steps = (at.status[Need.STEPS] ?: Need.STEPS.sample(at.now)).today
+    val share = steps.toFloat() / set.int("goal")
+    progressRing(cx, cy, 212f, share, 18f, 16, true, colors.accent, colors.pillBg)
+    badge(if (share >= 1) "Sunny" else "Cookie9Sided", cx - 30, 46f, 60f, colors.pillFill, Sym.directions_walk, 34f, colors.onPillFill)
+    val figure = "%,d".format(at.locale, steps)
+    center(figure, fit(figure, Type(44f, 780, 85, 100), 150f, 1000f, 20f), colors.text, cx, 134f)
+    center("of ${"%,d".format(at.locale, set.int("goal"))}", Type(15f, 550, 100, 100), colors.subtext, cx, 168f)
+}
+
+/** Today's screen time with a face that has an opinion on it. */
+val ScreenMood = screen("screen_mood", "Screen time mood", own = listOf(range("limit", "Too much from", 5, 1, 12, 1, " h"))) { use ->
+    card(Rounding.VERY_LARGE)
+    val minutes = use.total / 60
+    val share = minutes / 60f / set.int("limit")
+    val (face, words) = when {
+        share < 0.35f -> Sym.sentiment_very_satisfied to "Well done"
+        share < 0.7f -> Sym.sentiment_satisfied to "All good"
+        share < 1f -> Sym.sentiment_neutral to "Enough for today?"
+        else -> Sym.sentiment_dissatisfied to "Time for a walk"
+    }
+    val bad = share >= 1
+    badge(if (bad) "Cookie4Sided" else "Sunny", 14f, 14f, 124f, if (bad) colors.warning else colors.accent, face, 72f, if (bad) colors.card else colors.onAccent, 0)
+    val time = if (minutes >= 60) "${minutes / 60} h ${minutes % 60}" else "$minutes min"
+    text(time, fit(time, Type(48f, 780, 85, 100), 200f, 1000f, 24f), colors.text, 20f, 202f, 0f, 1f)
+    text(words, fit(words, Type(17f, 600, 100, 100), 200f, 1000f, 12f), colors.subtext, 21f, 224f, 0f, 1f)
 }
 
 // BreakWidget

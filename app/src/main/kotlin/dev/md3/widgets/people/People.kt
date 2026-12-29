@@ -40,17 +40,18 @@ private fun Pen.today(): LocalDate = at.now.toLocalDate()
 
 private fun Pen.text(day: LocalDate, pattern: String) = day.format(DateTimeFormatter.ofPattern(pattern, at.locale))
 
+internal fun initials(person: Person) = person.name.split(' ').filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1).uppercase() }
+
 // PersonAvatar
-private fun Pen.face(person: Person, x: Float, y: Float, size: Float) {
+internal fun Pen.face(person: Person, x: Float, y: Float, size: Float) {
     if (person.photo != null) {
         clipped(disk(x + size / 2, y + size / 2, size / 2)) { image(person.photo, x, y, size, size) }
         return
     }
     val tone = abs(person.name.fold(0) { hash, letter -> hash * 31 + letter.code } % 4)
     circle(x + size / 2, y + size / 2, size / 2, listOf(colors.accent, colors.pillFill, colors.highlight, colors.inner)[tone])
-    val initials = person.name.split(' ').filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1).uppercase() }
     center(
-        initials, Type(size * 0.4f, 700, 100, 100),
+        initials(person), Type(size * 0.4f, 700, 100, 100),
         listOf(colors.onAccent, colors.onPillFill, colors.onHighlight, colors.text)[tone], x + size / 2, y + size / 2,
     )
 }

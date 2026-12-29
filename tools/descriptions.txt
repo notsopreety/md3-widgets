@@ -58,6 +58,10 @@ weather_default | Sky and temperature on a slanted pill.
 weather_expressive | The sky on a shape and the temperature on a plate below.
 weather_circle | Sky, temperature and city on a cookie in a circle.
 nothing_weather_circle | The sky as a dot matrix picture.
+weather_wind | Wind speed on a compass; the arrow flies with the wind.
+weather_humidity | Humidity as water that stands as high as the value.
+weather_visibility | How far you can see, in kilometres or miles.
+weather_uv | The UV index on its scale from 0 to 11.
 > Calendar | Dates, months and the events of your calendar.
 calendar_neural | The week as glowing pills with the next event.
 calendar_grid | Today next to the whole month.
@@ -104,6 +108,9 @@ photo_plain_1x2 | A tall photo.
 photo_pill_2x1 | A photo in a thin frame.
 photo_weather_2x1 | A photo with a bar for the weather.
 photo_minimal_temp_2x1 | A photo with the temperature in the corner.
+photo_pair | Two photos in matching shapes with a heart between them.
+photo_name | A photo with a name on it.
+photo_clock | A photo next to the time, date and battery.
 > Devices | The battery of the phone and of connected Bluetooth devices.
 devices_battery_list | The phone and up to three devices as filling bars.
 devices_battery_list_1x1 | The same list for small tiles.
@@ -115,6 +122,10 @@ bluetooth_battery | The charge of your earbuds, with a picture.
 bluetooth_earbuds_stem | The charge of your earbuds, drawn in the widget's colours.
 bluetooth_headphone | The charge of your headphones, with a picture.
 bluetooth_headphone_cookie | Headphones on a cookie with their charge.
+battery_ring | The phone battery as a wavy ring, with the time left.
+battery_dots | A dot for each percent.
+battery_liquid | A shape that is as full as the battery.
+watch_battery | The battery of a connected watch.
 > Resources | Memory, storage and processor speed. Android hides processor usage from apps.
 resource_tiles | A large tile for each value.
 resource_columns | Three columns that fill up.
@@ -125,6 +136,7 @@ resource_cpu_pill | Processor speed as a slim bar.
 resource_nothing_ram | Memory in dot matrix letters over a row of strokes.
 resource_nothing_disk | Storage in the same style.
 resource_nothing_cpu | Processor speed in the same style.
+data_usage | Mobile data and Wi-Fi of this month and today, with your plan if you set one.
 > System | Buttons for things you switch often. Where Android does not let apps switch something, they open its panel.
 volume_mute_pill | Mutes the sound and turns it on again.
 wifi_pill | Shows whether Wi-Fi is on and opens its panel.
@@ -133,6 +145,22 @@ mic_pill | Mutes the microphone and turns it on again.
 dark_mode_pill | Shows light or dark mode and opens the display settings.
 screen_record_pill | Starts and stops a screen recording.
 session_grid | Lock, power menu, screenshot and quick settings.
+switch_panel | Eight switches on one card.
+sound_mode | Ring, vibrate or silent.
+torch_pill | Turns the torch on and off.
+dnd_pill | Turns Do not disturb on and off.
+rotation_pill | Turns auto-rotate on and off.
+mobile_data_pill | Shows mobile data and opens its panel.
+hotspot_pill | Shows the hotspot and opens its settings.
+airplane_pill | Shows airplane mode and opens its settings.
+location_pill | Shows location and opens its settings.
+> Apps | Buttons for your own apps, in the colours of the widget or with their original icons.
+app_shape | One app on a shape of your choice.
+app_pill | One app with its name or your own text.
+app_folder | Four apps on a card, with a name if you like.
+app_folder_shape | Four apps on a large shape.
+app_row | Five apps in a row.
+app_grid | Eight apps in two rows.
 > Utilities | Search, notes, tasks, timers and other small helpers.
 greeting | A greeting for the time of day, with your name, the date and the weather.
 at_a_glance | Date, weather, next event, tasks, alarm and more on pages that you tap through.
@@ -165,6 +193,14 @@ favorites_row | Favourite websites in a row.
 home_devices | Lamps and switches of your Home Assistant.
 github_contributions_2x1 | A year of GitHub contributions with your streaks.
 github_contributions_1x2 | The same for tall tiles.
+alarm_next | Your next alarm and how long it is until then.
+compass | Shows north for some seconds after a tap.
+name_plate | Your name or any text in large letters. Can open an app.
+proverb | A proverb a day. Tap for another one.
+facts | A fact a day. Tap for another one.
+> Games | Small games that need only taps.
+tic_tac_toe | Against the phone, a clever phone or a friend.
+snake | Snake at your own pace: one step per tap.
 dice | A die that rolls when you tap it.
 > Wellbeing | Screen time, sleep, water, steps and breaks.
 wellbeing_screen_ring | Today's screen time as a ring of your most used apps.
@@ -173,9 +209,14 @@ wellbeing_bedtime | Your bedtime and how late you stopped using the phone in the
 wellbeing_day | Screen time by the hour, water and bedtime in one tall view.
 wellbeing_vitals | Steps today and what is left to your goal. Needs a phone with a step counter.
 wellbeing_break | Minutes since your last break, filling up until the next.
+steps_ring | Today's steps on a ring around your goal.
+screen_mood | Today's screen time, with a face that has an opinion on it.
 > People & dates | Birthdays, contacts and days to look forward to.
 people_birthday | The next birthday among your contacts.
 people_birthdays | The next birthdays on a time line.
 people_favorites | Your starred contacts, one tap away.
 people_countdowns | The days until your own dates.
 people_holiday | The next public holiday in your calendar.
+contact_card | Someone to call or write to with one tap.
+contact_shape | The face of a contact in a shape.
+contact_pill | A contact with face and name on a pill.

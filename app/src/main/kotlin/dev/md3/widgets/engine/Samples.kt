@@ -18,13 +18,13 @@ object Samples {
 
     /** Everything there is, for tests. */
     fun all(now: LocalDateTime = LocalDateTime.now()) = with(Need) { listOf(STATUS, BATTERY, WEATHER, AGENDA, RESOURCES, BLUETOOTH, SWITCHES, TRACK, LYRICS, SCREEN, STEPS, WATER, PEOPLE, HOLIDAY, OCCASIONS) +
-        listOf(TASKS, NOTES, TIMERS, SHELF, MAIL, LIGHTS, GITHUB, TRANSLATION) }
+        listOf(TASKS, NOTES, TIMERS, SHELF, MAIL, LIGHTS, GITHUB, TRANSLATION, DATA, ALARM, HEADING) }
         .fold(Status()) { status, need -> fill(status, need, now) }
 
     val phone = Phone(80, false, 46, 62, true, "Design review" to "11:00 - 12:30", "Alarm" to "Thu 07:00")
     val battery = Battery("Pixel 11", 74, true, 95)
     val bluetooth = listOf(Device("Pixel Buds Pro", 82, Sym.headphones, true), Device("Watch", 56, Sym.watch, false))
-    val switches = Switches(false, 60, false, true, true, "Pixel Buds Pro", Sym.headphones, true, false, false)
+    val switches = Switches(false, 60, false, true, true, "Pixel Buds Pro", Sym.headphones, true, false, false, rotation = true, location = true, mobileData = true)
 
     /** A made-up cover: evening sun over hills. Stands in for photos as well. */
     val picture by lazy {
@@ -58,6 +58,7 @@ object Samples {
     )
 
     private const val GB = 1024L * 1024 * 1024
+    val data = DataUse(640L * 1024 * 1024, 18 * GB, 2 * GB, 74 * GB)
     val resources = Resources(0.38f, 1420, Amount(7 * GB, 12 * GB), Amount(GB, 4 * GB), Amount(158 * GB, 256 * GB), 74, true, 31f)
 
     fun agenda(today: LocalDate = LocalDate.now()): List<Event> {
@@ -80,7 +81,7 @@ object Samples {
             listOf(
                 Triple(13, 23, Sky.PARTLY), Triple(14, 22, Sky.RAIN), Triple(11, 18, Sky.THUNDER), Triple(12, 20, Sky.OVERCAST),
                 Triple(13, 24, Sky.CLEAR), Triple(15, 25, Sky.CLEAR), Triple(14, 21, Sky.SHOWERS),
-            ).mapIndexed { i, (low, high, sky) -> Weather.Day(today.plusDays(i.toLong()), low, high, sky) },
+            ).mapIndexed { i, (low, high, sky) -> Weather.Day(today.plusDays(i.toLong()), low, high, sky) }, 19_000,
         )
     }
 

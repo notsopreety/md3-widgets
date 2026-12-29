@@ -2,7 +2,11 @@ package dev.md3.widgets
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.provider.ContactsContract.CommonDataKinds.Phone
+import androidx.core.net.toUri
+import dev.md3.widgets.engine.Contact
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -45,6 +49,28 @@ class WidgetActivity : ComponentActivity() {
         }
     }
 
+    /** Android's own list of contacts hands over the chosen number, so no permission is needed; the photo may be missing without. */
+    private val contacts = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val setting = picking ?: return@registerForActivityResult
+        val uri = result.data?.data ?: return@registerForActivityResult
+        val columns = arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER, Phone.PHOTO_URI)
+        val (name, number, photo) = contentResolver.query(uri, columns, null, null, null)?.use { row ->
+            if (row.moveToFirst()) List(3) { row.getString(it).orEmpty() } else null
+        } ?: return@registerForActivityResult
+        fun keep(file: String) { WidgetStore.put(this, scope, setting, Contact(name, number, file).store()); changed() }
+        keep("")
+        if (photo.isNotEmpty()) Photos.import(this, photo.toUri()) { file -> if (file != null) keep(file) }
+    }
+
+    private fun pick(setting: Setting) {
+        picking = setting
+        if (setting is Setting.Contact) try {
+            contacts.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_app, Toast.LENGTH_SHORT).show()
+        } else picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
     /** Leads the user to what [setup] asks for. */
     private fun grant(setup: Setup) {
         dirty = true
@@ -70,7 +96,7 @@ class WidgetActivity : ComponentActivity() {
                         add = ::add,
                         reset = { WidgetStore.reset(this, scope); changed() },
                         put = { setting, value -> WidgetStore.put(this, scope, setting, value); changed() },
-                        pick = { picking = it; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        pick = ::pick,
                         setups = remember(current) { Sources.of(needs).mapNotNull { it.setup(this) } },
                         grant = ::grant,
                     ),
