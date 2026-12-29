@@ -1,9 +1,11 @@
 package dev.md3.widgets.media
 
 import android.graphics.Color
+import android.graphics.Path
 import androidx.core.graphics.ColorUtils
 import dev.md3.widgets.engine.Action
 import dev.md3.widgets.engine.Extent
+import dev.md3.widgets.engine.Lyrics
 import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Opens
 import dev.md3.widgets.engine.Pace
@@ -16,11 +18,15 @@ import dev.md3.widgets.engine.Track
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.WidgetColors
 import dev.md3.widgets.engine.WidgetSpec
+import dev.md3.widgets.engine.Words
 import dev.md3.widgets.engine.argb
 import dev.md3.widgets.engine.button
 import dev.md3.widgets.engine.fade
 import dev.md3.widgets.engine.image
 import dev.md3.widgets.engine.mix
+import dev.md3.widgets.engine.count
+import dev.md3.widgets.engine.moves
+import dev.md3.widgets.engine.slide
 import dev.md3.widgets.engine.toggle
 import dev.md3.widgets.engine.wavyBar
 
@@ -53,6 +59,16 @@ internal fun clock(seconds: Int) =
     if (seconds >= 3600) "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60) else "%d:%02d".format(seconds / 60, seconds % 60)
 
 internal val Track.positionText get() = clock(position)
+
+/** The position as a text that counts. Like [Pen.text], it returns the width. */
+internal fun Pen.elapsed(track: Track, style: Type, color: Int, x: Float, y: Float, ax: Float = 0f, ay: Float = 0f, alpha: Float = 1f): Float {
+    if (!moves(track)) return text(track.positionText, style, color, x, y, ax, ay, alpha)
+    val w = measure(track.positionText, style)
+    val left = x - w * ax
+    val top = y - style.height * ay
+    count(track, left, top, w + style.size / 2, style.height) { text(clock(it), style, color, left, top, alpha = alpha) }
+    return w
+}
 internal val Track.lengthText get() = if (length > 0) clock(length) else "–:––"
 
 /** The phone's palette pulled towards the colour of a cover (the shell's AdaptedMaterialScheme). */
@@ -110,11 +126,22 @@ internal fun Pen.art(track: Track, shape: String, x: Float, y: Float, size: Floa
     } else masked(outline) { image(track.art, x, y, size, size) }
 }
 
+private const val STOPS = 10
+
+/** The lines of a song around the one that is sung; [draw] draws them for any line. */
+internal fun Pen.sung(track: Track, lyrics: Lyrics, x: Float, y: Float, w: Float, h: Float, row: Float, draw: (Int) -> Unit) {
+    if (moves(track)) parts.words = Words(x, y, w, h, row, lyrics.now) { now -> layer(x, y, w, h) { draw(now) } }
+    else clipped(Path().apply { addRect(x, y, x + w, y + h, Path.Direction.CW) }) { draw(lyrics.now) }
+}
+
 /** Progress in the song, [y] being the middle: a wave while it plays, and Material's round handle. */
 internal fun Pen.seek(track: Track, x: Float, y: Float, w: Float, color: Int, rest: Int) {
     if (!track.known || track.length <= 0) return wavyBar(x, y, w, 0f, color, rest)
     val handle = 12f
     val room = w - handle - 8
+    // Tapping the bar goes to that part of the song.
+    if (placed) for (i in 0 until STOPS) zone(x + i * w / STOPS, y - 14, w / STOPS, 28f, Action(Action.MEDIA, "seek:${(100 * i + 50) / STOPS}"), "Go to ${(100 * i + 50) / STOPS}%")
+    if (moves(track)) return slide(x, y, w, 4 + handle / 2, room, color, rest)
     val at = x + 4 + handle / 2 + room * track.progress
     val done = at - handle / 2 - 4 - x
     if (done > 6) wavyBar(x, y, done + 4, done / (done + 4), color, 0, 6f, 6f * done / w, track.playing)

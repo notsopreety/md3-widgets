@@ -190,7 +190,7 @@ private fun Hint(setup: Setup, onClick: () -> Unit) = Box(Modifier.padding(top =
 private val row = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
 
 @Composable
-private fun ToggleRow(setting: Setting.Toggle, on: Boolean, put: (Boolean) -> Unit) = Row(
+internal fun ToggleRow(setting: Setting.Toggle, on: Boolean, put: (Boolean) -> Unit) = Row(
     Modifier.toggleable(on, role = Role.Switch, onValueChange = put).then(row).heightIn(min = 40.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -243,7 +243,7 @@ fun <T> ButtonRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
 }
 
 @Composable
-private fun RangeRow(setting: Setting.Range, value: Int, put: (Int) -> Unit) = Column(row) {
+internal fun RangeRow(setting: Setting.Range, value: Int, put: (Int) -> Unit) = Column(row) {
     // The thumb follows the finger; only whole steps are saved.
     var position by remember(value) { mutableFloatStateOf(value.toFloat()) }
     val label = "$value${setting.unit}"

@@ -1,6 +1,7 @@
 package dev.md3.widgets.media
 
 import android.graphics.Path
+import dev.md3.widgets.engine.count
 import dev.md3.widgets.engine.Neural
 import dev.md3.widgets.engine.NeuralKit
 import dev.md3.widgets.engine.NeuralKit.Companion.title
@@ -87,7 +88,7 @@ val NeuralPlayer = media("media_neural", "Neural", 492f, own = listOf(albumColor
     var left = 24f
     var right = 292f
     if (set.bool("showTimes") && track.length > 0) {
-        left += text(track.positionText, mono(13f), player.text, left, 145f, 0f, 0.5f) + 8
+        left += elapsed(track, mono(13f), player.text, left, 145f, 0f, 0.5f) + 8
         right -= text(track.lengthText, mono(13f), player.text, right, 145f, 1f, 0.5f) + 8
     }
     seek(track, left, 145f, right - left, player.look.accent, player.text.alpha(0.19f))
@@ -132,7 +133,7 @@ val NeuralTallPlayer = media("media_neural_tall", "Neural tall", 240f, 492f, own
     player.words(18f, 234f, 204f, 92f, title(34f, 900, 110), 19f, plain(16f), 2, 0.96f)
     seek(track, 18f, 346f, 204f, player.look.accent, player.text.alpha(0.19f))
     if (set.bool("showTimes") && track.length > 0) {
-        text(track.positionText, mono(12f), player.text, 18f, 362f, alpha = 0.86f)
+        elapsed(track, mono(12f), player.text, 18f, 362f, alpha = 0.86f)
         text(track.lengthText, mono(12f), player.text, 222f, 362f, 1f, alpha = 0.86f)
     }
     player.skip(false, 18f, 416f, 48f, 54f, 24f, 24f)
@@ -149,8 +150,11 @@ val NeuralSquarePlayer = media("media_neural_square", "Neural square", own = lis
         rect(16f, 16f, 96f, 96f, 0f, look.tonal)
         if (track.art == null) icon(Sym.album, 44f, look.onTonal.fade(0.72f), 64f, 64f, 1) else image(track.art, 16f, 16f, 96f, 96f)
     }
-    val label = if (set.bool("showTimes") && track.length > 0) track.positionText else if (set.bool("showPlayerChip")) track.player else ""
-    if (label.isNotEmpty()) player.pill(label, 224 - minOf(102f, player.pillWidth(label)), 16f, 102f)
+    val label = if (set.bool("showPlayerChip")) track.player else ""
+    if (set.bool("showTimes") && track.length > 0) {
+        val wide = minOf(102f, player.pillWidth(track.positionText))
+        count(track, 224 - wide, 14f, wide, 40f) { player.pill(clock(it), 224 - wide, 16f, wide) }
+    } else if (label.isNotEmpty()) player.pill(label, 224 - minOf(102f, player.pillWidth(label)), 16f, 102f)
     player.skip(false, 122f, 64f, 47f, 48f, 22f, 16f)
     player.skip(true, 177f, 64f, 47f, 48f, 22f, 16f)
     val style = fit(track.title, title(19f, 900, 106), 208f, 100f, 18f)

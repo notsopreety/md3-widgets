@@ -9,7 +9,7 @@ import dev.md3.widgets.engine.WidgetSpec
 
 /**
  * What the user changed. A setting is looked up on the placed widget first, then on its kind,
- * and otherwise has the default from its schema; only differences are stored.
+ * then among those for all widgets, and otherwise has the default from its schema; only differences are stored.
  */
 object WidgetStore {
     /** Whose settings are read or written: a kind of widget, or one placed on the home screen. */
@@ -24,7 +24,7 @@ object WidgetStore {
         val all = prefs(context).all
         return Values(scope.spec.settings) { key ->
             (if (scope.widgetId != null) all[scope.prefix + key] else null) ?: all["${scope.spec.id}/$key"]
-                ?: if (key == SCHEME) all[EVERY + key] else null
+                ?: all[EVERY + key]
         }
     }
 
@@ -32,6 +32,18 @@ object WidgetStore {
     fun scheme(context: Context): String = prefs(context).getString(EVERY + SCHEME, null) ?: "default"
 
     fun putScheme(context: Context, scheme: String) = prefs(context).edit { putString(EVERY + SCHEME, scheme) }
+
+    /** What widgets have for the setting [key] unless the user chose otherwise for them; null for the widget's own default. */
+    fun common(context: Context, key: String): Any? = prefs(context).all[EVERY + key]
+
+    fun putCommon(context: Context, key: String, value: Any?) = prefs(context).edit {
+        when (value) {
+            null -> remove(EVERY + key)
+            is Boolean -> putBoolean(EVERY + key, value)
+            is Int -> putInt(EVERY + key, value)
+            else -> putString(EVERY + key, value.toString())
+        }
+    }
 
     const val SCHEME = "scheme"
     private const val EVERY = "*/"

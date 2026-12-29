@@ -16,6 +16,8 @@
 
     <!-- Batteries of connected headphones and the like. Asked for in the settings of such a widget. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- For the weather where the phone is, if the user prefers that to typing a city. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- The switches: whether Wi-Fi is on, muting, and recording the screen after Android has asked. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -51,9 +53,6 @@
         </intent>
         <intent>
             <action android:name="android.media.browse.MediaBrowserService" />
-        </intent>
-        <intent>
-            <action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" />
         </intent>
     </queries>
 
@@ -989,6 +988,39 @@
                 android:resource="@xml/widget_calendar_pill" />
         </receiver>
         <receiver
+            android:name=".widget.TimeBarsProvider"
+            android:exported="false"
+            android:label="@string/time_left">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_time_left" />
+        </receiver>
+        <receiver
+            android:name=".widget.YearDotsProvider"
+            android:exported="false"
+            android:label="@string/year_dots">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_year_dots" />
+        </receiver>
+        <receiver
+            android:name=".widget.MoonProvider"
+            android:exported="false"
+            android:label="@string/moon">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_moon" />
+        </receiver>
+        <receiver
             android:name=".widget.ShapePlayerProvider"
             android:exported="false"
             android:label="@string/media_circular">
@@ -1363,50 +1395,6 @@
                 android:resource="@xml/widget_bluetooth_headphone_cookie" />
         </receiver>
         <receiver
-            android:name=".widget.PhoneDeckProvider"
-            android:exported="false"
-            android:label="@string/phone_deck">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_phone_deck" />
-        </receiver>
-        <receiver
-            android:name=".widget.PhoneKeyProvider"
-            android:exported="false"
-            android:label="@string/phone_key">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_phone_key" />
-        </receiver>
-        <receiver
-            android:name=".widget.PhoneTowerProvider"
-            android:exported="false"
-            android:label="@string/phone_tower">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_phone_tower" />
-        </receiver>
-        <receiver
-            android:name=".widget.SendDropProvider"
-            android:exported="false"
-            android:label="@string/send_drop">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_send_drop" />
-        </receiver>
-        <receiver
             android:name=".widget.ResourceTilesProvider"
             android:exported="false"
             android:label="@string/resource_tiles">
@@ -1572,17 +1560,6 @@
                 android:resource="@xml/widget_screen_record_pill" />
         </receiver>
         <receiver
-            android:name=".widget.EffectsPillProvider"
-            android:exported="false"
-            android:label="@string/easy_effects_pill">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_easy_effects_pill" />
-        </receiver>
-        <receiver
             android:name=".widget.SessionGridProvider"
             android:exported="false"
             android:label="@string/session_grid">
@@ -1594,26 +1571,15 @@
                 android:resource="@xml/widget_session_grid" />
         </receiver>
         <receiver
-            android:name=".widget.SoundPortraitProvider"
+            android:name=".widget.GreetingProvider"
             android:exported="false"
-            android:label="@string/easyeffects_preset_portrait">
+            android:label="@string/greeting">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_easyeffects_preset_portrait" />
-        </receiver>
-        <receiver
-            android:name=".widget.SoundLandscapeProvider"
-            android:exported="false"
-            android:label="@string/easyeffects_preset_landscape">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_easyeffects_preset_landscape" />
+                android:resource="@xml/widget_greeting" />
         </receiver>
         <receiver
             android:name=".widget.AtAGlanceProvider"
@@ -1944,6 +1910,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_github_contributions_1x2" />
+        </receiver>
+        <receiver
+            android:name=".widget.DiceProvider"
+            android:exported="false"
+            android:label="@string/dice">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dice" />
         </receiver>
         <receiver
             android:name=".widget.ScreenRingProvider"

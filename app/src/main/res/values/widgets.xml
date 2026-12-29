@@ -74,6 +74,9 @@
     <string name="calendar_month_tall">Tall month date</string>
     <string name="calendar_week_strip">Week strip date</string>
     <string name="calendar_pill">Pill date</string>
+    <string name="time_left">Time left date</string>
+    <string name="year_dots">Year in dots date</string>
+    <string name="moon">Moon date</string>
     <string name="media_circular">Cover in a shape player</string>
     <string name="circular_media">Watch face player</string>
     <string name="media_halo">Halo player</string>
@@ -108,10 +111,6 @@
     <string name="bluetooth_earbuds_stem">Drawn earbuds battery</string>
     <string name="bluetooth_headphone">Headphones battery</string>
     <string name="bluetooth_headphone_cookie">Headphones on a cookie battery</string>
-    <string name="phone_deck">Phone deck battery</string>
-    <string name="phone_key">Cast key battery</string>
-    <string name="phone_tower">Phone tower battery</string>
-    <string name="send_drop">Send files battery</string>
     <string name="resource_tiles">Tiles monitor</string>
     <string name="resource_columns">Columns monitor</string>
     <string name="resource_fill_cards">Filling cards monitor</string>
@@ -127,10 +126,8 @@
     <string name="mic_pill">Microphone switch</string>
     <string name="dark_mode_pill">Dark mode switch</string>
     <string name="screen_record_pill">Screen recorder switch</string>
-    <string name="easy_effects_pill">Sound effects switch</string>
     <string name="session_grid">Power and lock switch</string>
-    <string name="easyeffects_preset_portrait">Sound output, tall switch</string>
-    <string name="easyeffects_preset_landscape">Sound output, wide switch</string>
+    <string name="greeting">Greeting</string>
     <string name="at_a_glance">At a Glance</string>
     <string name="search_pixel">Pixel search</string>
     <string name="search_shortcuts">Search with shortcuts</string>
@@ -161,6 +158,7 @@
     <string name="home_devices">Home</string>
     <string name="github_contributions_2x1">GitHub activity</string>
     <string name="github_contributions_1x2">GitHub activity, tall</string>
+    <string name="dice">Dice</string>
     <string name="wellbeing_screen_ring">Screen time ring</string>
     <string name="wellbeing_limits">Daily limits</string>
     <string name="wellbeing_bedtime">Bedtime</string>

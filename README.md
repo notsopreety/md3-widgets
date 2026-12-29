@@ -1,6 +1,6 @@
 # MD3 Widgets
 
-171 home screen widgets in Material 3 Expressive, coloured by your wallpaper (Material You): clocks,
+169 home screen widgets in Material 3 Expressive, coloured by your wallpaper (Material You): clocks,
 weather, calendar, music, photos, devices and Bluetooth, resources, system, utilities, wellbeing,
 people and dates. Each one can be customised by kind or one by one. The designs are ported from the
 desktop widgets of the Quickshell setup ii-p3drovfx.
@@ -32,6 +32,17 @@ use that one function, so they always look the same.
 **Light on the system.** One process draws for all widgets, on one background thread. It never
 wakes a sleeping phone, reads only what the placed widgets need, and redraws a widget only when
 something it shows has changed. Running timers tick in the launcher itself.
+
+**Moving widgets.** The launcher animates the music widgets too (`engine/Motion.kt`, `widget/Beat.kt`,
+`res/anim`): it gets the parts that move as small pictures and slides or turns them at the screen's own
+rate. The app only tells it where the song is, every ten seconds for a bar and every second for a ring,
+and stops when the music does or the screen goes off. Android sends the launcher the whole widget each
+time and starts all its animations again, so each of these beats has to go on from exactly where things
+are, and may set nothing twice. Under *Settings > Motion and time* it can be turned off; left to
+itself the app does so on weak phones and in battery saver.
+
+**Settings.** A setting is looked up on the placed widget, then on its kind, then among those for all
+widgets (`WidgetStore`). `Config` holds what is no widget's setting: units, clock, motion, name.
 
 **Information.** A `Need` names a kind of information and has a sample for the gallery. A `Source`
 reads it, says which permission or setup is missing, and starts listening only while a placed widget
@@ -71,7 +82,7 @@ Nothing, except what these widgets ask for:
 
 | Widget | Service | Sent |
 | --- | --- | --- |
-| Weather | open-meteo.com | the chosen city or its position |
+| Weather | open-meteo.com | the chosen city, or the phone's position rounded to about a kilometre if that is turned on. Android's own geocoder names the place |
 | Song lyrics (off by default) | lrclib.net | title and artist of the song |
 | Translator | mymemory.translated.net | the text typed there |
 | GitHub activity | github.com | the user name chosen |

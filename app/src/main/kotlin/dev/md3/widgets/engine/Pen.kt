@@ -163,8 +163,13 @@ class Pen(
         return style.copy(size = floor(style.size * by).coerceAtLeast(min))
     }
 
-    /** Whether this is for the home screen, where [ticking] texts really tick. */
+    /** Whether this is for the home screen, where the launcher moves [parts] and [ticking] texts. */
     var placed = false
+
+    /** Whether they may be animated; otherwise they only move in steps. */
+    var lively = false
+    val parts = Parts()
+
     var live: Live? = null
         private set
 
@@ -309,6 +314,28 @@ class Pen(
         val saved = canvas.saveLayerAlpha(null, (alpha * 255).toInt())
         block()
         canvas.restoreToCount(saved)
+    }
+
+    /** What [block] draws in a box, as a picture of its own. */
+    fun layer(x: Float, y: Float, w: Float, h: Float, block: () -> Unit): Bitmap {
+        val target = canvas
+        val whole = placement
+        val out = createBitmap(ceil(w * scale).toInt().coerceAtLeast(1), ceil(h * scale).toInt().coerceAtLeast(1))
+        out.density = context.resources.displayMetrics.densityDpi
+        placement = Matrix().apply {
+            setScale(scale, scale)
+            preTranslate(-x, -y)
+        }
+        canvas = Canvas(out).apply { setMatrix(placement) }
+        block()
+        canvas = target
+        placement = whole
+        return out
+    }
+
+    /** Lets go of the picture: [parts] keep the pen to draw with it later. */
+    fun lift() {
+        canvas = Canvas()
     }
 
     // Shadows and light

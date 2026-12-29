@@ -87,6 +87,9 @@ class WeekAgendaDateProvider : WidgetProvider(WeekAgendaDate)
 class MonthTallDateProvider : WidgetProvider(MonthTallDate)
 class WeekStripDateProvider : WidgetProvider(WeekStripDate)
 class PillDateProvider : WidgetProvider(PillDate)
+class TimeBarsProvider : WidgetProvider(TimeBars)
+class YearDotsProvider : WidgetProvider(YearDots)
+class MoonProvider : WidgetProvider(Moon)
 class ShapePlayerProvider : WidgetProvider(ShapePlayer)
 class WatchPlayerProvider : WidgetProvider(WatchPlayer)
 class HaloPlayerProvider : WidgetProvider(HaloPlayer)
@@ -121,10 +124,6 @@ class EarbudsDeviceProvider : WidgetProvider(EarbudsDevice)
 class StemDeviceProvider : WidgetProvider(StemDevice)
 class HeadphoneDeviceProvider : WidgetProvider(HeadphoneDevice)
 class HeadphoneCookieDeviceProvider : WidgetProvider(HeadphoneCookieDevice)
-class PhoneDeckProvider : WidgetProvider(PhoneDeck)
-class PhoneKeyProvider : WidgetProvider(PhoneKey)
-class PhoneTowerProvider : WidgetProvider(PhoneTower)
-class SendDropProvider : WidgetProvider(SendDrop)
 class ResourceTilesProvider : WidgetProvider(ResourceTiles)
 class ResourceColumnsProvider : WidgetProvider(ResourceColumns)
 class ResourceFillCardsProvider : WidgetProvider(ResourceFillCards)
@@ -140,10 +139,8 @@ class BluetoothPillProvider : WidgetProvider(BluetoothPill)
 class MicPillProvider : WidgetProvider(MicPill)
 class DarkPillProvider : WidgetProvider(DarkPill)
 class RecordPillProvider : WidgetProvider(RecordPill)
-class EffectsPillProvider : WidgetProvider(EffectsPill)
 class SessionGridProvider : WidgetProvider(SessionGrid)
-class SoundPortraitProvider : WidgetProvider(SoundPortrait)
-class SoundLandscapeProvider : WidgetProvider(SoundLandscape)
+class GreetingProvider : WidgetProvider(Greeting)
 class AtAGlanceProvider : WidgetProvider(AtAGlance)
 class PixelSearchBarProvider : WidgetProvider(PixelSearchBar)
 class SearchShortcutsProvider : WidgetProvider(SearchShortcuts)
@@ -174,6 +171,7 @@ class FavoritesRowProvider : WidgetProvider(FavoritesRow)
 class HomeDevicesProvider : WidgetProvider(HomeDevices)
 class GithubWideProvider : WidgetProvider(GithubWide)
 class GithubTallProvider : WidgetProvider(GithubTall)
+class DiceProvider : WidgetProvider(Dice)
 class ScreenRingProvider : WidgetProvider(ScreenRing)
 class ScreenLimitsProvider : WidgetProvider(ScreenLimits)
 class BedtimeProvider : WidgetProvider(Bedtime)
@@ -260,6 +258,9 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     MonthTallDate to MonthTallDateProvider::class.java,
     WeekStripDate to WeekStripDateProvider::class.java,
     PillDate to PillDateProvider::class.java,
+    TimeBars to TimeBarsProvider::class.java,
+    YearDots to YearDotsProvider::class.java,
+    Moon to MoonProvider::class.java,
     ShapePlayer to ShapePlayerProvider::class.java,
     WatchPlayer to WatchPlayerProvider::class.java,
     HaloPlayer to HaloPlayerProvider::class.java,
@@ -294,10 +295,6 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     StemDevice to StemDeviceProvider::class.java,
     HeadphoneDevice to HeadphoneDeviceProvider::class.java,
     HeadphoneCookieDevice to HeadphoneCookieDeviceProvider::class.java,
-    PhoneDeck to PhoneDeckProvider::class.java,
-    PhoneKey to PhoneKeyProvider::class.java,
-    PhoneTower to PhoneTowerProvider::class.java,
-    SendDrop to SendDropProvider::class.java,
     ResourceTiles to ResourceTilesProvider::class.java,
     ResourceColumns to ResourceColumnsProvider::class.java,
     ResourceFillCards to ResourceFillCardsProvider::class.java,
@@ -313,10 +310,8 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     MicPill to MicPillProvider::class.java,
     DarkPill to DarkPillProvider::class.java,
     RecordPill to RecordPillProvider::class.java,
-    EffectsPill to EffectsPillProvider::class.java,
     SessionGrid to SessionGridProvider::class.java,
-    SoundPortrait to SoundPortraitProvider::class.java,
-    SoundLandscape to SoundLandscapeProvider::class.java,
+    Greeting to GreetingProvider::class.java,
     AtAGlance to AtAGlanceProvider::class.java,
     PixelSearchBar to PixelSearchBarProvider::class.java,
     SearchShortcuts to SearchShortcutsProvider::class.java,
@@ -347,6 +342,7 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     HomeDevices to HomeDevicesProvider::class.java,
     GithubWide to GithubWideProvider::class.java,
     GithubTall to GithubTallProvider::class.java,
+    Dice to DiceProvider::class.java,
     ScreenRing to ScreenRingProvider::class.java,
     ScreenLimits to ScreenLimitsProvider::class.java,
     Bedtime to BedtimeProvider::class.java,

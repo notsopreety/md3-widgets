@@ -57,6 +57,13 @@ data class Status(
     /** Only the part [needs] name. */
     fun only(needs: Set<Need<*>>) = Status(facts.filterKeys { it in needs }, missing.filterKeys { it in needs })
 
+    /** Without what moves by itself while music plays, so that alone draws nothing again. */
+    fun still(): Status {
+        val track = this[Need.TRACK]?.takeIf { it.playing && it.length > 0 } ?: return this
+        val out = with(Need.TRACK, track.still())
+        return this[Need.LYRICS]?.let { out.with(Need.LYRICS, it.copy(now = if (it.now < 0 && it.lines.isEmpty()) -1 else 0)) } ?: out
+    }
+
     // For the clocks, which show a little of everything.
     val weather get() = this[Need.WEATHER]
     val battery get() = this[Need.STATUS]?.battery

@@ -36,6 +36,7 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
     DATES("Calendar", "date", listOf(
         NeuralDate, MonthGridDate, NextEventDate, BannerDate, TypeDate, ShapesDate, StackDate, TileDate, MinimalDate,
         NeuralSquareDate, AgendaDate, ThreeDaysDate, WeekAgendaDate, MonthTallDate, WeekStripDate, PillDate,
+        TimeBars, YearDots, Moon,
     )),
     MEDIA("Music", "player", listOf(
         ShapePlayer, WatchPlayer, HaloPlayer, DeckPlayer, PosterPlayer, CoverPlayer, AndroidPlayer, VinylPlayer,
@@ -46,19 +47,19 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
     )),
     DEVICES("Devices", "battery", listOf(
         DeviceList, SmallDeviceList, DeviceFillCards, PhoneBattery, BarsBattery, CableBattery,
-        EarbudsDevice, StemDevice, HeadphoneDevice, HeadphoneCookieDevice, PhoneDeck, PhoneKey, PhoneTower, SendDrop,
+        EarbudsDevice, StemDevice, HeadphoneDevice, HeadphoneCookieDevice,
     )),
     RESOURCES("Resources", "monitor", listOf(
         ResourceTiles, ResourceColumns, ResourceFillCards, RamPill, DiskPill, CpuPill, DottedRam, DottedDisk, DottedCpu,
     )),
     SYSTEM("System", "switch", listOf(
-        VolumePill, WifiPill, BluetoothPill, MicPill, DarkPill, RecordPill, EffectsPill, SessionGrid, SoundPortrait, SoundLandscape,
+        VolumePill, WifiPill, BluetoothPill, MicPill, DarkPill, RecordPill, SessionGrid,
     )),
     UTILITY("Utilities", "", listOf(
-        AtAGlance, PixelSearchBar, SearchShortcuts, AndroidSearchBar, SearchPill, QuickActions, AiChat,
+        Greeting, AtAGlance, PixelSearchBar, SearchShortcuts, AndroidSearchBar, SearchPill, QuickActions, AiChat,
         Notes, NotesWide, Inbox, InboxWide, Quote,
         TodoFocus, TodoBoard, TodoColumn, CountdownTimer, StopwatchTimer, PomodoroTimer, WaterGlass, WaterReminder,
-        Converter, Translator, Shelf, ShelfWide, ShelfTall, FavoritesGrid, FavoritesRow, HomeDevices, GithubWide, GithubTall,
+        Converter, Translator, Shelf, ShelfWide, ShelfTall, FavoritesGrid, FavoritesRow, HomeDevices, GithubWide, GithubTall, Dice,
     )),
     WELLBEING("Wellbeing", "", listOf(
         ScreenRing, ScreenLimits, Bedtime, DayBalance, Vitals, Break,
@@ -72,7 +73,6 @@ val Library: List<WidgetSpec> = Category.entries.flatMap { it.widgets }
 
 private val byId = Library.associateBy { it.id }
 
-/** Null for an id no widget has (any more). */
 /** What a screen reader says for a whole widget: its name and the most important thing on it. */
 fun WidgetSpec.spoken(at: Moment): String {
     val category = Category.entries.first { this in it.widgets }
@@ -86,4 +86,5 @@ fun WidgetSpec.spoken(at: Moment): String {
     return listOfNotNull("$name ${category.noun}".trim(), news).joinToString(", ")
 }
 
+/** Null for an id no widget has (any more). */
 fun widgetSpec(id: String?): WidgetSpec? = byId[id]

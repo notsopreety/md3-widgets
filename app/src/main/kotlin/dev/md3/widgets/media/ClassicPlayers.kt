@@ -12,13 +12,17 @@ import dev.md3.widgets.engine.Pen
 import dev.md3.widgets.engine.Rounding
 import dev.md3.widgets.engine.Shapes
 import dev.md3.widgets.engine.Sym
+import dev.md3.widgets.engine.TURNS
 import dev.md3.widgets.engine.Track
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.alpha
 import dev.md3.widgets.engine.argb
 import dev.md3.widgets.engine.badge
+import dev.md3.widgets.engine.bars
 import dev.md3.widgets.engine.button
 import dev.md3.widgets.engine.choice
+import dev.md3.widgets.engine.dial
+import dev.md3.widgets.engine.disc
 import dev.md3.widgets.engine.fade
 import dev.md3.widgets.engine.fitted
 import dev.md3.widgets.engine.image
@@ -88,7 +92,7 @@ val WatchPlayer = media(
     val line = 0.055f * size
     val edge = placed(Shapes.unit("Cookie9Sided"), cx - size / 2 + line / 2, y - size / 2 + line / 2, size - line)
     stroke(edge, line, mix(Color.BLACK, accent, 0.7f))
-    if (track.progress > 0) clipped(wedge(cx, y, size, track.progress)) { stroke(edge, line, accent) }
+    dial(track, cx - size / 2, y - size / 2, size, size) { share -> if (share > 0) clipped(wedge(cx, y, size, share)) { stroke(edge, line, accent) } }
     circle(cx, y, size * 0.42f, accent)
     icon(track.symbol, 26.2f, onAccent, cx, y, 1)
     zone(cx - size / 2, y - size / 2, size, size, TOGGLE, track.verb)
@@ -166,7 +170,7 @@ private fun readableOn(color: Int, fill: Int): Int {
 // ExpressiveMediaWidget
 val VinylPlayer = media(
     "media_expressive", "Vinyl", 532f, 240f,
-    own = listOf(albumColors(), toggle("showTimeInfo", "Times"), toggle("showArtist", "Artist"), toggle("showProgressSlider", "Progress")),
+    own = listOf(albumColors(), TURNS, toggle("showTimeInfo", "Times"), toggle("showArtist", "Artist"), toggle("showProgressSlider", "Progress")),
 ) { track ->
     val album = Look(this, track).album
     val controls = album?.secondaryContainer ?: colors.pillFill
@@ -179,17 +183,19 @@ val VinylPlayer = media(
     text(elide(track.title.uppercase(), led, 492f), led, album?.onPrimaryContainer ?: colors.text, 20f, 17f)
 
     rect(20f, 50f, 170f, 170f, Rounding.LARGE, tint(album?.secondaryContainer ?: colors.inner))
-    if (track.art != null) masked(Path().apply { addCircle(105f, 135f, 74f, Path.Direction.CW) }) { image(track.art, 31f, 61f, 148f, 148f) }
-    else icon(Sym.music_note, 48f, colors.subtext, 105f, 135f)
-    ring(105f, 135f, 71f, 8f, album?.onSecondaryContainer?.fade(0.5f) ?: edge)
-    circle(105f, 135f, 16f, colors.highlight)
+    disc(track, 30f, 60f, 150f) {
+        if (track.art != null) masked(Path().apply { addCircle(105f, 135f, 74f, Path.Direction.CW) }) { image(track.art, 31f, 61f, 148f, 148f) }
+        else icon(Sym.music_note, 48f, colors.subtext, 105f, 135f)
+        ring(105f, 135f, 71f, 8f, album?.onSecondaryContainer?.fade(0.5f) ?: edge)
+        circle(105f, 135f, 16f, colors.highlight)
+    }
 
     rect(200f, 50f, 312f, 170f, Rounding.LARGE, tint(controls))
     var x = 216f
     val big = Type(22f, 800, family = Family.SANS)
     val small = Type(15f, family = Family.SANS)
     if (set.bool("showTimeInfo") && track.known) {
-        x += text(track.positionText, big, main, x, 66f) + 6
+        x += elapsed(track, big, main, x, 66f) + 6
         x += text("/ ${track.lengthText}", small, sub, x, 70f) + 6
     }
     if (set.bool("showArtist")) text(elide(track.artist, plain(15f), minOf(496 - x, if (x > 216) 150f else 280f)), plain(15f), sub, x, 70f)
@@ -257,13 +263,15 @@ val AndroidPlayer = media("media_android", "Android", 492f, own = listOf(albumCo
         val title = fitted(track.title, Type(24f, 900, 100, 100), room, high, 18f, most = 3)
         val used = title.first.height * title.second.size
         lines(title, look.text, 20f, 62 + (high - used) / 2)
-    } else clipped(Path().apply { addRect(20f, 62f, 20 + room, 62 + high, Path.Direction.CW) }) {
+    } else {
         val row = high / 2.5f
-        for (step in -1..1) {
-            val line = lyrics.lines.getOrNull(lyrics.now + step) ?: continue
-            val style = Type(if (step == 0) 22f else 19.8f, if (step == 0) 900 else 500, 100, 100)
-            val fitted = fitted(line, style, room, row, 13f, most = 2)
-            lines(fitted, look.text.fade(if (step == 0) 1f else 0.35f), 20f, 62 + high / 2 + row * step - fitted.first.height * fitted.second.size / 2)
+        sung(track, lyrics, 20f, 62f, room, high, row) { now ->
+            for (step in -1..1) {
+                val line = lyrics.lines.getOrNull(now + step) ?: continue
+                val style = Type(if (step == 0) 22f else 19.8f, if (step == 0) 900 else 500, 100, 100)
+                val fitted = fitted(line, style, room, row, 13f, most = 2)
+                lines(fitted, look.text.fade(if (step == 0) 1f else 0.35f), 20f, 62 + high / 2 + row * step - fitted.first.height * fitted.second.size / 2)
+            }
         }
     }
     text(elide(track.artist, artist, room), artist, look.text.fade(0.8f), 20f, 182f, 0f, 1f)
@@ -278,11 +286,11 @@ val AndroidPlayer = media("media_android", "Android", 492f, own = listOf(albumCo
 }
 
 // CdMediaWidget
-val CdPlayer = media("media_cd", "CD", own = listOf(albumColors())) { track ->
+val CdPlayer = media("media_cd", "CD", own = listOf(albumColors(), TURNS)) { track ->
     val look = Look(this, track)
     card(Rounding.WINDOW, tint(look.card))
     clipped(rounded(0f, 0f, 240f, 240f, Rounding.WINDOW)) {
-        if (track.art != null) masked(Path().apply { addCircle(cx, 2f, 88f, Path.Direction.CW) }) { image(track.art, 32f, -86f, 176f, 176f) }
+        if (track.art != null) disc(track, 32f, -86f, 176f) { masked(Path().apply { addCircle(cx, 2f, 88f, Path.Direction.CW) }) { image(track.art, 32f, -86f, 176f, 176f) } }
         else {
             circle(cx, 2f, 88f, look.inner)
             icon(Sym.music_note, 36f, look.text, cx, 46f, 1)
@@ -292,11 +300,11 @@ val CdPlayer = media("media_cd", "CD", own = listOf(albumColors())) { track ->
     text(elide(track.artist, plain(16f), 216f), plain(16f), look.subtext, cx, 104f, 0.5f)
     text(elide(track.title, title, 216f), title, look.text, cx, 129f, 0.5f)
     rect(90f, 166f, 60f, 3f, 1.5f, look.subtext.alpha(0.2f))
-    if (track.progress > 0) rect(90f, 166f, 60 * track.progress, 3f, 1.5f, look.accent)
+    dial(track, 90f, 166f, 60f, 3f) { share -> if (share > 0) rect(90f, 166f, 60 * share, 3f, 1.5f, look.accent) }
     val bold = plain(16f, bold = true)
     val rest = "/ ${track.lengthText}"
     val left = cx - (measure(track.positionText, bold) + 4 + measure(rest, plain(16f))) / 2
-    val next = left + text(track.positionText, bold, look.text, left, 184f) + 4
+    val next = left + elapsed(track, bold, look.text, left, 184f) + 4
     text(rest, plain(16f), look.subtext, next, 184f)
 }
 
@@ -305,19 +313,21 @@ val RingPlayer = media("nothing_ring_media", "Ring") { track ->
     card()
     val radius = 79f
     ring(cx, cy, radius, 14f, colors.text.alpha(0.18f))
-    if (track.progress > 0) {
-        arc(cx, cy, radius, -90f, 360 * track.progress, 14f, colors.text)
-        val end = Math.toRadians(-90.0 + 360 * track.progress)
+    val style = if (track.known) plain(22f) else plain(14f)
+    val top = cy - (42 * 1.2f + 6 + style.height) / 2
+    val color = if (track.known) colors.text else colors.subtext
+    icon(if (track.known) Sym.music_note else Sym.music_off, 42f, color, cx, top + 25.2f)
+    if (!track.known) text("No media", style, color, cx, top + 56.4f, 0.5f)
+    else dial(track, cx - 90, cy - 90, 180f, 180f) { share ->
+        text("${(share * 100).toInt()}%", style, color, cx, top + 56.4f, 0.5f)
+        if (share == 0f) return@dial
+        arc(cx, cy, radius, -90f, 360 * share, 14f, colors.text)
+        val end = Math.toRadians(-90.0 + 360 * share)
         val x = cx + radius * cos(end).toFloat()
         val y = cy + radius * sin(end).toFloat()
         circle(x, y, 9.75f, colors.text)
         circle(x, y, 7.25f, colors.card)
     }
-    val style = if (track.known) plain(22f) else plain(14f)
-    val top = cy - (42 * 1.2f + 6 + style.height) / 2
-    val color = if (track.known) colors.text else colors.subtext
-    icon(if (track.known) Sym.music_note else Sym.music_off, 42f, color, cx, top + 25.2f)
-    text(if (track.known) "${(track.progress * 100).toInt()}%" else "No media", style, color, cx, top + 56.4f, 0.5f)
 }
 
 // CompactMediaWidget
@@ -328,6 +338,7 @@ val CompactPlayer = media("compact_media", "Three blocks", 492f, own = listOf(al
     val title = fitted(track.title, Type(34f, 900, 145), unit * 6 - 28, 140f, 22f, most = 3)
     val used = lines(title, look.text, 22f, 56f)
     text(elide(track.artist, Type(14f, 300), unit * 6 - 28), Type(14f, 300), look.subtext, 22f, 60 + used)
+    bars(track, 22f, 190f, 33f, 26f, look.accent)
     val second = 14 + unit * 6
     rect(second, 8f, unit * 4, 224f, Rounding.LARGE, tint(look.inner))
     icon(track.symbol, 32f, look.album?.onSecondaryContainer ?: look.text, second + unit * 2, cy, 1)

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -30,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.toShape
@@ -40,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
@@ -157,10 +160,27 @@ fun GroupRow(
 @Composable
 fun GroupRow(symbol: Char, title: String, subtitle: String, shape: RoundedPolygon, onClick: (() -> Unit)? = null) =
     GroupRow(title, subtitle, onClick) {
-        Box(Modifier.size(48.dp).clip(shape.toShape()).background(MaterialTheme.colorScheme.secondaryContainer), Alignment.Center) {
-            Text(symbol.toString(), color = MaterialTheme.colorScheme.onSecondaryContainer, fontSize = 24.sp, fontFamily = symbolFont())
-        }
+        SymbolBadge(symbol, shape, MaterialTheme.colorScheme.secondaryContainer)
     }
+
+@Composable
+fun SymbolBadge(symbol: Char, shape: RoundedPolygon, color: Color, modifier: Modifier = Modifier, size: Dp = 48.dp) =
+    Box(modifier.size(size).clip(shape.toShape()).background(color), Alignment.Center) {
+        Text(symbol.toString(), color = contentColorFor(color), fontSize = (size.value / 2).sp, fontFamily = symbolFont())
+    }
+
+/** A title, what it means, and a switch; the whole line is the target. */
+@Composable
+fun SwitchLine(title: String, hint: String, on: Boolean, put: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = put).heightIn(min = 48.dp),
+    Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Switch(on, null)
+}
 
 @Composable
 fun symbolFont(): FontFamily {

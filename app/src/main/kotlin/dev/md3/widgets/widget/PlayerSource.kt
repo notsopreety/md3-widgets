@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadata
@@ -77,11 +78,12 @@ object TrackSource : Source<Track>(Need.TRACK) {
         val (name, icon) = Apps.of(context, player.packageName)
         val switches = SwitchSource.read(context, scopes)
         val can = state?.actions ?: 0
+        val millis = position(state)
         return Track(
-            title, artist.orEmpty(), name, icon, art, tone, state?.state == PlaybackState.STATE_PLAYING, (position(state) / 1000).toInt(),
+            title, artist.orEmpty(), name, icon, art, tone, state?.state == PlaybackState.STATE_PLAYING, (millis / 1000).toInt(),
             (about.getLong(MediaMetadata.METADATA_KEY_DURATION) / 1000).toInt().coerceAtLeast(0),
             can and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L, can and PlaybackState.ACTION_SKIP_TO_NEXT != 0L,
-            switches.output, switches.outputSymbol,
+            switches.output, switches.outputSymbol, millis, state?.playbackSpeed?.takeIf { it > 0 } ?: 1f,
         )
     }
 
@@ -104,7 +106,8 @@ object TrackSource : Source<Track>(Need.TRACK) {
 
     fun command(context: Context, what: String) {
         val player = controller(context) ?: return
-        when (what) {
+        when (what.substringBefore(':')) {
+            "seek" -> (player.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0).takeIf { it > 0 }?.let { player.transportControls.seekTo(it * what.substringAfter(':').toInt() / 100) }
             "previous" -> player.transportControls.skipToPrevious()
             "next" -> player.transportControls.skipToNext()
             else -> if (player.playbackState?.state == PlaybackState.STATE_PLAYING) player.transportControls.pause() else player.transportControls.play()
@@ -185,6 +188,11 @@ object LyricsSource : Source<Lyrics>(Need.LYRICS) {
         return Lyrics(lines.map { it.text }, lines.indexOfLast { it.at <= now })
     }
 
+    /** Lyrics that need not be fetched. */
+    internal fun put(title: String, artist: String, text: String) {
+        found.put("$artist/$title", parse(text))
+    }
+
     /** Null until they are here. */
     private fun lines(context: Context, player: MediaController): List<Line>? {
         val about = player.metadata ?: return null
@@ -197,8 +205,7 @@ object LyricsSource : Source<Lyrics>(Need.LYRICS) {
         net.execute {
             try {
                 found.put(key, fetch(title, artist, about.getLong(MediaMetadata.METADATA_KEY_DURATION) / 1000))
-                Updater.news(app, Need.LYRICS)
-                PlayerService.running?.beat()
+                Updater.news(app, Need.LYRICS) { PlayerService.running?.let { it.mainExecutor.execute(it::beat) } }
             } catch (e: IOException) {
                 Log.i("Lyrics", "No lyrics: ${e.message}")
                 synchronized(asked) { asked.remove(key) }
@@ -234,12 +241,23 @@ object LyricsSource : Source<Lyrics>(Need.LYRICS) {
         Line(minutes.toLong() * 60_000 + (seconds.toDouble() * 1000).toLong(), words.trim())
     }.filter { it.text.isNotEmpty() }.sortedBy { it.at }
 
+    private fun known(player: MediaController) = player.metadata?.let {
+        found["${it.getString(MediaMetadata.METADATA_KEY_ARTIST)}/${it.getString(MediaMetadata.METADATA_KEY_TITLE)}"]
+    }
+
+    /** A line slides in for a moment; it starts to a little before it is sung. */
+    private const val AHEAD = 150
+
+    /** The line that is sung, -1 before the first. */
+    internal fun now(player: MediaController): Int? {
+        val now = TrackSource.position(player.playbackState) + AHEAD
+        return known(player)?.indexOfLast { it.at <= now }
+    }
+
     /** Milliseconds until the next line begins, or null if none does. */
     internal fun next(player: MediaController): Long? {
-        val about = player.metadata ?: return null
-        val lines = found["${about.getString(MediaMetadata.METADATA_KEY_ARTIST)}/${about.getString(MediaMetadata.METADATA_KEY_TITLE)}"] ?: return null
-        val now = TrackSource.position(player.playbackState)
-        return lines.firstOrNull { it.at > now }?.let { it.at - now }
+        val now = TrackSource.position(player.playbackState) + AHEAD
+        return known(player)?.firstOrNull { it.at > now }?.let { it.at - now }
     }
 }
 
@@ -250,14 +268,9 @@ object LyricsSource : Source<Lyrics>(Need.LYRICS) {
 class PlayerService : NotificationListenerService() {
     private val main = Handler(Looper.getMainLooper())
     private var watched = emptyList<MediaController>()
-    private val tell = Runnable { Updater.news(this, Need.TRACK, Need.LYRICS); beat() }
-    private val progress = object : Runnable {
-        override fun run() {
-            Updater.news(this@PlayerService, Need.TRACK)
-            if (lively()) main.postDelayed(this, STEP)
-        }
-    }
-    private val sing = Runnable { Updater.news(this, Need.LYRICS); beat() }
+    private val tell = Runnable { Updater.news(this, Need.TRACK, Need.LYRICS) { main.post(::beat) } }
+    private val progress = Runnable { step(false) }
+    private val sing = Runnable { sing() }
 
     private val changes = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) = soon()
@@ -270,7 +283,13 @@ class PlayerService : NotificationListenerService() {
     }
     private val sessions = MediaSessionManager.OnActiveSessionsChangedListener { watch() }
     private val screen = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = soon()
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) return rest()
+            // The animations stood still meanwhile.
+            step(true)
+            if (Updater.sings) sing()
+            soon()
+        }
     }
 
     /** Players report one change in several pieces; one drawing is enough for all of them. */
@@ -282,14 +301,42 @@ class PlayerService : NotificationListenerService() {
     private fun lively() = getSystemService(PowerManager::class.java).isInteractive &&
         TrackSource.controller(this)?.playbackState?.state == PlaybackState.STATE_PLAYING
 
-    /** While something plays and the screen is on, moves the progress now and then, and the lyrics line by line. */
-    fun beat() {
+    private fun position() = TrackSource.position(TrackSource.controller(this)?.playbackState)
+
+    private fun rest() {
         main.removeCallbacks(progress)
         main.removeCallbacks(sing)
+    }
+
+    /** While something plays and the screen is on, keeps the moving widgets on time. */
+    fun beat() {
+        rest()
         if (!lively()) return
-        main.postDelayed(progress, STEP)
-        if (Updater.placed(this).values.none { Need.LYRICS in it.needs }) return
-        TrackSource.controller(this)?.let(LyricsSource::next)?.let { main.postDelayed(sing, maxOf(it + 30, 400)) }
+        plan()
+        if (Updater.sings) sing()
+    }
+
+    private fun plan() {
+        main.removeCallbacks(progress)
+        if (lively()) Updater.nextBeat()?.let { main.postDelayed(progress, maxOf(it, 0)) }
+    }
+
+    private fun step(all: Boolean) {
+        if (lively()) Updater.beat(this, all, ::position) { main.post(::plan) }
+    }
+
+    private fun sing() {
+        main.removeCallbacks(sing)
+        if (!lively()) return
+        val player = TrackSource.controller(this) ?: return
+        Updater.sing(this, LyricsSource.now(player) ?: return, position()) { main.post(::plan) }
+        LyricsSource.next(player)?.let { main.postDelayed(sing, maxOf(it, 50)) }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Players are drawn for one orientation.
+        Updater.refresh(this, { _, spec -> Need.TRACK in spec.needs }) { main.post(::beat) }
     }
 
     private fun watch() {
@@ -305,7 +352,7 @@ class PlayerService : NotificationListenerService() {
         } catch (_: SecurityException) {
             return // Taken away again already.
         }
-        registerReceiver(screen, IntentFilter(Intent.ACTION_SCREEN_ON))
+        registerReceiver(screen, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) })
         watch()
         Updater.news(this, Need.MAIL)
         Sources.plan(this) // Lets go again at once if no widget needs it.
@@ -343,9 +390,6 @@ class PlayerService : NotificationListenerService() {
     }
 
     companion object {
-        /** How often the progress moves, in milliseconds. */
-        private const val STEP = 15_000L
-
         @Volatile
         var running: PlayerService? = null
             private set

@@ -1,12 +1,17 @@
 package dev.md3.widgets.media
 
+import dev.md3.widgets.engine.JOINED
 import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Rounding
 import dev.md3.widgets.engine.Sym
+import dev.md3.widgets.engine.TURNS
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.alpha
+import dev.md3.widgets.engine.bars
 import dev.md3.widgets.engine.button
 import dev.md3.widgets.engine.choice
+import dev.md3.widgets.engine.dial
+import dev.md3.widgets.engine.disc
 import dev.md3.widgets.engine.fade
 import dev.md3.widgets.engine.fitted
 import dev.md3.widgets.engine.image
@@ -17,7 +22,6 @@ import dev.md3.widgets.engine.range
 import dev.md3.widgets.engine.rounded
 import dev.md3.widgets.engine.soften
 import dev.md3.widgets.engine.toggle
-import dev.md3.widgets.engine.JOINED
 import kotlin.math.abs
 
 /* Ports of the shell's expressive music players (ii-p3drovfx, GPL-3.0). */
@@ -49,7 +53,7 @@ val PosterPlayer = media(
     nextKey(track, look, 14f, 420f, 58f, 58f)
     val times = mono(12f)
     seek(track, 82f, 440f, 144f, look.accent, look.track)
-    text(track.positionText, times, look.text, 82f, 454f)
+    elapsed(track, times, look.text, 82f, 454f)
     text(track.lengthText, times, look.subtext, 226f, 454f, 1f)
 }
 
@@ -75,7 +79,7 @@ val DeckPlayer = media("media_deck", "Deck", 492f, own = listOf(albumColors(), C
     var left = 242f
     var right = 478f
     if (set.bool("showTimes")) {
-        left += text(track.positionText, mono(12f), look.text, 242f, 148f, 0f, 0.5f) + 8
+        left += elapsed(track, mono(12f), look.text, 242f, 148f, 0f, 0.5f) + 8
         right -= text(track.lengthText, mono(12f), look.subtext, 478f, 148f, 1f, 0.5f) + 8
     }
     seek(track, left, 148f, right - left, look.accent, look.track)
@@ -85,11 +89,11 @@ val DeckPlayer = media("media_deck", "Deck", 492f, own = listOf(albumColors(), C
 }
 
 // HaloMediaWidget
-val HaloPlayer = media("media_halo", "Halo", own = listOf(albumColors(), toggle("morphArt", "Shape while playing"), toggle("wavyRing", "Wavy ring"))) { track ->
+val HaloPlayer = media("media_halo", "Halo", own = listOf(albumColors(), toggle("morphArt", "Shape while playing"), toggle("wavyRing", "Wavy ring"), TURNS)) { track ->
     val look = Look(this, track)
     card(color = tint(look.card))
-    progressRing(92f, 92f, 156f, track.progress, 8f, 12, set.bool("wavyRing") && track.playing, look.accent, look.track)
-    art(track, if (set.bool("morphArt") && track.playing) "Cookie12Sided" else "Circle", 34f, 34f, 116f, look.inner, look.text)
+    dial(track, 10f, 10f, 164f, 164f) { progressRing(92f, 92f, 156f, it, 8f, 12, set.bool("wavyRing") && track.playing, look.accent, look.track) }
+    disc(track, 34f, 34f, 116f) { art(track, if (set.bool("morphArt") && track.playing) "Cookie12Sided" else "Circle", 34f, 34f, 116f, look.inner, look.text) }
     playKey(track, look, 180f, 14f, 46f, 96f, 28f)
     nextKey(track, look, 180f, 120f, 46f, 50f, 22f)
     val title = Type(19f, 740, 75, 100)
@@ -121,6 +125,7 @@ val CoverPlayer = media(
     val name = elide(track.artist, style, 184f)
     if (chip) rect(16f, 28 + used, measure(name, style) + 24, 30f, 15f, look.chip)
     text(name, style, if (chip) look.onChip else look.text, if (chip) 28f else 16f, 43 + used, 0f, 0.5f)
+    bars(track, 16f, 380f, 30f, 24f, look.text)
     button(16f, 416f, 62f, 60f, Sym.skip_previous, "", look.tonal, look.onTonal, PREVIOUS, "Previous", 26f, on = track.previous, left = 30f, right = JOINED)
     playKey(track, look, 81f, 416f, 78f, 60f, 32f)
     button(162f, 416f, 62f, 60f, Sym.skip_next, "", look.tonal, look.onTonal, NEXT, "Next", 26f, on = track.next, left = JOINED, right = 30f)
@@ -147,11 +152,11 @@ val LyricsPlayer = media(
         return@media
     }
     val row = 62f
-    veiled(0f, 0f, 0f, height, 0f to 0f, 0.22f to 1f, 0.78f to 1f, 1f to 0f) {
+    sung(track, lyrics, 0f, 0f, width, height, row) { now -> veiled(0f, 0f, 0f, height, 0f to 0f, 0.22f to 1f, 0.78f to 1f, 1f to 0f) {
         for (step in -2..2) {
-            val index = maxOf(lyrics.now, 0) + step
+            val index = maxOf(now, 0) + step
             val line = lyrics.lines.getOrNull(index) ?: continue
-            val current = index == lyrics.now
+            val current = index == now
             val fitted = fitted(line, Type(23f, 700, 100, 100), 440f, row, 16f, 0.95f, 2)
             val step2 = fitted.first.height * 0.95f
             // The shell lets the outer lines drift apart a little.
@@ -160,5 +165,5 @@ val LyricsPlayer = media(
             val tone = color.fade((if (current) 1f else 0.52f) * maxOf(0.24f, 1 - abs(step) * 0.34f))
             fitted.second.forEachIndexed { i, words -> text(words, fitted.first, tone, cx, y + i * step2, 0.5f) }
         }
-    }
+    } }
 }

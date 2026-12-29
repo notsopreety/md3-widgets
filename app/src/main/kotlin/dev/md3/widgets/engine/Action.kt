@@ -14,17 +14,10 @@ data class Action(val name: String, val value: String = "") {
         /** Changes a setting of this very widget: "key=value", or several with ";" between them. */
         const val SET = "set"
 
-        /** The phone's own screen, on a television. */
-        const val CAST = "cast"
-
-        /** Pick files, or take the clipboard, and hand them to the app named in the value, or to any. */
-        const val SEND_FILES = "send_files"
-        const val SEND_CLIP = "send_clip"
-
         /** A switch of the phone; the value says which. */
         const val SWITCH = "switch"
 
-        /** The player: toggle, previous or next. */
+        /** The player: toggle, previous, next, or "seek:" with a percentage. */
         const val MEDIA = "media"
 
         /** Changes what the user keeps in the app, such as "water:1"; see Desk. */
@@ -71,7 +64,7 @@ enum class Pace(val minutes: Int) { NEWS(1), MINUTE(1), QUARTER(15), DAY(24 * 60
 /** Where a tap on a widget leads, with the name of that choice in its settings. */
 enum class Opens(val label: String) {
     CLOCK("Open clock"), WEATHER("Refresh"), CALENDAR("Open calendar"), BATTERY("Open battery usage"), STORAGE("Open device info"),
-    BLUETOOTH("Open Bluetooth"), CAST("Cast screen"), SOUND("Open sound effects"), SWITCH("Switch"), PLAYER("Open player"),
+    BLUETOOTH("Open Bluetooth"), SWITCH("Switch"), PLAYER("Open player"),
     SCREEN("Open Digital Wellbeing"), CONTACTS("Open contacts"), DATES("Edit dates"), TASKS("Edit tasks"), NOTES("Edit notes"),
     MAIL("Open mail"), TRANSLATE("Open translator"), GITHUB("Open GitHub"), ASSISTANT("Open assistant"), SEARCH("Search"), NOTHING("Nothing"),
 }

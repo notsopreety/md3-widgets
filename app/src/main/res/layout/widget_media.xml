@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A music widget: a picture, and what moves on it. The launcher runs the animations; see engine/Motion.kt. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/picture"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="yes"
+        android:scaleType="centerInside"
+        tools:ignore="ContentDescription" />
+
+    <!-- What was there before, fading away. -->
+    <ViewFlipper
+        android:id="@+id/ghost"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:inAnimation="@anim/fade_away">
+        <ImageView
+            android:id="@+id/ghost_picture"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerInside"
+            tools:ignore="ContentDescription" />
+    </ViewFlipper>
+
+    <!-- As large as the picture; everything in it is placed by the pixel. -->
+    <FrameLayout
+        android:id="@+id/parts"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_gravity="center"
+        android:importantForAccessibility="noHideDescendants"
+        android:layoutDirection="ltr"
+        tools:ignore="UselessParent">
+        <FrameLayout
+            android:id="@+id/disc_box"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone">
+            <ViewFlipper
+                android:id="@+id/disc"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:inAnimation="@anim/turn">
+                <ImageView
+                    android:id="@+id/disc_picture"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitXY"
+                    tools:ignore="ContentDescription" />
+            </ViewFlipper>
+        </FrameLayout>
+        <ImageView
+            android:id="@+id/dial"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:scaleType="fitXY"
+            android:visibility="gone"
+            tools:ignore="ContentDescription" />
+        <FrameLayout
+            android:id="@+id/words"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:clipChildren="false"
+            android:visibility="gone">
+            <!-- The lines at rest; the two below only appear while they move. -->
+            <ImageView
+                android:id="@+id/line_still"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:scaleType="fitXY"
+                tools:ignore="ContentDescription" />
+            <ViewFlipper
+                android:id="@+id/line_out"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:clipChildren="false"
+                android:inAnimation="@anim/line_out">
+                <ImageView
+                    android:id="@+id/line_out_picture"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:scaleType="fitXY"
+                    tools:ignore="ContentDescription" />
+            </ViewFlipper>
+            <ViewFlipper
+                android:id="@+id/line_in"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:clipChildren="false"
+                android:inAnimation="@anim/line_in">
+                <ImageView
+                    android:id="@+id/line_in_picture"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:scaleType="fitXY"
+                    tools:ignore="ContentDescription" />
+            </ViewFlipper>
+        </FrameLayout>
+
+        <!-- The window; the step, as wide as the way until the next beat; and the strip that goes it. -->
+        <FrameLayout
+            android:id="@+id/bar"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:clipChildren="false"
+            android:visibility="gone">
+            <ViewFlipper
+                android:id="@+id/step"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:clipChildren="false"
+                android:inAnimation="@anim/slide">
+                <FrameLayout
+                    android:id="@+id/strip"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent">
+                    <FrameLayout
+                        android:id="@+id/wave_box"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:clipChildren="false">
+                        <ViewFlipper
+                            android:id="@+id/flow"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:clipChildren="false"
+                            android:inAnimation="@anim/flow">
+                            <ImageView
+                                android:id="@+id/wave"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:scaleType="fitXY"
+                                tools:ignore="ContentDescription" />
+                        </ViewFlipper>
+                    </FrameLayout>
+                    <ImageView
+                        android:id="@+id/rest"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitXY"
+                        tools:ignore="ContentDescription" />
+                </FrameLayout>
+            </ViewFlipper>
+        </FrameLayout>
+
+        <!-- The next seconds, one below the other, moved up once a second. -->
+        <FrameLayout
+            android:id="@+id/count_box"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:clipChildren="false"
+            android:visibility="gone">
+
+            <ViewFlipper
+                android:id="@+id/count"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipChildren="false"
+                android:inAnimation="@anim/count">
+
+                <ImageView
+                    android:id="@+id/count_picture"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:scaleType="fitXY"
+                    tools:ignore="ContentDescription" />
+            </ViewFlipper>
+        </FrameLayout>
+        <LinearLayout
+            android:id="@+id/bars"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:baselineAligned="false"
+            android:gravity="bottom"
+            android:layoutAnimation="@anim/dance_all"
+            android:orientation="horizontal"
+            android:visibility="gone">
+            <ImageView
+                android:id="@+id/bar_0"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="1dp"
+                android:layout_weight="1"
+                android:src="@drawable/bar"
+                tools:ignore="ContentDescription" />
+            <ImageView
+                android:id="@+id/bar_1"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="1dp"
+                android:layout_weight="1"
+                android:src="@drawable/bar"
+                tools:ignore="ContentDescription" />
+            <ImageView
+                android:id="@+id/bar_2"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="1dp"
+                android:layout_weight="1"
+                android:src="@drawable/bar"
+                tools:ignore="ContentDescription" />
+            <ImageView
+                android:id="@+id/bar_3"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="1dp"
+                android:layout_weight="1"
+                android:src="@drawable/bar"
+                tools:ignore="ContentDescription" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- As large as the picture, so that buttons lie exactly on what is drawn. -->
+    <FrameLayout
+        android:id="@+id/zones"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layoutDirection="ltr" />
+</FrameLayout>

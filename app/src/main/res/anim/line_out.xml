@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lines as they were, moving up by one. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fillAfter="true">
+    <translate
+        android:duration="600"
+        android:fromYDelta="0"
+        android:interpolator="@interpolator/spatial"
+        android:toYDelta="-100%p" />
+    <alpha
+        android:duration="260"
+        android:fromAlpha="1"
+        android:interpolator="@android:anim/linear_interpolator"
+        android:toAlpha="0" />
+</set>

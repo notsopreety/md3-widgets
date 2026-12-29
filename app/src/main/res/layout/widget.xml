@@ -15,6 +15,21 @@
         android:scaleType="centerInside"
         tools:ignore="ContentDescription" />
 
+    <!-- What was there before, fading away. -->
+    <ViewFlipper
+        android:id="@+id/ghost"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:inAnimation="@anim/fade_away">
+
+        <ImageView
+            android:id="@+id/ghost_picture"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="centerInside" />
+    </ViewFlipper>
+
     <FrameLayout
         android:id="@+id/second_box"
         android:layout_width="match_parent"

@@ -7,6 +7,8 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import dev.md3.widgets.widget.LyricsSource
+import dev.md3.widgets.widget.TrackSource
 
 /** A silent player with three songs, to try the music widgets with. */
 class PlayReceiver : BroadcastReceiver() {
@@ -15,7 +17,7 @@ class PlayReceiver : BroadcastReceiver() {
         session = MediaSession(context.applicationContext, "test").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() = show(context, true)
-                override fun onPause() = show(context, false)
+                override fun onPause() = show(context, false, TrackSource.position(session?.controller?.playbackState))
                 override fun onSkipToNext() = skip(1)
                 override fun onSkipToPrevious() = skip(-1)
                 override fun onSeekTo(position: Long) = show(context, true, position)
@@ -27,6 +29,8 @@ class PlayReceiver : BroadcastReceiver() {
             })
             isActive = true
         }
+        // Made-up lyrics, so that nothing has to be fetched.
+        for ((title, artist) in songs) LyricsSource.put(title, artist, (0..70).joinToString("\n") { "[${it * 3 / 60}:${it * 3 % 60}.00] ${LINES[it % LINES.size]} ${it + 1}" })
         show(context, true, 65_000)
     }
 
@@ -48,6 +52,7 @@ class PlayReceiver : BroadcastReceiver() {
 
     private companion object {
         val songs = listOf("First Light" to "The Test Tones", "A Title That Is Rather Long for a Widget" to "Placeholder Quartet", "Third" to "Solo")
+        val LINES = listOf("This is line number", "And one that is long enough to be broken in two, number", "Short", "La la la")
         var song = 0
         var session: MediaSession? = null
     }

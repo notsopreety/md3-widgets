@@ -81,8 +81,16 @@ data class Track(
     val next: Boolean,
     val output: String,
     val outputSymbol: Char,
+    /** [position] to the millisecond, and how many of them pass in one. */
+    val millis: Long = position * 1000L,
+    val speed: Float = 1f,
 ) {
-    val progress get() = if (length > 0) (position.toFloat() / length).coerceIn(0f, 1f) else 0f
+    val progress get() = share(millis)
+
+    fun share(millis: Long) = if (length > 0) (millis / 1000f / length).coerceIn(0f, 1f) else 0f
+
+    /** Without what changes by itself while a song plays. */
+    fun still() = copy(position = 0, millis = 0)
 
     companion object {
         val NONE = Track("Nothing playing", "Play something to see it here", "", null, null, null, false, 0, 0, false, false, "", Sym.speaker)

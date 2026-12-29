@@ -1,12 +1,9 @@
 package dev.md3.widgets
 
-import android.content.ActivityNotFoundException
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
@@ -37,14 +34,7 @@ class WidgetActivity : ComponentActivity() {
     private var dirty = false
     private lateinit var scope: WidgetStore.Scope
 
-    private var asked = ""
-    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        // After two refusals Android no longer asks; the app's system page is the only way left.
-        if (!granted && !shouldShowRequestPermissionRationale(asked)) {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
-        }
-        changed()
-    }
+    private val granter = Granter(this, ::changed)
 
     private var picking: Setting? = null
     private val picker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -57,18 +47,8 @@ class WidgetActivity : ComponentActivity() {
 
     /** Leads the user to what [setup] asks for. */
     private fun grant(setup: Setup) {
-        val name = setup.permission
-        if (name != null) {
-            asked = name
-            permission.launch(name)
-        } else {
-            dirty = true
-            try {
-                startActivity(setup.screen)
-            } catch (_: ActivityNotFoundException) {
-                startActivity(Intent(Settings.ACTION_SETTINGS))
-            }
-        }
+        dirty = true
+        if (setup.permission != null) granter.ask(listOf(setup.permission)) else setup.screen?.let(granter::open)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

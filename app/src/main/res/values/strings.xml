@@ -20,7 +20,7 @@
     <string name="widget_colours_hint">For every widget without a scheme of its own</string>
     <string name="weather">Weather</string>
     <string name="city">City</string>
-    <string name="city_hint">Sent to open-meteo.com about once an hour. Leave empty to turn the weather off.</string>
+    <string name="city_hint">Asked of open-meteo.com about twice an hour, while a weather widget is on your home screen</string>
     <string name="city_unknown">No such city found</string>
     <string name="weather_offline">Could not reach the weather service</string>
     <string name="save">Save</string>
@@ -43,8 +43,8 @@
     <string name="android_version_value">%1$s (API %2$d)</string>
     <string name="need_network">No recent weather. Tap to try again</string>
     <!-- What a widget still needs: stands on the widget, and with the hint in its settings. -->
-    <string name="need_city">Choose a city for the weather</string>
-    <string name="need_city_hint">It is sent to open-meteo.com, nothing else is</string>
+    <string name="need_city">Choose a place for the weather</string>
+    <string name="need_city_hint">Your city or a rough location is sent to open-meteo.com, nothing else is</string>
     <string name="need_calendar">Allow the calendar</string>
     <string name="need_calendar_hint">To show your events. They never leave the phone</string>
     <string name="need_bluetooth">Allow nearby devices</string>
@@ -55,7 +55,6 @@
     <string name="output_wired">Wired headphones</string>
     <string name="recording">Recording the screen</string>
     <string name="stop">Stop</string>
-    <string name="clipboard_empty">The clipboard is empty</string>
     <string name="need_media">Allow access to what is playing</string>
     <string name="need_media_hint">Android calls this notification access. It is used to see the player, and to list new mail if you place an inbox widget. No other notification is looked into</string>
     <string name="need_lyrics">Turn on lyrics</string>
@@ -129,4 +128,61 @@
         <item quantity="other">Connected, %1$d lamps found</item>
     </plurals>
     <string name="connect_failed">Could not connect: %1$s</string>
+
+    <!-- Settings for the whole app -->
+    <string name="here">Here</string>
+    <string name="motion">Moving widgets</string>
+    <string name="motion_hint">Automatic spares weak phones and low batteries, and follows Android\'s own animation switch</string>
+    <string name="motion_auto">Automatic</string>
+    <string name="motion_on">Always</string>
+    <string name="motion_off">Never</string>
+    <string name="hours">Clock</string>
+    <string name="hours_auto">System</string>
+    <string name="hours_12">12-hour</string>
+    <string name="hours_24">24-hour</string>
+    <string name="units">Temperature and wind</string>
+    <string name="units_auto">Region</string>
+    <string name="units_celsius">°C, km/h</string>
+    <string name="units_fahrenheit">°F, mph</string>
+    <string name="my_location">Use my location</string>
+    <string name="my_location_hint">Rounded to about a kilometre. Follows you whenever you open the app</string>
+    <string name="you">You</string>
+    <string name="your_name">Your name</string>
+    <string name="your_name_hint">For the greeting widget. It stays on the phone</string>
+    <string name="github_user">GitHub user name</string>
+    <string name="goals">Goals and sleep</string>
+    <string name="behaviour">Motion and time</string>
+    <string name="connections">Music and home</string>
+    <string name="not_connected">Not connected</string>
+    <string name="lyrics">Lyrics on players</string>
+    <string name="lyrics_hint">Sends the title and artist of what you play to lrclib.net</string>
+    <string name="permissions">Permissions</string>
+    <string name="allow">Allow</string>
+    <string name="allowed">Allowed</string>
+    <string name="allow_all">Allow all</string>
+    <string name="grant_location">Rough location</string>
+    <string name="grant_location_hint">For the weather where you are</string>
+    <string name="grant_notifications">Notifications</string>
+    <string name="grant_notifications_hint">So that a timer can ring when it is over</string>
+    <string name="grant_calendar">Calendar</string>
+    <string name="grant_contacts">Contacts</string>
+    <string name="grant_bluetooth">Nearby devices</string>
+    <string name="grant_steps">Physical activity</string>
+    <string name="grant_media">Notification access</string>
+    <string name="grant_media_hint">To see what your music app plays, and new mail for the inbox widgets. No other notification is looked into</string>
+    <string name="grant_usage">Usage access</string>
+
+    <!-- The first start -->
+    <string name="welcome">Make your home screen yours</string>
+    <string name="welcome_hint">Expressive widgets in the colours of your wallpaper: clocks, weather, music, calendar and many more</string>
+    <string name="welcome_permissions">What may widgets see?</string>
+    <string name="welcome_permissions_hint">Each is only for the widgets that show it. Allow what you like now, or later in the settings</string>
+    <string name="welcome_you">A few details</string>
+    <string name="welcome_you_hint">All widgets use these. Leave empty what you don\'t need</string>
+    <string name="welcome_done">All set</string>
+    <string name="welcome_done_hint">Pick a widget and add it to your home screen. Long-press it there to customise it</string>
+    <string name="skip">Skip</string>
+    <string name="start">Get started</string>
+    <string name="next">Next</string>
+    <string name="finish">Choose widgets</string>
 </resources>

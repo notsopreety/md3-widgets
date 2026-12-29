@@ -36,8 +36,8 @@ class WebJob : JobService() {
     override fun onStopJob(params: JobParameters) = true
 
     enum class Feed(internal val id: Int, internal val need: Need<*>, private val minutes: Long, internal val fetch: (Context) -> Unit) {
-        WEATHER(10, Need.WEATHER, 60, { WeatherStore.fetch(it) }),
-        GITHUB(11, Need.GITHUB, 180, GithubSource::fetch),
+        WEATHER(10, Need.WEATHER, 30, { WeatherStore.fetch(it) }),
+        GITHUB(11, Need.GITHUB, 60, GithubSource::fetch),
         LIGHTS(12, Need.LIGHTS, 15, LightSource::fetch);
 
         private fun job(context: Context, id: Int) = JobInfo.Builder(id, ComponentName(context, WebJob::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
@@ -56,6 +56,12 @@ class WebJob : JobService() {
     }
 
     companion object {
+        /** Fetches the weather if the last report is older than it should be; the system may put jobs off for hours. */
+        fun catchUp(context: Context) {
+            val wanted = Updater.placed(context).values.any { Need.WEATHER in it.needs }
+            if (wanted && WeatherStore.ready(context) && System.currentTimeMillis() - WeatherStore.time(context) > 45 * 60_000) Feed.WEATHER.now(context)
+        }
+
         private const val TAG = "WebJob"
         private const val NOW = 100
     }

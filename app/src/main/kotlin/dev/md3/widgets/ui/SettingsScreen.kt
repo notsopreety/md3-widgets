@@ -5,23 +5,25 @@ package dev.md3.widgets.ui
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,22 +32,30 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import dev.md3.widgets.engine.Need
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.md3.widgets.BuildConfig
+import dev.md3.widgets.DeskActivity
+import dev.md3.widgets.Granter
 import dev.md3.widgets.R
 import dev.md3.widgets.ThemeMode
+import dev.md3.widgets.engine.Need
+import dev.md3.widgets.engine.Setting
+import dev.md3.widgets.engine.Sym
+import dev.md3.widgets.engine.range
+import dev.md3.widgets.engine.toggle
+import dev.md3.widgets.widget.Config
+import dev.md3.widgets.widget.GithubSource
+import dev.md3.widgets.widget.LightSource
+import dev.md3.widgets.widget.LyricsSource
 import dev.md3.widgets.widget.Updater
-import dev.md3.widgets.widget.WeatherStore
+import dev.md3.widgets.widget.WebJob
 import dev.md3.widgets.widget.WidgetStore
-import java.io.IOException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONException
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(granter: Granter, version: Int, onBack: () -> Unit) {
     val context = LocalContext.current
     Screen {
         item {
@@ -76,8 +86,20 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
         item { SectionHeader(stringResource(R.string.widget_colours)) }
         item { ColoursCard() }
+        item { CommonCard(LOOK) }
+        item { SectionHeader(stringResource(R.string.behaviour)) }
+        item { BehaviourCard() }
         item { SectionHeader(stringResource(R.string.weather)) }
-        item { WeatherCard() }
+        item { PlaceCard(granter, version) }
+        item { SectionHeader(stringResource(R.string.you)) }
+        item { YouCard() }
+        item { SectionHeader(stringResource(R.string.goals)) }
+        item { CommonCard(GOALS) }
+        item { SectionHeader(stringResource(R.string.connections)) }
+        item { LyricsCard() }
+        item { Connections(version) }
+        item { SectionHeader(stringResource(R.string.permissions)) }
+        item { GrantRows(granter, version) }
         item { SectionHeader(stringResource(R.string.about)) }
         item {
             RowGroup {
@@ -125,50 +147,108 @@ private fun ColoursCard() {
     }
 }
 
-/** The city for the clocks that show the weather. Nothing goes online while it is empty. */
+/** Settings every widget has of its own too; here they are set for all that were not told otherwise. */
 @Composable
-private fun WeatherCard() {
+private fun CommonCard(settings: List<Setting>) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val unknown = stringResource(R.string.city_unknown)
-    val offline = stringResource(R.string.weather_offline)
-    var city by remember { mutableStateOf(WeatherStore.city(context)) }
-    var result by remember { mutableStateOf(WeatherStore.latest(context)?.let { "${it.city}, ${it.temperature}°" }) }
-    var busy by remember { mutableStateOf(false) }
-    fun save() {
-        if (busy) return
-        WeatherStore.setCity(context, city)
-        result = null
-        if (city.isBlank()) return Updater.refresh(context, { _, spec -> Need.WEATHER in spec.needs })
-        busy = true
-        scope.launch {
-            result = withContext(Dispatchers.IO) {
-                try {
-                    if (WeatherStore.fetch(context)) {
-                        WeatherStore.latest(context)?.let { "${it.city}, ${it.temperature}°" }
-                    } else {
-                        unknown
-                    }
-                } catch (_: IOException) {
-                    offline
-                } catch (_: JSONException) {
-                    offline
+    var version by remember { mutableIntStateOf(0) }
+    fun put(setting: Setting, value: Any) {
+        WidgetStore.putCommon(context, setting.key, value)
+        if (setting.key == "dailyGoal") WidgetStore.putCommon(context, "waterGoal", value)
+        version++
+    }
+    Surface(Modifier.fillMaxWidth(), CardShape, MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(vertical = 8.dp)) {
+            settings.forEach { setting ->
+                val saved = remember(version) { WidgetStore.common(context, setting.key) }
+                when (setting) {
+                    is Setting.Toggle -> ToggleRow(setting, saved as? Boolean ?: setting.default) { put(setting, it) }
+                    is Setting.Range -> RangeRow(setting, saved as? Int ?: setting.default) { put(setting, it) }
+                    else -> Unit
                 }
             }
-            Updater.refresh(context, { _, spec -> Need.WEATHER in spec.needs })
-            busy = false
         }
     }
+}
+
+private val LOOK = listOf(toggle("shadow", "Shadow", false), toggle("tint", "See-through background", false))
+
+private val GOALS = listOf(
+    range("goal", "Steps a day", 8000, 1000, 30000, 500), range("dailyGoal", "Glasses of water a day", 8, 1, 12, 1),
+    range("bedHour", "Bedtime, hour", 23, 0, 23, 1), range("bedMinute", "Bedtime, minute", 0, 0, 55, 5),
+)
+
+@Composable
+private fun BehaviourCard() {
+    val context = LocalContext.current
+    var motion by remember { mutableStateOf(Config.motion(context)) }
+    var hours by remember { mutableStateOf(Config.hours(context)) }
+    ExpressiveCard {
+        Text(stringResource(R.string.motion), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.motion_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ButtonRow(Config.Motion.entries.map { it to stringResource(it.label) }, motion) {
+            motion = it
+            Config.put(context, it)
+        }
+        Text(stringResource(R.string.hours), Modifier.padding(top = 20.dp), style = MaterialTheme.typography.titleMedium)
+        ButtonRow(Config.Hours.entries.map { it to stringResource(it.label) }, hours) {
+            hours = it
+            Config.put(context, it)
+        }
+    }
+}
+
+/** What the widgets call the user, and whose GitHub activity they show. */
+@Composable
+fun YouCard() {
+    val context = LocalContext.current
+    var name by remember { mutableStateOf(Config.name(context)) }
+    var login by remember { mutableStateOf(GithubSource.login(context)) }
+    fun saveLogin() {
+        if (login.trim() == GithubSource.login(context)) return
+        GithubSource.setLogin(context, login)
+        if (login.isNotBlank()) WebJob.Feed.GITHUB.now(context)
+        Updater.news(context, Need.GITHUB)
+    }
+    // Also when the user just leaves.
+    val save by rememberUpdatedState(::saveLogin)
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { save() }
+    DisposableEffect(Unit) { onDispose { save() } }
     ExpressiveCard {
         OutlinedTextField(
-            city, { city = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.city)) },
-            singleLine = true, shape = RoundedCornerShape(16.dp),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions { save() },
-            supportingText = { Text(result ?: stringResource(R.string.city_hint)) },
+            name, { name = it; Config.putName(context, it) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.your_name)) },
+            singleLine = true, shape = RoundedCornerShape(16.dp), supportingText = { Text(stringResource(R.string.your_name_hint)) },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
         )
-        FilledTonalButton(
-            onClick = ::save, enabled = !busy, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 8.dp),
-        ) { Text(stringResource(R.string.save)) }
+        OutlinedTextField(
+            login, { login = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(stringResource(R.string.github_user)) },
+            singleLine = true, shape = RoundedCornerShape(16.dp), supportingText = { Text(stringResource(R.string.need_github_hint)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions { saveLogin(); defaultKeyboardAction(ImeAction.Done) },
+        )
+    }
+}
+
+@Composable
+fun LyricsCard() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(WidgetStore.common(context, LyricsSource.SETTING) == true) }
+    ExpressiveCard {
+        SwitchLine(stringResource(R.string.lyrics), stringResource(R.string.lyrics_hint), on) {
+            on = it
+            WidgetStore.putCommon(context, LyricsSource.SETTING, it)
+            Updater.refresh(context, { _, spec -> Need.LYRICS in spec.needs })
+        }
+    }
+}
+
+@Composable
+private fun Connections(version: Int) {
+    val context = LocalContext.current
+    val home = remember(version) { LightSource.address(context) }
+    RowGroup {
+        GroupRow(Sym.home_iot_device, stringResource(R.string.home), home.ifEmpty { stringResource(R.string.not_connected) }, MaterialShapes.Cookie6Sided) {
+            context.startActivity(DeskActivity.intent(context, "home"))
+        }
     }
 }

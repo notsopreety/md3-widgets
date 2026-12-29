@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One text further every second; FRAMES in widget/Beat.kt says how many there are. -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="11000"
+    android:fillAfter="true"
+    android:fromYDelta="0"
+    android:interpolator="@interpolator/steps"
+    android:toYDelta="-1100%p" />

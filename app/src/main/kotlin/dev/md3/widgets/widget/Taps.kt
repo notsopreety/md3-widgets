@@ -38,8 +38,6 @@ object Taps {
             Opens.BATTERY -> activity(context, widgetId, Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
             Opens.STORAGE -> activity(context, widgetId, Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
             Opens.BLUETOOTH -> activity(context, widgetId, Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-            Opens.CAST -> of(context, spec, widgetId, Action(Action.CAST))
-            Opens.SOUND -> of(context, spec, widgetId, Action(Action.SWITCH, "effects"))
             Opens.SWITCH -> null // The whole widget is a zone.
             Opens.PLAYER -> TrackSource.open(context) ?: activity(context, widgetId, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC))
             Opens.SCREEN -> activity(context, widgetId, Intent(WELLBEING).takeIf { it.resolveActivity(context.packageManager) != null } ?: Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
@@ -58,8 +56,7 @@ object Taps {
         Action.NEW_EVENT -> activity(context, widgetId, Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI))
         Action.DIAL -> activity(context, widgetId, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", action.value, null)))
         Action.EDIT -> activity(context, widgetId, DeskActivity.intent(context, action.value))
-        Action.CAST -> activity(context, widgetId, Intent(Settings.ACTION_CAST_SETTINGS))
-        Action.SEND_FILES, Action.SEND_CLIP, Action.LAUNCH, Action.WEB, Action.SHELF -> activity(context, widgetId, HelperActivity.intent(context, action))
+        Action.LAUNCH, Action.WEB, Action.SHELF -> activity(context, widgetId, HelperActivity.intent(context, action))
         Action.SWITCH -> when (action.value) {
             "output" -> activity(context, widgetId, Intent(Settings.Panel.ACTION_VOLUME))
             "wifi" -> activity(context, widgetId, Intent(Settings.Panel.ACTION_WIFI))
@@ -67,17 +64,9 @@ object Taps {
             "dark" -> activity(context, widgetId, Intent(Settings.ACTION_DISPLAY_SETTINGS))
             "record" -> if (RecordService.running) broadcast(context, widgetId, Action(Action.SWITCH, "record_stop"))
             else activity(context, widgetId, HelperActivity.intent(context, action))
-            "effects" -> activity(context, widgetId, effects(context))
             else -> broadcast(context, widgetId, action)
         }
         else -> broadcast(context, widgetId, action)
-    }
-
-    /** The phone's equaliser if it has one, otherwise its sound settings. */
-    private fun effects(context: Context): Intent {
-        val panel = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
-            .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-        return if (panel.resolveActivity(context.packageManager) != null) panel else Intent(Settings.ACTION_SOUND_SETTINGS)
     }
 
     private fun activity(context: Context, id: Int, intent: Intent) = PendingIntent.getActivity(
