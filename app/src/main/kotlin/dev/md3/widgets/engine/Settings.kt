@@ -1,0 +1,73 @@
+package dev.md3.widgets.engine
+
+/**
+ * One option of a widget. A widget lists its settings, and the settings page, the stored
+ * values and the defaults all follow from that list.
+ */
+sealed interface Setting {
+    val key: String
+    val label: String
+    val group: String
+    val visible: (Values) -> Boolean
+
+    class Toggle(
+        override val key: String,
+        override val label: String,
+        val default: Boolean,
+        override val group: String = "",
+        val hint: String = "",
+        override val visible: (Values) -> Boolean = { true },
+    ) : Setting
+
+    class Choice(
+        override val key: String,
+        override val label: String,
+        val default: String,
+        /** Stored value to the name shown. */
+        val options: List<Pair<String, String>>,
+        override val group: String = "",
+        override val visible: (Values) -> Boolean = { true },
+    ) : Setting
+
+    class Range(
+        override val key: String,
+        override val label: String,
+        val default: Int,
+        val min: Int,
+        val max: Int,
+        val step: Int,
+        override val group: String = "",
+        val unit: String = "",
+        override val visible: (Values) -> Boolean = { true },
+    ) : Setting
+
+    class Input(
+        override val key: String,
+        override val label: String,
+        override val group: String = "",
+        override val visible: (Values) -> Boolean = { true },
+    ) : Setting
+}
+
+/** Stored values over a schema's defaults. [read] returns null for anything never changed. */
+class Values(settings: List<Setting>, private val read: (String) -> Any?) {
+    private val byKey = settings.associateBy { it.key }
+
+    fun bool(key: String): Boolean =
+        read(key) as? Boolean ?: (byKey.getValue(key) as Setting.Toggle).default
+
+    fun int(key: String): Int {
+        val setting = byKey.getValue(key) as Setting.Range
+        return (read(key) as? Int ?: setting.default).coerceIn(setting.min, setting.max)
+    }
+
+    fun choice(key: String): String {
+        val setting = byKey.getValue(key) as Setting.Choice
+        return (read(key) as? String)?.takeIf { saved -> setting.options.any { it.first == saved } } ?: setting.default
+    }
+
+    fun text(key: String): String = read(key) as? String ?: ""
+
+    /** Changes whenever any stored value does: tells one rendered picture from another. */
+    fun signature(): List<Any?> = byKey.keys.map(read)
+}

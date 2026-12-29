@@ -1,0 +1,404 @@
+package dev.md3.widgets.engine
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BlurMaskFilter
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
+import android.graphics.Shader
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withSave
+import java.io.IOException
+import kotlin.math.PI
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/** The shell's corner radii. */
+object Rounding {
+    const val SMALL = 12f
+    const val NORMAL = 17f
+    const val LARGE = 24f
+    const val VERY_LARGE = 32f
+}
+
+/**
+ * What a clock draws with. All numbers are the shell's design units; [scale] turns them into
+ * pixels. Text is laid out the way Qt does it, so a position copied from the shell's source
+ * lands in the same place: a line is ascent + descent tall and [text] places that box.
+ */
+class Pen(
+    val context: Context,
+    canvas: Canvas,
+    /** Pixels per design unit. */
+    val scale: Float,
+    val width: Float,
+    val height: Float,
+    val colors: WidgetColors,
+    val set: Values,
+    val at: Moment,
+) {
+    var canvas = canvas
+        private set
+    private val fonts = Fonts.get(context)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val type = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG)
+    private val box = RectF()
+
+    val cx get() = width / 2
+    val cy get() = height / 2
+    val shadows = set.bool("shadow")
+
+    /** A background colour with the widget's own opacity applied. */
+    fun tint(color: Int): Int = if (set.bool("tint")) color.fade(set.int("tintOpacity") / 100f) else color
+
+    // Text
+
+    private fun prepare(style: Type) {
+        type.typeface = fonts.typeface(style)
+        type.textSize = style.size
+        type.fontFeatureSettings = if (style.tnum) "tnum" else null
+        type.style = if (style.bold) Paint.Style.FILL_AND_STROKE else Paint.Style.FILL
+        type.strokeWidth = if (style.bold) style.size / 24 else 0f
+    }
+
+    fun measure(text: String, style: Type): Float {
+        prepare(style)
+        return type.measureText(text) + style.spacing * text.length
+    }
+
+    /**
+     * Draws one line. ([x], [y]) is the point of its box that [ax] and [ay] name:
+     * 0 is the left or top edge, 0.5 the middle, 1 the right or bottom. Returns the width.
+     */
+    fun text(
+        text: String, style: Type, color: Int, x: Float, y: Float,
+        ax: Float = 0f, ay: Float = 0f, alpha: Float = 1f,
+    ): Float = baseline(text, style, color, x, y - style.height * ay + style.ascent, ax, alpha)
+
+    fun center(text: String, style: Type, color: Int, x: Float, y: Float, alpha: Float = 1f): Float =
+        text(text, style, color, x, y, 0.5f, 0.5f, alpha)
+
+    fun baseline(
+        text: String, style: Type, color: Int, x: Float, y: Float, ax: Float = 0f, alpha: Float = 1f,
+    ): Float {
+        if (text.isEmpty()) return 0f
+        val width = measure(text, style)
+        val left = x - width * ax
+        type.color = if (alpha == 1f) color else color.fade(alpha)
+        val grow = if (style.bold) style.size / 48 else 0f
+        if (style.spacing == 0f) {
+            canvas.drawText(text, left + grow, y - grow, type)
+        } else {
+            // Qt adds the spacing after every letter. Paint.letterSpacing splits it around the
+            // letter on some Android versions and not on others, so the letters are placed here.
+            for (i in text.indices) {
+                val offset = type.getRunAdvance(text, 0, text.length, 0, text.length, false, i)
+                canvas.drawText(text, i, i + 1, left + offset + i * style.spacing + grow, y - grow, type)
+            }
+        }
+        return width
+    }
+
+    /** Cuts a centred text, widened by [grow] on all sides, out of what is already on the layer. */
+    fun punch(text: String, style: Type, x: Float, y: Float, grow: Float) {
+        val width = measure(text, style)
+        type.color = Color.BLACK
+        type.style = Paint.Style.FILL_AND_STROKE
+        type.strokeWidth += grow * 2
+        type.strokeJoin = Paint.Join.ROUND
+        type.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+        val shift = if (style.bold) style.size / 48 else 0f
+        canvas.drawText(text, x - width / 2 + shift, y - style.height / 2 + style.ascent - shift, type)
+        type.xfermode = null
+    }
+
+    /**
+     * Letters along a circle, centred on [middle] degrees (0 is right, clockwise). They stand on the
+     * outside of the circle, or with [inward] on its inside, reading left to right at the bottom.
+     */
+    fun curved(text: String, style: Type, color: Int, x: Float, y: Float, radius: Float, middle: Float, inward: Boolean = false) {
+        val turn = if (inward) -1f else 1f
+        val perUnit = Math.toDegrees(1.0 / radius).toFloat()
+        val widths = text.map { measure(it.toString(), style) }
+        var angle = middle - turn * widths.sum() / 2 * perUnit
+        text.forEachIndexed { i, letter ->
+            angle += turn * widths[i] / 2 * perUnit
+            turned(if (inward) angle - 90 else angle + 90, x, y) {
+                center(letter.toString(), style, color, x, if (inward) y + radius else y - radius)
+            }
+            angle += turn * widths[i] / 2 * perUnit
+        }
+    }
+
+    /** The largest size up to the style's own, but at least [min], that fits (Qt's Text.Fit). */
+    fun fit(text: String, style: Type, maxWidth: Float, maxHeight: Float, min: Float): Type {
+        val wide = measure(text, style)
+        val by = minOf(1f, maxWidth / wide, maxHeight / style.height)
+        return style.copy(size = floor(style.size * by).coerceAtLeast(min))
+    }
+
+    /** Shortens a text that is too wide. */
+    fun elide(text: String, style: Type, maxWidth: Float): String {
+        if (measure(text, style) <= maxWidth) return text
+        var end = text.length
+        while (end > 0 && measure(text.take(end) + "…", style) > maxWidth) end--
+        return text.take(end).trimEnd() + "…"
+    }
+
+    fun icon(symbol: Char, size: Float, color: Int, x: Float, y: Float, fill: Int = 0, alpha: Float = 1f) =
+        center(symbol.toString(), Type(size, family = Family.ICON, fill = fill), color, x, y, alpha)
+
+    // Areas
+
+    private fun fill(color: Int): Paint = paint.apply {
+        reset()
+        isAntiAlias = true
+        this.color = color
+    }
+
+    private fun line(color: Int, thickness: Float, round: Boolean): Paint = fill(color).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = thickness
+        strokeCap = if (round) Paint.Cap.ROUND else Paint.Cap.BUTT
+        strokeJoin = if (round) Paint.Join.ROUND else Paint.Join.MITER
+    }
+
+    fun rect(x: Float, y: Float, w: Float, h: Float, radius: Float, color: Int) {
+        val r = minOf(radius, w / 2, h / 2)
+        box.set(x, y, x + w, y + h)
+        canvas.drawRoundRect(box, r, r, fill(color))
+    }
+
+    fun border(x: Float, y: Float, w: Float, h: Float, radius: Float, thickness: Float, color: Int) {
+        val inset = thickness / 2
+        val r = minOf(radius, w / 2, h / 2) - inset
+        box.set(x + inset, y + inset, x + w - inset, y + h - inset)
+        canvas.drawRoundRect(box, r, r, line(color, thickness, false))
+    }
+
+    fun circle(x: Float, y: Float, radius: Float, color: Int) = canvas.drawCircle(x, y, radius, fill(color))
+
+    fun ring(x: Float, y: Float, radius: Float, thickness: Float, color: Int) =
+        canvas.drawCircle(x, y, radius, line(color, thickness, false))
+
+    fun line(x1: Float, y1: Float, x2: Float, y2: Float, thickness: Float, color: Int, round: Boolean = true) =
+        canvas.drawLine(x1, y1, x2, y2, line(color, thickness, round))
+
+    /** Angles in degrees; 0 points right and they grow clockwise. */
+    fun arc(
+        x: Float, y: Float, radius: Float, start: Float, sweep: Float, thickness: Float, color: Int,
+        round: Boolean = true,
+    ) {
+        box.set(x - radius, y - radius, x + radius, y + radius)
+        canvas.drawArc(box, start, sweep, false, line(color, thickness, round))
+    }
+
+    fun path(path: Path, color: Int) = canvas.drawPath(path, fill(color))
+
+    fun stroke(path: Path, thickness: Float, color: Int, round: Boolean = true) =
+        canvas.drawPath(path, line(color, thickness, round))
+
+    /** A 1×1 path from [Shapes], in the box at ([x], [y]). */
+    fun shape(unit: Path, x: Float, y: Float, size: Float, color: Int, rotation: Float = 0f) =
+        path(placed(unit, x, y, size, rotation), color)
+
+    fun shape(name: String, x: Float, y: Float, size: Float, color: Int, rotation: Float = 0f) =
+        shape(Shapes.unit(name), x, y, size, color, rotation)
+
+    fun placed(unit: Path, x: Float, y: Float, size: Float, rotation: Float = 0f) = Path().apply {
+        val matrix = Matrix()
+        matrix.setScale(size, size)
+        if (rotation != 0f) matrix.postRotate(rotation, size / 2, size / 2)
+        matrix.postTranslate(x, y)
+        unit.transform(matrix, this)
+    }
+
+    /** A rounded bar from ([x], [y]) outwards. [tail] is how far it reaches past the pivot. */
+    fun hand(x: Float, y: Float, angle: Float, length: Float, thickness: Float, color: Int, tail: Float = 0f) =
+        turned(angle, x, y) { rect(x - thickness / 2, y - length, thickness, length + tail, thickness / 2, color) }
+
+    inline fun turned(angle: Float, x: Float = cx, y: Float = cy, block: () -> Unit) =
+        canvas.withSave {
+            canvas.rotate(angle, x, y)
+            block()
+        }
+
+    inline fun clipped(path: Path, block: () -> Unit) =
+        canvas.withSave {
+            canvas.clipPath(path)
+            block()
+        }
+
+    /** Draws [block] as one picture at [alpha], so that parts that overlap do not add up. */
+    inline fun faded(alpha: Float, block: () -> Unit) {
+        val saved = canvas.saveLayerAlpha(null, (alpha * 255).toInt())
+        block()
+        canvas.restoreToCount(saved)
+    }
+
+    // Shadows and light
+
+    private fun blur(radius: Float) = BlurMaskFilter((radius * scale).coerceAtLeast(0.5f), BlurMaskFilter.Blur.NORMAL)
+
+    /** Draws [block] with its blurred outline underneath. */
+    fun shadowed(on: Boolean, radius: Float = 4.7f, dy: Float = 0f, alpha: Float = 0.3f, block: () -> Unit) {
+        if (!on) return block()
+        val target = canvas
+        val layer = createBitmap(target.width, target.height)
+        canvas = Canvas(layer).apply { setMatrix(placement) }
+        block()
+        canvas = target
+        val offset = IntArray(2)
+        val soft = layer.extractAlpha(Paint().apply { maskFilter = blur(radius) }, offset)
+        target.withSave {
+            // Both bitmaps are in pixels already.
+            val inverse = Matrix()
+            placement.invert(inverse)
+            target.concat(inverse)
+            target.drawBitmap(soft, offset[0].toFloat(), offset[1] + dy * scale, fill(Color.BLACK.alpha(alpha)))
+            target.drawBitmap(layer, 0f, 0f, null)
+        }
+        soft.recycle()
+        layer.recycle()
+    }
+
+    /** Design units to pixels, before any rotation. Set by the renderer. */
+    var placement = Matrix()
+
+    /** The background most widgets sit on. */
+    fun card(radius: Float = Rounding.LARGE, color: Int = tint(colors.card)) {
+        if (shadows) {
+            box.set(-1f, 0f, width + 1, height + 2)
+            canvas.drawRoundRect(box, radius, radius, fill(Color.BLACK.alpha(0.3f)).apply { maskFilter = BlurMaskFilter(7f, BlurMaskFilter.Blur.NORMAL) })
+        }
+        rect(0f, 0f, width, height, radius, color)
+    }
+
+    /** The two soft crescents of light on a glass face, inside [outline]. */
+    fun glass(outline: Path, size: Float, x: Float = cx - size / 2, y: Float = cy - size / 2) = clipped(outline) {
+        crescent(x, y, size, 0.42f, false)
+        crescent(x, y, size, 0.28f, true)
+    }
+
+    private fun crescent(x: Float, y: Float, size: Float, strength: Float, mirrored: Boolean) = canvas.withSave {
+        if (mirrored) canvas.rotate(180f, x + size / 2, y + size / 2)
+        val x1 = x + 0.40f * size
+        val y1 = y + 0.04f * size
+        val x2 = x + 0.96f * size
+        val y2 = y + 0.60f * size
+        val path = Path()
+        path.moveTo(x1, y1)
+        bend(path, x1, y1, x2, y2, 0.48f * size, true)
+        bend(path, x2, y2, x1, y1, 0.35f * size, false)
+        path.close()
+        val light = Color.WHITE.alpha(strength)
+        val paint = fill(Color.WHITE)
+        paint.shader = LinearGradient(
+            x1, y1, x2, y2, intArrayOf(0x00FFFFFF, light, light, 0x00FFFFFF), floatArrayOf(0f, 0.3f, 0.7f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        paint.maskFilter = BlurMaskFilter(16f * size / 240, BlurMaskFilter.Blur.NORMAL)
+        canvas.drawPath(path, paint)
+    }
+
+    /** The shorter arc of [radius] between two points. */
+    private fun bend(path: Path, x1: Float, y1: Float, x2: Float, y2: Float, radius: Float, clockwise: Boolean) {
+        val dx = x2 - x1
+        val dy = y2 - y1
+        val chord = sqrt(dx * dx + dy * dy)
+        val r = maxOf(radius, chord / 2)
+        val rise = sqrt(maxOf(0f, r * r - chord * chord / 4))
+        val side = if (clockwise) 1 else -1
+        val ox = (x1 + x2) / 2 - dy / chord * rise * side
+        val oy = (y1 + y2) / 2 + dx / chord * rise * side
+        val start = Math.toDegrees(kotlin.math.atan2((y1 - oy).toDouble(), (x1 - ox).toDouble())).toFloat()
+        val end = Math.toDegrees(kotlin.math.atan2((y2 - oy).toDouble(), (x2 - ox).toDouble())).toFloat()
+        var sweep = end - start
+        if (clockwise && sweep < 0) sweep += 360
+        if (!clockwise && sweep > 0) sweep -= 360
+        path.arcTo(RectF(ox - r, oy - r, ox + r, oy + r), start, sweep)
+    }
+
+    /** Leaves only what lies inside [outline] of everything [block] draws, with a smooth edge. */
+    fun masked(outline: Path, block: () -> Unit) {
+        val saved = canvas.saveLayer(null, null)
+        block()
+        val mask = Path(outline).apply { fillType = Path.FillType.INVERSE_WINDING }
+        canvas.drawPath(mask, fill(Color.BLACK).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
+        canvas.restoreToCount(saved)
+    }
+
+    /** A soft dark rim along the inside of a circle. */
+    fun innerShadow(x: Float, y: Float, radius: Float, softness: Float, alpha: Float) {
+        val inside = Path().apply { addCircle(x, y, radius, Path.Direction.CW) }
+        val outside = Path().apply {
+            addCircle(x, y, radius, Path.Direction.CW)
+            addRect(x - radius * 2, y - radius * 2, x + radius * 2, y + radius * 2, Path.Direction.CW)
+            fillType = Path.FillType.EVEN_ODD
+        }
+        clipped(inside) {
+            canvas.drawPath(outside, fill(Color.BLACK.alpha(alpha)).apply { maskFilter = BlurMaskFilter(softness, BlurMaskFilter.Blur.NORMAL) })
+        }
+    }
+
+    // Shared pieces
+
+    /** Material's progress ring: a wavy indicator, a flat track and a gap between them. */
+    fun progressRing(
+        x: Float, y: Float, size: Float, value: Float, thickness: Float, waves: Int, wavy: Boolean,
+        indicator: Int, track: Int,
+    ) {
+        val amplitude = thickness * 0.32f
+        val radius = size / 2 - thickness / 2 - amplitude
+        val sweep = value.coerceIn(0f, 1f) * 360
+        val gap = if (sweep > 0 && sweep < 360) 8f else 0f
+        if (sweep < 360) arc(x, y, radius, -90 + sweep + gap, maxOf(0f, 360 - sweep - gap * 2), thickness, track)
+        if (sweep <= 0) return
+        val count = maxOf(2, ceil(sweep).toInt())
+        val wave = if (wavy) amplitude else 0f
+        val points = Shapes.polyline(count) { i ->
+            val degrees = sweep * i / count
+            val theta = (degrees - 90) * PI / 180
+            val r = radius + wave * sin(degrees * PI / 180 * waves)
+            (x + r * cos(theta)).toFloat() to (y + r * sin(theta)).toFloat()
+        }
+        stroke(points, thickness, indicator)
+    }
+
+    /** A picture from the assets, or nothing if it is missing. */
+    fun picture(asset: String, x: Float, y: Float, size: Float) {
+        val bitmap = pictures.getOrPut(asset) {
+            try {
+                context.assets.open(asset).use(BitmapFactory::decodeStream)
+            } catch (_: IOException) {
+                null
+            }
+        } ?: return
+        box.set(x, y, x + size, y + size)
+        canvas.drawBitmap(bitmap, null, box, fill(Color.BLACK).apply { isFilterBitmap = true })
+    }
+
+    fun weatherIcon(name: String, x: Float, y: Float, size: Float) {
+        val dark = "weather/dark/$name.webp"
+        picture(if (colors.dark && dark in darkIcons) dark else "weather/light/$name.webp", x, y, size)
+    }
+
+    private val darkIcons by lazy {
+        context.assets.list("weather/dark").orEmpty().map { "weather/dark/$it" }.toSet()
+    }
+
+    companion object {
+        private val pictures = java.util.Collections.synchronizedMap(HashMap<String, Bitmap?>())
+    }
+}
