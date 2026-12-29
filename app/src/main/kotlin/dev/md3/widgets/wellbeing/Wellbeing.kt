@@ -206,6 +206,43 @@ val Vitals = WidgetSpec(
     wavyBar(22f, 213f, 448f, steps.toFloat() / goal, colors.accent, colors.pillBg, 6f, 12f)
 }
 
+private val GOAL = range("goal", "Goal", 8000, 1000, 30000, 500, " steps")
+
+/** Today's steps on a card, with a bar towards the goal. */
+val StepCard = WidgetSpec(
+    "steps_card", "Steps", own = listOf(GOAL), needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.NOTHING,
+) {
+    card(Rounding.VERY_LARGE)
+    val steps = (at.status[Need.STEPS] ?: Need.STEPS.sample(at.now)).today
+    val share = (steps.toFloat() / set.int("goal")).coerceIn(0f, 1f)
+    masked(rounded(18f, 18f, 204f, 72f, 24f)) {
+        rect(18f, 18f, 204f, 72f, 0f, colors.pillFill)
+        if (share > 0) rect(18f, 18f, 204f * share, 72f, 12f, colors.accent)
+    }
+    // The feet walk along with the bar.
+    icon(Sym.directions_walk, 38f, if (share > 0.24f) colors.onAccent else colors.onPillFill, if (share > 0.24f) 18 + 204 * share - 26 else 18 + 204 * share + 28, 54f, 1)
+    val figure = "%,d".format(at.locale, steps)
+    text(figure, fit(figure, Type(58f, 780, 85, 100), 200f, 1000f, 26f), colors.text, 20f, 194f, 0f, 1f)
+    val rest = set.int("goal") - steps
+    val words = if (rest > 0) "${"%,d".format(at.locale, rest)} to go" else "Goal reached"
+    text(words, fit(words, Type(18f, 600, 100, 100), 200f, 1000f, 12f), if (rest > 0) colors.subtext else colors.accent, 21f, 222f, 0f, 1f)
+}
+
+/** A thick ring of steps without a card. */
+val StepDonut = WidgetSpec(
+    "steps_donut", "Steps donut", own = listOf(GOAL), needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.NOTHING, flow = Flow.WHOLE,
+) {
+    val steps = (at.status[Need.STEPS] ?: Need.STEPS.sample(at.now)).today
+    val share = (steps.toFloat() / set.int("goal")).coerceIn(0f, 1f)
+    circle(cx, cy, 120f, tint(colors.card))
+    ring(cx, cy, 97f, 40f, colors.pillFill)
+    if (share > 0) arc(cx, cy, 97f, -90f, 360 * share, 40f, colors.accent)
+    icon(Sym.directions_walk, 34f, colors.accent, cx, 88f, 1)
+    val figure = "%,d".format(at.locale, steps)
+    center(figure, fit(figure, Type(42f, 780, 85, 100), 132f, 1000f, 18f), colors.text, cx, 128f)
+    center("steps", Type(16f, 550, 100, 100), colors.subtext, cx, 158f)
+}
+
 /** The steps on a ring around the feet. */
 val StepRing = WidgetSpec(
     "steps_ring", "Steps ring", own = listOf(range("goal", "Goal", 8000, 1000, 30000, 500, " steps")),

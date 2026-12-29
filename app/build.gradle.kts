@@ -19,8 +19,8 @@ android {
         applicationId = "dev.md3.widgets"
         minSdk = 31 // Android 12: the first release with Material You colours
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     signingConfigs {

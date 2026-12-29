@@ -207,7 +207,7 @@ object Updater {
             val density = context.resources.displayMetrics.density
             val width = (size.width * density).toInt().coerceAtLeast(1)
             val height = (size.height * density).toInt().coerceAtLeast(1)
-            val picture = Renderer.draw(context, spec.forTile(width, height), values, at, dark, width, height, placed = true, lively)
+            val picture = Renderer.draw(context, spec.forTile(width, height, values), values, at, dark, width, height, placed = true, lively)
             return RemoteViews(context.packageName, if (media) Beat.layout(lively) else R.layout.widget).apply {
                 setImageViewBitmap(R.id.picture, picture.bitmap)
                 if (lively && size == sizes.first()) looks.put(id, picture.bitmap)

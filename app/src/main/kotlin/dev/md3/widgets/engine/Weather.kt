@@ -3,6 +3,7 @@ package dev.md3.widgets.engine
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.floor
+import kotlin.math.ln
 import kotlin.math.roundToInt
 import org.json.JSONException
 import org.json.JSONObject
@@ -30,9 +31,20 @@ data class Weather(
     val days: List<Day>,
     /** How far one can see, in metres; null when the report does not say. */
     val visibility: Int? = null,
+    /** How likely rain or snow is in this hour, in percent; null when the report does not say. */
+    val rain: Int? = null,
 ) {
     data class Hour(val hour: Int, val temperature: Int, val sky: Sky)
     data class Day(val date: LocalDate, val low: Int, val high: Int, val sky: Sky)
+
+    /** The temperature at which the air would let go of its water, by the Magnus formula. */
+    val dew: Int? get() {
+        val wet = humidity.removeSuffix("%").toIntOrNull()?.takeIf { it > 0 } ?: return null
+        val celsius = if (unit == "°F") (temperature - 32) / 1.8 else temperature.toDouble()
+        val gamma = ln(wet / 100.0) + 17.62 * celsius / (243.12 + celsius)
+        val dew = 243.12 * gamma / (17.62 - gamma)
+        return (if (unit == "°F") dew * 1.8 + 32 else dew).roundToInt()
+    }
 
     /** Name of a picture in assets/weather. */
     val icon get() = sky.icon(day)
@@ -62,6 +74,11 @@ data class Weather(
                 windFrom = floor(now.optDouble("wind_direction_10m", 0.0) / 22.5 + 0.5).toFloat() % 16 * 22.5f,
                 uv = now.round("uv_index"),
                 visibility = now.optDouble("visibility").takeIf { !it.isNaN() }?.roundToInt(),
+                rain = hourly.optJSONArray("precipitation_probability")?.let { chances ->
+                    val hour = now.getString("time").take(13)
+                    val times = hourly.getJSONArray("time")
+                    (0 until times.length()).firstOrNull { times.getString(it).startsWith(hour) }?.let { chances.optDouble(it) }?.takeIf { !it.isNaN() }?.roundToInt()
+                },
                 sunrise = minutes("sunrise"),
                 sunset = minutes("sunset"),
                 hours = (0 until minOf(48, hourly.getJSONArray("time").length()) step 3).map {

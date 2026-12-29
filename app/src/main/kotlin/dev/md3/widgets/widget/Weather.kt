@@ -114,7 +114,7 @@ object WeatherStore {
             "latitude" to prefs.getString("lat", "")!!, "longitude" to prefs.getString("lon", "")!!,
             "current" to "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,uv_index,visibility",
             "daily" to "sunrise,sunset,temperature_2m_max,temperature_2m_min,weather_code",
-            "hourly" to "temperature_2m,weather_code", "timezone" to "auto",
+            "hourly" to "temperature_2m,weather_code,precipitation_probability", "timezone" to "auto",
             "temperature_unit" to if (fahrenheit) "fahrenheit" else "celsius",
             "wind_speed_unit" to if (fahrenheit) "mph" else "kmh",
         )

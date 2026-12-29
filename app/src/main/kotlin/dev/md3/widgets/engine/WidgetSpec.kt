@@ -36,7 +36,7 @@ class WidgetSpec(
     without: Set<String> = emptySet(),
     val draw: Pen.() -> Unit,
 ) {
-    val settings: List<Setting> = own + Common.filter { it.key !in without } + Setting.Choice(
+    val settings: List<Setting> = own + Common.filter { it.key !in without && (it.key != "fit" || flow != Flow.WHOLE) } + Setting.Choice(
         "tap", "When tapped", if (opens == Opens.NOTHING) Action.SETTINGS else Action.OPEN,
         listOfNotNull((Action.OPEN to opens.label).takeIf { opens != Opens.NOTHING }, Action.SETTINGS to "Customise", "none" to "Nothing"), "Behaviour",
     )
@@ -55,6 +55,7 @@ class WidgetSpec(
             Setting.Toggle("tint", "See-through background", false, "Appearance"),
             Setting.Range("tintOpacity", "Background opacity", 55, 0, 100, 5, "Appearance", "%") { it.bool("tint") },
             Setting.Toggle("shadow", "Shadow", false, "Appearance"),
+            Setting.Choice("fit", "In its tile", "fill", listOf("fill" to "Fills it", "keep" to "Keeps its shape"), "Appearance"),
             Setting.Range("scale", "Size", 100, 50, 100, 5, "Appearance", "%"),
         )
     }

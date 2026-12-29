@@ -260,3 +260,23 @@ private val STEM by lazy {
 /** Nothing but buttons: only its settings change how it looks. */
 internal fun still(id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), draw: Pen.() -> Unit) =
     WidgetSpec(id, name, width = width, height = height, own = own, pace = Pace.DAY, opens = Opens.NOTHING, draw = draw)
+
+/** Not from the shell: a card as full as the earbuds are. */
+val EarbudsFill = bluetooth("earbuds_fill", "Earbuds that fill up") { device ->
+    val level = device.battery ?: 0
+    val water = height * (1 - level / 100f)
+    fun figures(content: Int) {
+        val name = fit(device.name, Type(23f, 600, 100, 100), 200f, 1000f, 14f)
+        text(elide(device.name, name, 200f), name, content, 20f, 156f, 0f, 1f)
+        text(device.percent(), Type(62f, 780, 90, 100), content, 18f, 230f, 0f, 1f)
+    }
+    masked(rounded(0f, 0f, width, height, Rounding.VERY_LARGE)) {
+        rect(0f, 0f, width, height, 0f, tint(colors.card))
+        figures(colors.text)
+        clipped(rounded(0f, water, width, height - water, 0f)) {
+            rect(0f, water, width, height - water, 0f, colors.accent)
+            figures(colors.onAccent)
+        }
+    }
+    badge("Cookie9Sided", 18f, 18f, 70f, colors.pillFill, Sym.earbuds, 36f, colors.onPillFill)
+}

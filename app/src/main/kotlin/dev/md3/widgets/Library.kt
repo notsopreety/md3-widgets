@@ -5,6 +5,7 @@ import dev.md3.widgets.clocks.*
 import dev.md3.widgets.dates.*
 import dev.md3.widgets.engine.Moment
 import dev.md3.widgets.engine.Need
+import dev.md3.widgets.engine.Values
 import dev.md3.widgets.engine.WidgetSpec
 import dev.md3.widgets.media.*
 import dev.md3.widgets.phone.*
@@ -30,12 +31,15 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
         ConcentricClock, WearOsClock, WearOsArcClock,
         MonthClock, TripleRingClock, ScallopDotClock, ScallopNumberClock, CirclePointerClock,
         NagasakiClock, NagasakiText,
+        QuarterClock, ShapeMarksClock, FacesClock, BubbleClock, OrbitClock, AlarmRoundClock, AlarmSlantClock, DrumClock,
+        HalvesClock, StoneClock, StencilClock, LensClock, SlimClock, SplitClock, DayPillClock, FourTonesClock,
     )),
     WEATHER("Weather", "weather", listOf(
         ForecastWeather, HourlyWeather, CardWeather, NeuralWeather, NeuralSquareWeather, MonolithWeather, DaylightWeather,
         RibbonWeather, StripWeather, CollageWeather, DialWeather, PatternWeather, RangesWeather, SilhouetteWeather,
         PillWeather, TypographyWeather, IconWeather, ShapeWeather, ExpressiveWeather, CircleWeather, NothingWeather,
         WindWeather, HumidityWeather, VisibilityWeather, UvWeather,
+        DetailsWeather, CornerWeather, StickerWeather, LargeWeather, SunWeather, VisibilityShape, WindShape,
     )),
     DATES("Calendar", "date", listOf(
         NeuralDate, MonthGridDate, NextEventDate, BannerDate, TypeDate, ShapesDate, StackDate, TileDate, MinimalDate,
@@ -45,6 +49,7 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
     MEDIA("Music", "player", listOf(
         ShapePlayer, WatchPlayer, HaloPlayer, DeckPlayer, PosterPlayer, CoverPlayer, AndroidPlayer, VinylPlayer,
         NeuralPlayer, NeuralFadePlayer, NeuralSquarePlayer, NeuralTallPlayer, CompactPlayer, CdPlayer, RingPlayer, LyricsPlayer,
+        PillKeysPlayer, FourPlayer, StagePlayer, BarPlayer,
     )),
     PHOTO("Photos", "photo", listOf(
         ShapePhoto, CirclePhoto, SquarePhoto, WidePhoto, TallPhoto, FramedPhoto, WeatherPhoto, TemperaturePhoto,
@@ -53,7 +58,7 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
     DEVICES("Devices", "battery", listOf(
         DeviceList, SmallDeviceList, DeviceFillCards, PhoneBattery, BarsBattery, CableBattery,
         EarbudsDevice, StemDevice, HeadphoneDevice, HeadphoneCookieDevice,
-        RingBattery, DotsBattery, LiquidBattery, WatchBattery,
+        RingBattery, DotsBattery, LiquidBattery, WatchBattery, EarbudsFill,
     )),
     RESOURCES("Resources", "monitor", listOf(
         ResourceTiles, ResourceColumns, ResourceFillCards, RamPill, DiskPill, CpuPill, DottedRam, DottedDisk, DottedCpu, DataUsage,
@@ -61,22 +66,25 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
     SYSTEM("System", "switch", listOf(
         VolumePill, WifiPill, BluetoothPill, MicPill, DarkPill, RecordPill, SessionGrid,
         SwitchPanel, SoundMode, TorchPill, QuietPill, RotationPill, DataPill, HotspotPill, AirplanePill, LocationPill,
+        DataShape, BluetoothShape, WifiShape, TorchShape, RotationShape, AirplaneShape, HotspotShape, QuietShape, LocationShape, VibrateShape,
+        SoundKeys, SoundSlide,
     )),
     APPS("Apps", "", listOf(
         AppShape, AppPill, Folder, FolderShape, AppRow, AppGrid,
     )),
     UTILITY("Utilities", "", listOf(
         Greeting, AtAGlance, PixelSearchBar, SearchShortcuts, AndroidSearchBar, SearchPill, QuickActions, AiChat,
+        SearchRibbon, SearchTiles, SearchTrio, SearchFour, SearchPanel, SearchRound, SearchDots, SearchTray, SearchCentre, SearchSides,
         Notes, NotesWide, Inbox, InboxWide, Quote,
         TodoFocus, TodoBoard, TodoColumn, CountdownTimer, StopwatchTimer, PomodoroTimer, WaterGlass, WaterReminder,
         Converter, Translator, Shelf, ShelfWide, ShelfTall, FavoritesGrid, FavoritesRow, HomeDevices, GithubWide, GithubTall,
-        NextAlarmClock, Compass, NamePlate, Proverb, Facts,
+        NextAlarmClock, Compass, NamePlate, Proverb, Facts, QuoteOfTheDay, FactLamp,
     )),
     GAMES("Games", "", listOf(
         TicTacToe, Snake, Dice,
     )),
     WELLBEING("Wellbeing", "", listOf(
-        ScreenRing, ScreenLimits, Bedtime, DayBalance, Vitals, Break, StepRing, ScreenMood,
+        ScreenRing, ScreenLimits, Bedtime, DayBalance, Vitals, Break, StepRing, StepCard, StepDonut, ScreenMood,
     )),
     PEOPLE("People & dates", "", listOf(
         NextBirthday, Birthdays, Favorites, Countdowns, Holiday, ContactCard, ContactShape, ContactPill,
@@ -93,7 +101,8 @@ private val Families = listOf(
 ).flatMap { family -> family.map { it to family } }.toMap()
 
 /** The design to draw this widget with on a tile of [width] × [height]: its own, or a relative that has more of its shape. */
-fun WidgetSpec.forTile(width: Int, height: Int): WidgetSpec {
+fun WidgetSpec.forTile(width: Int, height: Int, values: Values): WidgetSpec {
+    if (values.choice("fit") == "keep") return this
     fun strain(spec: WidgetSpec) = abs(ln(width.toFloat() / height * spec.height / spec.width))
     return Families[this]?.minBy { if (it === this) strain(it) - 0.1f else strain(it) } ?: this
 }

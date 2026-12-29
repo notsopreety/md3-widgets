@@ -53,7 +53,7 @@ class ExportReceiver : BroadcastReceiver() {
                 val values = Values(spec.settings) { changes[it] }
                 // A cell of a usual phone is a little higher than wide.
                 val (w, h) = tile?.let { (across, down) -> across * 120f to down * 132f } ?: (spec.width to spec.height)
-                fun draw() = Renderer.draw(context, if (tile == null) spec else spec.forTile(w.toInt(), h.toInt()), values, at, dark, (w * scale).toInt(), (h * scale).toInt(), fill = tile != null)
+                fun draw() = Renderer.draw(context, if (tile == null) spec else spec.forTile(w.toInt(), h.toInt(), values), values, at, dark, (w * scale).toInt(), (h * scale).toInt(), fill = tile != null)
                 try {
                     val t0 = System.nanoTime()
                     draw()
@@ -111,7 +111,9 @@ class ExportReceiver : BroadcastReceiver() {
                     val shown = contexts.filter { change -> setting.visible(Values(spec.settings) { change[it] }) }
                     if (shown.isEmpty()) { Log.e("Export", "NEVER SHOWN ${spec.id} ${setting.key}"); continue }
                     val values = basis.getValue(setting.key)
-                    if (values.map { draw(shown.first() + (setting.key to it)) }.distinct().size < 2) {
+                    // How it fits shows only in a tile of another shape.
+                    val tile = setting.key == "fit"
+                    if (values.map { draw(shown.first() + (setting.key to it), width = if (tile) 300 else 120, fill = tile) }.distinct().size < 2) {
                         val works = shown.drop(1).any { change -> values.map { draw(change + (setting.key to it)) }.distinct().size > 1 }
                         Log.w("Export", (if (works) "depends " else "NO EFFECT ") + spec.id + " " + setting.key)
                     }

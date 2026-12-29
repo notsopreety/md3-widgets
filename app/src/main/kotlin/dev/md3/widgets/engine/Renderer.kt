@@ -47,7 +47,7 @@ object Renderer {
         val part = values.int("scale") / 100f
         var scale = min(maxWidth / (drawn.width + 2 * room), maxHeight / (drawn.height + 2 * room)) * part
         // The tile in design units: one side is as long as the design's, the other longer.
-        val tile = if (!fill || flow == Flow.WHOLE) drawn else Extent(
+        val tile = if (!fill || flow == Flow.WHOLE || values.choice("fit") == "keep") drawn else Extent(
             (maxWidth * part / scale - 2 * room).coerceIn(drawn.width, drawn.width * WIDEST),
             (maxHeight * part / scale - 2 * room).coerceIn(drawn.height, drawn.height * WIDEST),
         )

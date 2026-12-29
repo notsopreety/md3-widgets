@@ -36,6 +36,22 @@ scallop_number_clock | The same with numbers, and the date in the middle.
 circle_pointer_clock | Soft circles that point to the minute, with the hour in the middle.
 clock_nagasaki | Tall decorative digits in four colours on a card.
 nagasaki_text | The same digits directly on the wallpaper.
+clock_quarters | Four huge numbers behind the hands.
+clock_shape_marks | Another shape for every hour; the one of now is lit.
+clock_faces | A face for every hour: asleep at midnight, happy in the afternoon.
+clock_bubbles | A small clock with battery, weather and date around it.
+clock_orbits | Hour and minute as two planets on their tracks.
+clock_alarm_round | The time on a round card, with the next alarm.
+clock_alarm_slant | A slanted capsule with the time and the next alarm.
+clock_drum | A drum with the day, the time and the date on its bands.
+clock_halves | Big digits in two colours, cut straight or slanted.
+clock_stones | Digits laid out of small stones.
+clock_stencil | Heavy digits with a cut through each, like stencil letters.
+clock_lens | Big digits that change colour under a lens.
+clock_slim | A slim card with the hour over the minutes.
+clock_split | Hour and minutes with a line between them.
+clock_day_pill | A pill that fills up through the day.
+clock_four_tones | Every digit on a tile of its own colour.
 > Weather | Weather for your position or a chosen city, from Open-Meteo.
 weather_forecast | Now on a large tile and the next three days as pills.
 weather_hourly | Now, the next hours and the next two days.
@@ -62,6 +78,13 @@ weather_wind | Wind speed on a compass; the arrow flies with the wind.
 weather_humidity | Humidity as water that stands as high as the value.
 weather_visibility | How far you can see, in kilometres or miles.
 weather_uv | The UV index on its scale from 0 to 11.
+weather_details | Temperature, chance of rain, humidity and wind.
+weather_corner | The sky in one corner, a large temperature in the other.
+weather_stickers | Your town on a round card, with two stickers for temperature and sky.
+weather_large | Now, the next three days and all details on one wide card.
+weather_sun | Sunrise and sunset, and where the sun is between them.
+visibility_shape | How far you can see, on a cookie.
+wind_shape | An arrow that flies with the wind, with its speed on it.
 > Calendar | Dates, months and the events of your calendar.
 calendar_neural | The week as glowing pills with the next event.
 calendar_grid | Today next to the whole month.
@@ -99,6 +122,10 @@ compact_media | Three blocks: title, play and next.
 media_cd | A turning disc that looks in from the top edge.
 nothing_ring_media | The progress as a ring with percent.
 media_lyrics | The lines of the song, sliding along as it plays. Lyrics come from lrclib.net once you turn them on.
+media_pill_keys | The cover as a pill with the play key on it, over two cookies.
+media_four | Cover, play, back and next as four round keys.
+media_stage | The title on the cover, with keys and progress below.
+media_bar | One row with cover, title and keys.
 > Photos | Your own pictures. Tap an empty one to choose a photo.
 photo_1x1 | A photo in any Material shape, with the weather on it if you like.
 photo | A photo in a cookie on a round plate.
@@ -126,6 +153,7 @@ battery_ring | The phone battery as a wavy ring, with the time left.
 battery_dots | A dot for each percent.
 battery_liquid | A shape that is as full as the battery.
 watch_battery | The battery of a connected watch.
+earbuds_fill | A card that is as full as your earbuds are.
 > Resources | Memory, storage and processor speed. Android hides processor usage from apps.
 resource_tiles | A large tile for each value.
 resource_columns | Three columns that fill up.
@@ -154,6 +182,18 @@ mobile_data_pill | Shows mobile data and opens its panel.
 hotspot_pill | Shows the hotspot and opens its settings.
 airplane_pill | Shows airplane mode and opens its settings.
 location_pill | Shows location and opens its settings.
+mobile_data_shape | Mobile data on a shape of your choice; also fits a single cell, like all of these.
+bluetooth_shape | Bluetooth on a shape.
+wifi_shape | Wi-Fi on a shape.
+torch_shape | The torch on a shape.
+rotation_shape | Auto-rotate on a shape.
+airplane_shape | Airplane mode on a shape.
+hotspot_shape | The hotspot on a shape.
+dnd_shape | Do not disturb on a shape.
+location_shape | Location on a shape.
+vibrate_shape | Vibrate on a shape; a second tap lets the phone ring again.
+sound_keys | Silent, vibrate and ring as three keys.
+sound_slide | Silent, vibrate and ring as a slide.
 > Apps | Buttons for your own apps, in the colours of the widget or with their original icons.
 app_shape | One app on a shape of your choice.
 app_pill | One app with its name or your own text.
@@ -198,6 +238,18 @@ compass | Shows north for some seconds after a tap.
 name_plate | Your name or any text in large letters. Can open an app.
 proverb | A proverb a day. Tap for another one.
 facts | A fact a day. Tap for another one.
+search_ribbon | Search with a magnifier on a ribbon.
+search_tiles | The word as six tiles; two of them are buttons.
+search_trio | Two buttons over a search pill.
+search_four | Search and three buttons, two by two.
+search_panel | A search field over four buttons.
+search_round | A search bar with a round start and one button.
+search_dots | A search bar with three round buttons.
+search_tray | A search bar with three buttons in a tray.
+search_centre | A search bar with a cookie in the middle.
+search_sides | A search bar with a button at each end.
+quote_day | A quote a day and who said it. Tap for another one.
+facts_lamp | A fact under a hanging lamp. Tap for another one.
 > Games | Small games that need only taps.
 tic_tac_toe | Against the phone, a clever phone or a friend.
 snake | Snake at your own pace: one step per tap.
@@ -211,6 +263,8 @@ wellbeing_vitals | Steps today and what is left to your goal. Needs a phone with
 wellbeing_break | Minutes since your last break, filling up until the next.
 steps_ring | Today's steps on a ring around your goal.
 screen_mood | Today's screen time, with a face that has an opinion on it.
+steps_card | Today's steps with a bar towards your goal.
+steps_donut | Today's steps as a thick ring.
 > People & dates | Birthdays, contacts and days to look forward to.
 people_birthday | The next birthday among your contacts.
 people_birthdays | The next birthdays on a time line.

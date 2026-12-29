@@ -27,6 +27,9 @@ fun Pen.corners(x: Float, y: Float, w: Float, h: Float, tl: Float, tr: Float, br
         addRoundRect(RectF(x, y, x + w, y + h), radii.toFloatArray(), Path.Direction.CW)
      }, color)
 
+/** The size of a round thing where the tile leaves less room than the design. */
+fun Pen.snug(size: Float) = size * minOf(1f, ease.kx, ease.ky)
+
 /** The shell's WidgetButton: a filled pill with a symbol, a label or both. Taps on it do [action]. */
 fun Pen.button(
     x: Float, y: Float, w: Float, h: Float, symbol: Char?, label: String, fill: Int, content: Int, action: Action?, reads: String = label,

@@ -1,6 +1,7 @@
 package dev.md3.widgets.phone
 
 import dev.md3.widgets.engine.Action
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.JOINED
 import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Opens
@@ -20,6 +21,7 @@ import dev.md3.widgets.engine.button
 import dev.md3.widgets.engine.choice
 import dev.md3.widgets.engine.corners
 import dev.md3.widgets.engine.plain
+import dev.md3.widgets.engine.snug
 import dev.md3.widgets.engine.toggle
 import kotlin.math.PI
 import kotlin.math.sin
@@ -76,6 +78,77 @@ val AirplanePill = switch("airplane_pill", "Airplane mode", 240f, 120f, "airplan
 }
 val LocationPill = switch("location_pill", "Location", 240f, 120f, "location") {
     Triple(it.location, if (it.location) Sym.location_on else Sym.location_off, "Location")
+}
+
+private val PLATES = arrayOf(
+    "Circle" to "Circle", "Cookie4Sided" to "4-sided cookie", "Cookie6Sided" to "6-sided cookie", "Cookie9Sided" to "9-sided cookie", "Cookie12Sided" to "12-sided cookie",
+    "Clover4Leaf" to "4-leaf clover", "Clover8Leaf" to "8-leaf clover", "Sunny" to "Sunny", "Flower" to "Flower", "Gem" to "Gem", "Pentagon" to "Pentagon", "Square" to "Square",
+)
+
+/** A switch on a shape. On a tile of one cell there is only room for its symbol. */
+private fun shaped(id: String, name: String, plate: String, does: String, state: Pen.(Switches) -> Triple<Boolean, Char, String>) = WidgetSpec(
+    id, name, needs = setOf(Need.SWITCHES), requires = Need.SWITCHES, pace = Pace.NEWS, opens = Opens.SWITCH, flow = Flow.WHOLE,
+    own = listOf(choice("plate", "Shape", plate, *PLATES), toggle("label", "Name on it")),
+) {
+    val (on, symbol, label) = state(at.status[Need.SWITCHES] ?: Need.SWITCHES.sample(at.now))
+    val content = if (on) colors.onAccent else colors.text
+    val named = set.bool("label") && 240 * scale / context.resources.displayMetrics.density > 90
+    shape(set.choice("plate"), 0f, 0f, 240f, tint(if (on) colors.accent else colors.card))
+    icon(symbol, if (named) 76f else 104f, content, cx, if (named) 98f else cy, 1)
+    if (named) center(label, fit(label, Type(25f, 650, 95, 100), 150f, 1000f, 14f), content, cx, 162f)
+    if (set.choice("tap") == Action.OPEN) zone(0f, 0f, 240f, 240f, Action(Action.SWITCH, if (does == "vibrate" && on) "ring" else does), name)
+}
+
+val DataShape = shaped("mobile_data_shape", "Mobile data", "Circle", "data") { Triple(it.mobileData && !it.airplane, Sym.signal_cellular_alt, "Mobile data") }
+val BluetoothShape = shaped("bluetooth_shape", "Bluetooth", "Gem", "bluetooth") { Triple(it.bluetooth, if (it.bluetooth) Sym.bluetooth else Sym.bluetooth_disabled, "Bluetooth") }
+val WifiShape = shaped("wifi_shape", "Wi-Fi", "Clover4Leaf", "wifi") { Triple(it.wifi, if (it.wifi) Sym.wifi else Sym.wifi_off, "Wi-Fi") }
+val TorchShape = shaped("torch_shape", "Torch", "Sunny", "torch") { Triple(it.torch, if (it.torch) Sym.flashlight_on else Sym.flashlight_off, "Torch") }
+val RotationShape = shaped("rotation_shape", "Auto-rotate", "Cookie9Sided", "rotation") {
+    Triple(it.rotation, if (it.rotation) Sym.screen_rotation else Sym.screen_lock_rotation, "Auto-rotate")
+}
+val AirplaneShape = shaped("airplane_shape", "Airplane mode", "Cookie4Sided", "airplane") { Triple(it.airplane, if (it.airplane) Sym.flight else Sym.airplanemode_inactive, "Airplane") }
+val HotspotShape = shaped("hotspot_shape", "Hotspot", "Flower", "hotspot") { Triple(it.hotspot, Sym.wifi_tethering, "Hotspot") }
+val QuietShape = shaped("dnd_shape", "Do not disturb", "Clover8Leaf", "dnd") { Triple(it.quiet, if (it.quiet) Sym.do_not_disturb_on else Sym.do_not_disturb_off, "Quiet") }
+val LocationShape = shaped("location_shape", "Location", "Pentagon", "location") { Triple(it.location, if (it.location) Sym.location_on else Sym.location_off, "Location") }
+val VibrateShape = shaped("vibrate_shape", "Vibrate", "Cookie6Sided", "vibrate") { Triple(it.ringer == Ringer.VIBRATE, Sym.vibration, "Vibrate") }
+
+private val Ringer.symbol get() = when (this) { Ringer.RING -> Sym.notifications; Ringer.VIBRATE -> Sym.vibration; Ringer.SILENT -> Sym.notifications_off }
+
+private fun sound(id: String, name: String, height: Float, draw: Pen.(Ringer) -> Unit) =
+    WidgetSpec(id, name, height = height, needs = setOf(Need.SWITCHES), requires = Need.SWITCHES, pace = Pace.NEWS, opens = Opens.SWITCH) {
+        draw((at.status[Need.SWITCHES] ?: Need.SWITCHES.sample(at.now)).ringer)
+    }
+
+private fun Pen.choose(mode: Ringer, x: Float, y: Float, w: Float, h: Float) {
+    if (set.choice("tap") == Action.OPEN) zone(x, y, w, h, Action(Action.SWITCH, mode.key), mode.label)
+}
+
+/** Three keys; the one that is on turns into a cookie or lights up. */
+val SoundKeys = sound("sound_keys", "Sound keys", 240f) { now ->
+    fun key(mode: Ringer, x: Float, y: Float, w: Float, h: Float) {
+        val on = mode == now
+        val content = if (on) colors.onAccent else colors.text
+        if (on && w == h) snug(w).let { shape("Cookie9Sided", x + w / 2 - it / 2, y + h / 2 - it / 2, it, colors.accent) }
+        else if (w == h) circle(x + w / 2, y + h / 2, snug(w) / 2, tint(colors.card))
+        else rect(x, y, w, h, w / 2, tint(if (on) colors.accent else colors.card))
+        icon(mode.symbol, 42f, content, x + w / 2, y + h / 2, 1)
+        choose(mode, x, y, w, h)
+    }
+    key(Ringer.SILENT, 0f, 0f, 114f, 240f)
+    key(Ringer.VIBRATE, 126f, 0f, 114f, 114f)
+    key(Ringer.RING, 126f, 126f, 114f, 114f)
+}
+
+/** A slide with three places. */
+val SoundSlide = sound("sound_slide", "Sound slide", 120f) { now ->
+    card(60f)
+    val knob = snug(92f)
+    listOf(Ringer.SILENT, Ringer.VIBRATE, Ringer.RING).forEachIndexed { i, mode ->
+        val x = 60f + 60 * i
+        if (mode == now) badge("Cookie9Sided", x - knob / 2, 60 - knob / 2, knob, colors.accent, mode.symbol, knob * 0.45f, colors.onAccent)
+        else circle(x, 60f, 7f, colors.subtext)
+        choose(mode, 80f * i, 0f, 80f, 120f)
+    }
 }
 
 /** Ring, vibrate or silent. */

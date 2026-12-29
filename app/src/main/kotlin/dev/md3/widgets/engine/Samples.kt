@@ -81,7 +81,7 @@ object Samples {
             listOf(
                 Triple(13, 23, Sky.PARTLY), Triple(14, 22, Sky.RAIN), Triple(11, 18, Sky.THUNDER), Triple(12, 20, Sky.OVERCAST),
                 Triple(13, 24, Sky.CLEAR), Triple(15, 25, Sky.CLEAR), Triple(14, 21, Sky.SHOWERS),
-            ).mapIndexed { i, (low, high, sky) -> Weather.Day(today.plusDays(i.toLong()), low, high, sky) }, 19_000,
+            ).mapIndexed { i, (low, high, sky) -> Weather.Day(today.plusDays(i.toLong()), low, high, sky) }, 19_000, 10,
         )
     }
 

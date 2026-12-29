@@ -58,6 +58,7 @@ val HumidityWeather = weather("weather_humidity", "Humidity") { w ->
             )
         }
     }
+    w.dew?.let { text("Dew point $it°", Type(17f, 550, 100, 100), if (height * (1 - share) < 62) colors.onPillFill else colors.subtext, 20f, 62f, 0f, 0.5f) }
     // Written on water or above it.
     head(Sym.water_drop, "Humidity", if (share > 0.88f) colors.onPillFill else colors.subtext)
     val low = share > 0.32f

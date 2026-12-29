@@ -27,8 +27,21 @@ private val PROVERBS = listOf(
     "The early bird catches the worm.",
 )
 
+/** Old enough to belong to everyone, and with a known source. */
+private val QUOTES = listOf(
+    "Brevity is the soul of wit." to "William Shakespeare", "We know what we are, but know not what we may be." to "William Shakespeare",
+    "We are such stuff as dreams are made on." to "William Shakespeare", "I think, therefore I am." to "René Descartes",
+    "The unexamined life is not worth living." to "Socrates", "If I have seen further, it is by standing on the shoulders of giants." to "Isaac Newton",
+    "The heart has its reasons, which reason knows nothing of." to "Blaise Pascal", "No man is an island, entire of itself." to "John Donne",
+    "Hope is the thing with feathers that perches in the soul." to "Emily Dickinson", "Our life is frittered away by detail. Simplify, simplify." to "Henry David Thoreau",
+    "To err is human, to forgive divine." to "Alexander Pope", "Chance favours only the prepared mind." to "Louis Pasteur",
+    "A thing of beauty is a joy for ever." to "John Keats", "I am no bird; and no net ensnares me." to "Charlotte Brontë",
+    "I’m not afraid of storms, for I’m learning how to sail my ship." to "Louisa May Alcott", "Adopt the pace of nature: her secret is patience." to "Ralph Waldo Emerson",
+    "Well done is better than well said." to "Benjamin Franklin", "What we anticipate seldom occurs; what we least expected generally happens." to "Benjamin Disraeli",
+)
+
 /** Another one each day, and after each tap. */
-private fun Pen.pick(all: List<String>): String {
+private fun <T> Pen.pick(all: List<T>): T {
     val step = set.text("step").toIntOrNull() ?: 0
     zone(0f, 0f, width, height, put("step=${(step + 1) % 1000}"), "Another one")
     // A step that shares no divisor with the length goes round all of them.
@@ -48,6 +61,32 @@ val Proverb = tool("proverb", "Proverb", own = listOf(hidden("step"))) {
     card(Rounding.VERY_LARGE, tint(colors.accent))
     icon(Sym.format_quote, 54f, colors.onAccent, 42f, 38f, 1, 0.55f)
     lines(fitted(pick(PROVERBS), Type(30f, 650, 95, 100), 196f, 156f, 14f, 1.05f), colors.onAccent, 22f, 66f, 1.05f)
+}
+
+val QuoteOfTheDay = tool("quote_day", "Quote of the day", own = listOf(hidden("step"), toggle("author", "Who said it"))) {
+    card(Rounding.VERY_LARGE)
+    badge("Cookie9Sided", 16f, 16f, 60f, colors.accent, Sym.format_quote, 34f, colors.onAccent)
+    val (words, author) = pick(QUOTES)
+    val named = set.bool("author")
+    lines(fitted(words, Type(28f, 650, 95, 100), 200f, if (named) 104f else 136f, 13f, 1.05f), colors.text, 20f, 86f, 1.05f)
+    if (named) {
+        val style = fit(author, Type(16f, 550, 100, 100), 178f, 1000f, 11f)
+        rect(20f, 211f, 14f, 4f, 2f, colors.accent)
+        text(author, style, colors.subtext, 42f, 213f, 0f, 0.5f)
+    }
+}
+
+/** A lamp that hangs over a fact. */
+val FactLamp = tool("facts_lamp", "Fact under a lamp", own = listOf(hidden("step"))) {
+    card(Rounding.VERY_LARGE)
+    rect(cx - 2, 0f, 4f, 30f, 0f, colors.subtext)
+    still(cx, 58f) {
+        for (i in -2..2) turned(i * 38f + 180, cx, 58f) { rect(cx - 2.5f, 12f, 5f, 13f, 2.5f, colors.accent) }
+        turned(180f, cx, 54f) { icon(Sym.lightbulb, 62f, colors.accent, cx, 54f, 1) }
+    }
+    val (style, all) = fitted(pick(FACTS), Type(24f, 650, 95, 100), 204f, 110f, 13f, 1.05f)
+    val step = style.height * 1.05f
+    all.forEachIndexed { i, line -> center(line, style, colors.text, cx, 166 + (i - (all.size - 1) / 2f) * step) }
 }
 
 /** A name in large letters; the one from the settings unless it has its own. */

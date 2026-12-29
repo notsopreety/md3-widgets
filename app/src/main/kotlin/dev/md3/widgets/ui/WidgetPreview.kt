@@ -96,7 +96,7 @@ fun WidgetPreview(scope: WidgetStore.Scope, version: Int, minute: Long, modifier
                     scope.spec.id, values.signature(), status, at.now.toLocalDate(),
                     (at.hour24 * 60 + at.minute) / scope.spec.pace.minutes, dark, configuration.hashCode(), wide, tall, tile != null,
                 )
-                pictures[key] ?: Renderer.draw(context, if (tile == null) scope.spec else scope.spec.forTile(wide, tall), values, at, dark, wide, tall, fill = tile != null).also { pictures.put(key, it) }
+                pictures[key] ?: Renderer.draw(context, if (tile == null) scope.spec else scope.spec.forTile(wide, tall, values), values, at, dark, wide, tall, fill = tile != null).also { pictures.put(key, it) }
             }
         }
         val shown = picture ?: return@BoxWithConstraints

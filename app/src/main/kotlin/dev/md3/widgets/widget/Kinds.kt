@@ -51,6 +51,22 @@ class ScallopNumberClockProvider : WidgetProvider(ScallopNumberClock)
 class CirclePointerClockProvider : WidgetProvider(CirclePointerClock)
 class NagasakiClockProvider : WidgetProvider(NagasakiClock)
 class NagasakiTextProvider : WidgetProvider(NagasakiText)
+class QuarterClockProvider : WidgetProvider(QuarterClock)
+class ShapeMarksClockProvider : WidgetProvider(ShapeMarksClock)
+class FacesClockProvider : WidgetProvider(FacesClock)
+class BubbleClockProvider : WidgetProvider(BubbleClock)
+class OrbitClockProvider : WidgetProvider(OrbitClock)
+class AlarmRoundClockProvider : WidgetProvider(AlarmRoundClock)
+class AlarmSlantClockProvider : WidgetProvider(AlarmSlantClock)
+class DrumClockProvider : WidgetProvider(DrumClock)
+class HalvesClockProvider : WidgetProvider(HalvesClock)
+class StoneClockProvider : WidgetProvider(StoneClock)
+class StencilClockProvider : WidgetProvider(StencilClock)
+class LensClockProvider : WidgetProvider(LensClock)
+class SlimClockProvider : WidgetProvider(SlimClock)
+class SplitClockProvider : WidgetProvider(SplitClock)
+class DayPillClockProvider : WidgetProvider(DayPillClock)
+class FourTonesClockProvider : WidgetProvider(FourTonesClock)
 class ForecastWeatherProvider : WidgetProvider(ForecastWeather)
 class HourlyWeatherProvider : WidgetProvider(HourlyWeather)
 class CardWeatherProvider : WidgetProvider(CardWeather)
@@ -76,6 +92,13 @@ class WindWeatherProvider : WidgetProvider(WindWeather)
 class HumidityWeatherProvider : WidgetProvider(HumidityWeather)
 class VisibilityWeatherProvider : WidgetProvider(VisibilityWeather)
 class UvWeatherProvider : WidgetProvider(UvWeather)
+class DetailsWeatherProvider : WidgetProvider(DetailsWeather)
+class CornerWeatherProvider : WidgetProvider(CornerWeather)
+class StickerWeatherProvider : WidgetProvider(StickerWeather)
+class LargeWeatherProvider : WidgetProvider(LargeWeather)
+class SunWeatherProvider : WidgetProvider(SunWeather)
+class VisibilityShapeProvider : WidgetProvider(VisibilityShape)
+class WindShapeProvider : WidgetProvider(WindShape)
 class NeuralDateProvider : WidgetProvider(NeuralDate)
 class MonthGridDateProvider : WidgetProvider(MonthGridDate)
 class NextEventDateProvider : WidgetProvider(NextEventDate)
@@ -111,6 +134,10 @@ class CompactPlayerProvider : WidgetProvider(CompactPlayer)
 class CdPlayerProvider : WidgetProvider(CdPlayer)
 class RingPlayerProvider : WidgetProvider(RingPlayer)
 class LyricsPlayerProvider : WidgetProvider(LyricsPlayer)
+class PillKeysPlayerProvider : WidgetProvider(PillKeysPlayer)
+class FourPlayerProvider : WidgetProvider(FourPlayer)
+class StagePlayerProvider : WidgetProvider(StagePlayer)
+class BarPlayerProvider : WidgetProvider(BarPlayer)
 class ShapePhotoProvider : WidgetProvider(ShapePhoto)
 class CirclePhotoProvider : WidgetProvider(CirclePhoto)
 class SquarePhotoProvider : WidgetProvider(SquarePhoto)
@@ -136,6 +163,7 @@ class RingBatteryProvider : WidgetProvider(RingBattery)
 class DotsBatteryProvider : WidgetProvider(DotsBattery)
 class LiquidBatteryProvider : WidgetProvider(LiquidBattery)
 class WatchBatteryProvider : WidgetProvider(WatchBattery)
+class EarbudsFillProvider : WidgetProvider(EarbudsFill)
 class ResourceTilesProvider : WidgetProvider(ResourceTiles)
 class ResourceColumnsProvider : WidgetProvider(ResourceColumns)
 class ResourceFillCardsProvider : WidgetProvider(ResourceFillCards)
@@ -162,6 +190,18 @@ class DataPillProvider : WidgetProvider(DataPill)
 class HotspotPillProvider : WidgetProvider(HotspotPill)
 class AirplanePillProvider : WidgetProvider(AirplanePill)
 class LocationPillProvider : WidgetProvider(LocationPill)
+class DataShapeProvider : WidgetProvider(DataShape)
+class BluetoothShapeProvider : WidgetProvider(BluetoothShape)
+class WifiShapeProvider : WidgetProvider(WifiShape)
+class TorchShapeProvider : WidgetProvider(TorchShape)
+class RotationShapeProvider : WidgetProvider(RotationShape)
+class AirplaneShapeProvider : WidgetProvider(AirplaneShape)
+class HotspotShapeProvider : WidgetProvider(HotspotShape)
+class QuietShapeProvider : WidgetProvider(QuietShape)
+class LocationShapeProvider : WidgetProvider(LocationShape)
+class VibrateShapeProvider : WidgetProvider(VibrateShape)
+class SoundKeysProvider : WidgetProvider(SoundKeys)
+class SoundSlideProvider : WidgetProvider(SoundSlide)
 class AppShapeProvider : WidgetProvider(AppShape)
 class AppPillProvider : WidgetProvider(AppPill)
 class FolderProvider : WidgetProvider(Folder)
@@ -176,6 +216,16 @@ class AndroidSearchBarProvider : WidgetProvider(AndroidSearchBar)
 class SearchPillProvider : WidgetProvider(SearchPill)
 class QuickActionsProvider : WidgetProvider(QuickActions)
 class AiChatProvider : WidgetProvider(AiChat)
+class SearchRibbonProvider : WidgetProvider(SearchRibbon)
+class SearchTilesProvider : WidgetProvider(SearchTiles)
+class SearchTrioProvider : WidgetProvider(SearchTrio)
+class SearchFourProvider : WidgetProvider(SearchFour)
+class SearchPanelProvider : WidgetProvider(SearchPanel)
+class SearchRoundProvider : WidgetProvider(SearchRound)
+class SearchDotsProvider : WidgetProvider(SearchDots)
+class SearchTrayProvider : WidgetProvider(SearchTray)
+class SearchCentreProvider : WidgetProvider(SearchCentre)
+class SearchSidesProvider : WidgetProvider(SearchSides)
 class NotesProvider : WidgetProvider(Notes)
 class NotesWideProvider : WidgetProvider(NotesWide)
 class InboxProvider : WidgetProvider(Inbox)
@@ -204,6 +254,8 @@ class CompassProvider : WidgetProvider(Compass)
 class NamePlateProvider : WidgetProvider(NamePlate)
 class ProverbProvider : WidgetProvider(Proverb)
 class FactsProvider : WidgetProvider(Facts)
+class QuoteOfTheDayProvider : WidgetProvider(QuoteOfTheDay)
+class FactLampProvider : WidgetProvider(FactLamp)
 class TicTacToeProvider : WidgetProvider(TicTacToe)
 class SnakeProvider : WidgetProvider(Snake)
 class DiceProvider : WidgetProvider(Dice)
@@ -214,6 +266,8 @@ class DayBalanceProvider : WidgetProvider(DayBalance)
 class VitalsProvider : WidgetProvider(Vitals)
 class BreakProvider : WidgetProvider(Break)
 class StepRingProvider : WidgetProvider(StepRing)
+class StepCardProvider : WidgetProvider(StepCard)
+class StepDonutProvider : WidgetProvider(StepDonut)
 class ScreenMoodProvider : WidgetProvider(ScreenMood)
 class NextBirthdayProvider : WidgetProvider(NextBirthday)
 class BirthdaysProvider : WidgetProvider(Birthdays)
@@ -261,6 +315,22 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     CirclePointerClock to CirclePointerClockProvider::class.java,
     NagasakiClock to NagasakiClockProvider::class.java,
     NagasakiText to NagasakiTextProvider::class.java,
+    QuarterClock to QuarterClockProvider::class.java,
+    ShapeMarksClock to ShapeMarksClockProvider::class.java,
+    FacesClock to FacesClockProvider::class.java,
+    BubbleClock to BubbleClockProvider::class.java,
+    OrbitClock to OrbitClockProvider::class.java,
+    AlarmRoundClock to AlarmRoundClockProvider::class.java,
+    AlarmSlantClock to AlarmSlantClockProvider::class.java,
+    DrumClock to DrumClockProvider::class.java,
+    HalvesClock to HalvesClockProvider::class.java,
+    StoneClock to StoneClockProvider::class.java,
+    StencilClock to StencilClockProvider::class.java,
+    LensClock to LensClockProvider::class.java,
+    SlimClock to SlimClockProvider::class.java,
+    SplitClock to SplitClockProvider::class.java,
+    DayPillClock to DayPillClockProvider::class.java,
+    FourTonesClock to FourTonesClockProvider::class.java,
     ForecastWeather to ForecastWeatherProvider::class.java,
     HourlyWeather to HourlyWeatherProvider::class.java,
     CardWeather to CardWeatherProvider::class.java,
@@ -286,6 +356,13 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     HumidityWeather to HumidityWeatherProvider::class.java,
     VisibilityWeather to VisibilityWeatherProvider::class.java,
     UvWeather to UvWeatherProvider::class.java,
+    DetailsWeather to DetailsWeatherProvider::class.java,
+    CornerWeather to CornerWeatherProvider::class.java,
+    StickerWeather to StickerWeatherProvider::class.java,
+    LargeWeather to LargeWeatherProvider::class.java,
+    SunWeather to SunWeatherProvider::class.java,
+    VisibilityShape to VisibilityShapeProvider::class.java,
+    WindShape to WindShapeProvider::class.java,
     NeuralDate to NeuralDateProvider::class.java,
     MonthGridDate to MonthGridDateProvider::class.java,
     NextEventDate to NextEventDateProvider::class.java,
@@ -321,6 +398,10 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     CdPlayer to CdPlayerProvider::class.java,
     RingPlayer to RingPlayerProvider::class.java,
     LyricsPlayer to LyricsPlayerProvider::class.java,
+    PillKeysPlayer to PillKeysPlayerProvider::class.java,
+    FourPlayer to FourPlayerProvider::class.java,
+    StagePlayer to StagePlayerProvider::class.java,
+    BarPlayer to BarPlayerProvider::class.java,
     ShapePhoto to ShapePhotoProvider::class.java,
     CirclePhoto to CirclePhotoProvider::class.java,
     SquarePhoto to SquarePhotoProvider::class.java,
@@ -346,6 +427,7 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     DotsBattery to DotsBatteryProvider::class.java,
     LiquidBattery to LiquidBatteryProvider::class.java,
     WatchBattery to WatchBatteryProvider::class.java,
+    EarbudsFill to EarbudsFillProvider::class.java,
     ResourceTiles to ResourceTilesProvider::class.java,
     ResourceColumns to ResourceColumnsProvider::class.java,
     ResourceFillCards to ResourceFillCardsProvider::class.java,
@@ -372,6 +454,18 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     HotspotPill to HotspotPillProvider::class.java,
     AirplanePill to AirplanePillProvider::class.java,
     LocationPill to LocationPillProvider::class.java,
+    DataShape to DataShapeProvider::class.java,
+    BluetoothShape to BluetoothShapeProvider::class.java,
+    WifiShape to WifiShapeProvider::class.java,
+    TorchShape to TorchShapeProvider::class.java,
+    RotationShape to RotationShapeProvider::class.java,
+    AirplaneShape to AirplaneShapeProvider::class.java,
+    HotspotShape to HotspotShapeProvider::class.java,
+    QuietShape to QuietShapeProvider::class.java,
+    LocationShape to LocationShapeProvider::class.java,
+    VibrateShape to VibrateShapeProvider::class.java,
+    SoundKeys to SoundKeysProvider::class.java,
+    SoundSlide to SoundSlideProvider::class.java,
     AppShape to AppShapeProvider::class.java,
     AppPill to AppPillProvider::class.java,
     Folder to FolderProvider::class.java,
@@ -386,6 +480,16 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     SearchPill to SearchPillProvider::class.java,
     QuickActions to QuickActionsProvider::class.java,
     AiChat to AiChatProvider::class.java,
+    SearchRibbon to SearchRibbonProvider::class.java,
+    SearchTiles to SearchTilesProvider::class.java,
+    SearchTrio to SearchTrioProvider::class.java,
+    SearchFour to SearchFourProvider::class.java,
+    SearchPanel to SearchPanelProvider::class.java,
+    SearchRound to SearchRoundProvider::class.java,
+    SearchDots to SearchDotsProvider::class.java,
+    SearchTray to SearchTrayProvider::class.java,
+    SearchCentre to SearchCentreProvider::class.java,
+    SearchSides to SearchSidesProvider::class.java,
     Notes to NotesProvider::class.java,
     NotesWide to NotesWideProvider::class.java,
     Inbox to InboxProvider::class.java,
@@ -414,6 +518,8 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     NamePlate to NamePlateProvider::class.java,
     Proverb to ProverbProvider::class.java,
     Facts to FactsProvider::class.java,
+    QuoteOfTheDay to QuoteOfTheDayProvider::class.java,
+    FactLamp to FactLampProvider::class.java,
     TicTacToe to TicTacToeProvider::class.java,
     Snake to SnakeProvider::class.java,
     Dice to DiceProvider::class.java,
@@ -424,6 +530,8 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     Vitals to VitalsProvider::class.java,
     Break to BreakProvider::class.java,
     StepRing to StepRingProvider::class.java,
+    StepCard to StepCardProvider::class.java,
+    StepDonut to StepDonutProvider::class.java,
     ScreenMood to ScreenMoodProvider::class.java,
     NextBirthday to NextBirthdayProvider::class.java,
     Birthdays to BirthdaysProvider::class.java,
