@@ -3,6 +3,7 @@ package dev.md3.widgets.clocks
 import android.graphics.Color
 import android.graphics.Path
 import androidx.core.graphics.ColorUtils
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Family
 import dev.md3.widgets.engine.Pen
 import dev.md3.widgets.engine.Rounding
@@ -35,7 +36,7 @@ private fun Pen.neckedHand(angle: Float, length: Float, thick: Float, neck: Floa
 
 // IosAnalogClockWidget
 val IosAnalogClock = WidgetSpec(
-    "clock_ios_analog", "iOS analog", ANALOG,
+    "clock_ios_analog", "iOS analog", ANALOG, flow = Flow.CENTRE,
     own = listOf(toggle("showDial", "Dial"), toggle("showSeconds", "Second hand")),
     second = {
         if (!set.bool("showSeconds")) null else SecondHand(cx, cy, 96f, 11f) {
@@ -54,7 +55,7 @@ val IosAnalogClock = WidgetSpec(
 
 // CaliforniaClockWidget
 val CaliforniaClock = WidgetSpec(
-    "clock_california", "California", ANALOG,
+    "clock_california", "California", ANALOG, flow = Flow.CENTRE,
     own = listOf(toggle("showSeconds", "Second hand"), toggle("showDate", "Date")),
     second = {
         if (!set.bool("showSeconds")) null else SecondHand(cx, cy, 106f, 12f) {
@@ -104,7 +105,7 @@ private fun two(value: Int) = value.toString().padStart(2, '0')
 
 // CirclePointerClock
 val CirclePointerClock = WidgetSpec(
-    "circle_pointer_clock", "Circle pointer", RINGS,
+    "circle_pointer_clock", "Circle pointer", RINGS, flow = Flow.WHOLE,
     own = listOf(toggle("showDots", "Minute numbers", group = "Face"), toggle("boldFont", "Bold font", group = "Face")) + BLACK_GLASS,
 ) {
     shadowed(shadows) { circle(cx, cy, 120f, face()) }
@@ -197,14 +198,14 @@ private fun Pen.scallop(numbers: Boolean) {
 }
 
 // ScallopDotClock
-val ScallopDotClock = WidgetSpec("scallop_dot_clock", "Scallop dots", RINGS, own = SCALLOP) { scallop(false) }
+val ScallopDotClock = WidgetSpec("scallop_dot_clock", "Scallop dots", RINGS, flow = Flow.WHOLE, own = SCALLOP) { scallop(false) }
 
 // ScallopNumberClock
-val ScallopNumberClock = WidgetSpec("scallop_number_clock", "Scallop numbers", RINGS, own = SCALLOP) { scallop(true) }
+val ScallopNumberClock = WidgetSpec("scallop_number_clock", "Scallop numbers", RINGS, flow = Flow.WHOLE, own = SCALLOP) { scallop(true) }
 
 // TripleRingClock: three discs of numbers turn past an arrow on the right.
 val TripleRingClock = WidgetSpec(
-    "triple_ring_clock", "Triple ring", RINGS, own = listOf(toggle("boldFont", "Bold font", group = "Face")) + BLACK_GLASS,
+    "triple_ring_clock", "Triple ring", RINGS, flow = Flow.WHOLE, own = listOf(toggle("boldFont", "Bold font", group = "Face")) + BLACK_GLASS,
 ) {
     shadowed(shadows) { circle(cx, cy, 120f, face()) }
     val strong = Type(1f, 700, family = Family.EXPRESSIVE)
@@ -242,7 +243,7 @@ val TripleRingClock = WidgetSpec(
 
 // MonthClock
 val MonthClock = WidgetSpec(
-    "month_clock", "Month", RINGS,
+    "month_clock", "Month", RINGS, flow = Flow.WHOLE,
     own = listOf(
         toggle("showMonthRing", "Months", group = "Rings"),
         toggle("showMonthPill", "Mark this month", group = "Rings") { it.bool("showMonthRing") },

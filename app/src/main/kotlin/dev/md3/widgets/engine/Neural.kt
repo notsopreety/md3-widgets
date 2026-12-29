@@ -23,7 +23,10 @@ import kotlin.math.sqrt
  */
 object Neural {
     /** Goes up when the drawing below changes. */
-    private const val VERSION = 1
+    private const val VERSION = 2
+
+    /** How far the card's light reaches past its edge: the room a neural widget needs around itself. */
+    const val SPILL = 5f
     private const val MAX_FILES = 24
 
     private data class Key(
@@ -39,13 +42,13 @@ object Neural {
 
     /** The card itself: light washes in from both lower corners and spills a little past the edge. */
     fun card(pen: Pen, w: Float, h: Float, radius: Float, surface: Int, accent: Int, ink: Int) =
-        draw(pen, 0f, 0f, w, h, 22f, Key(w.toInt(), h.toInt(), pen.scale, radius, surface, accent, ink, null, 0f))
+        draw(pen, 0f, 0f, w, h, SPILL, Key(w.toInt(), h.toInt(), pen.scale, radius, surface, accent, ink, null, 0f))
 
     /** A tile on the card, lit by two arcs at [lights] (x1, y1, x2, y2 as fractions). */
     fun tile(
         pen: Pen, x: Float, y: Float, w: Float, h: Float, radius: Float, surface: Int, accent: Int, ink: Int,
         lights: List<Float>, emphasis: Float,
-    ) = draw(pen, x, y, w, h, 12f, Key(w.toInt(), h.toInt(), pen.scale, radius, surface, accent, ink, lights, emphasis))
+    ) = draw(pen, x, y, w * pen.ease.kx, h * pen.ease.ky, 12f, Key((w * pen.ease.kx).toInt(), (h * pen.ease.ky).toInt(), pen.scale, radius, surface, accent, ink, lights, emphasis))
 
     /** Surfaces also survive on disk: one takes a while to compute, and Android ends idle apps. */
     private inline fun stored(context: Context, key: Key, make: () -> Bitmap): Bitmap {
@@ -67,7 +70,7 @@ object Neural {
         }
     }
 
-    private fun draw(pen: Pen, x: Float, y: Float, w: Float, h: Float, margin: Float, key: Key) {
+    private fun draw(pen: Pen, x: Float, y: Float, w: Float, h: Float, margin: Float, key: Key) = pen.even(x, y) { x, y ->
         val bitmap = cache[key] ?: stored(pen.context, key) { render(key, w, h, margin) }.also { cache.put(key, it) }
         val matrix = Matrix()
         matrix.setScale(1 / pen.scale, 1 / pen.scale)
@@ -151,8 +154,8 @@ object Neural {
                     val field = max(leftField.at(column, row), rightField.at(column, row))
                     dots = 0.44f * halftone(x, y, 5.6f, min(field, 1.25f))
                 }
-                // The card's own light stops 12 units past its sides.
-                val outside = if (key.lights == null) 1 - smooth(0f, 12f, max(-x, x - w)) else 1f
+                // The card's own light stops a little past its sides.
+                val outside = if (key.lights == null) 1 - smooth(0f, SPILL, max(-x, x - w)) else 1f
                 val alpha = (1 - smooth(-blur, min(blur, margin), edge)) * outside
                 if (alpha <= 0f) continue
                 val keep = 1 - dots

@@ -5,6 +5,8 @@ import android.graphics.Path
 import androidx.core.graphics.ColorUtils
 import dev.md3.widgets.engine.Action
 import dev.md3.widgets.engine.Extent
+import dev.md3.widgets.engine.Flow
+import dev.md3.widgets.engine.eased
 import dev.md3.widgets.engine.Lyrics
 import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Opens
@@ -37,10 +39,10 @@ import dev.md3.widgets.engine.wavyBar
 
 internal fun media(
     id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), bleed: Float = 0f,
-    without: Set<String> = emptySet(), needs: Set<Need<*>> = emptySet(), extent: (Pen.() -> Extent)? = null, draw: Pen.(Track) -> Unit,
+    without: Set<String> = emptySet(), needs: Set<Need<*>> = emptySet(), extent: (Pen.() -> Extent)? = null, flow: Flow = Flow.SPREAD, draw: Pen.(Track) -> Unit,
 ) = WidgetSpec(
     id, name, width = width, height = height, own = own, bleed = bleed, without = without, needs = setOf<Need<*>>(Need.TRACK) + needs,
-    requires = Need.TRACK, pace = Pace.NEWS, opens = Opens.PLAYER, extent = extent,
+    requires = Need.TRACK, pace = Pace.NEWS, opens = Opens.PLAYER, extent = extent, flow = flow,
 ) { draw(at.status[Need.TRACK] ?: Track.NONE) }
 
 internal fun albumColors(on: Boolean = false) = toggle("dynamicAlbumColors", "Colours of the cover", on)
@@ -66,7 +68,7 @@ internal fun Pen.elapsed(track: Track, style: Type, color: Int, x: Float, y: Flo
     val w = measure(track.positionText, style)
     val left = x - w * ax
     val top = y - style.height * ay
-    count(track, left, top, w + style.size / 2, style.height) { text(clock(it), style, color, left, top, alpha = alpha) }
+    count(track, left, top, w + style.size / 2 / ease.kx, style.height) { text(clock(it), style, color, left, top, alpha = alpha) }
     return w
 }
 internal val Track.lengthText get() = if (length > 0) clock(length) else "–:––"
@@ -130,7 +132,7 @@ private const val STOPS = 10
 
 /** The lines of a song around the one that is sung; [draw] draws them for any line. */
 internal fun Pen.sung(track: Track, lyrics: Lyrics, x: Float, y: Float, w: Float, h: Float, row: Float, draw: (Int) -> Unit) {
-    if (moves(track)) parts.words = Words(x, y, w, h, row, lyrics.now) { now -> layer(x, y, w, h) { draw(now) } }
+    if (moves(track)) parts.words = Words(ease.x(x), ease.y(y), w * ease.kx, h * ease.ky, row * ease.ky, lyrics.now, eased { now -> layer(x, y, w, h) { draw(now) } })
     else clipped(Path().apply { addRect(x, y, x + w, y + h, Path.Direction.CW) }) { draw(lyrics.now) }
 }
 

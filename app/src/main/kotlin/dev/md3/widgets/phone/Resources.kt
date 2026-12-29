@@ -1,5 +1,6 @@
 package dev.md3.widgets.phone
 
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Amount
 import dev.md3.widgets.engine.Family
 import dev.md3.widgets.engine.Extent
@@ -21,7 +22,6 @@ import dev.md3.widgets.engine.choice
 import dev.md3.widgets.engine.fade
 import dev.md3.widgets.engine.mono
 import dev.md3.widgets.engine.plain
-import dev.md3.widgets.engine.rounded
 import dev.md3.widgets.engine.toggle
 import dev.md3.widgets.engine.wavyBar
 import java.util.Locale
@@ -34,10 +34,10 @@ import kotlin.math.roundToInt
 
 private fun resources(
     id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(),
-    extent: (Pen.() -> Extent)? = null, draw: Pen.(Resources) -> Unit,
+    extent: (Pen.() -> Extent)? = null, flow: Flow = Flow.SPREAD, draw: Pen.(Resources) -> Unit,
 ) = WidgetSpec(
     id, name, width = width, height = height, own = own, needs = setOf(Need.RESOURCES), requires = Need.RESOURCES,
-    pace = Pace.NEWS, opens = Opens.STORAGE, extent = extent,
+    pace = Pace.NEWS, opens = Opens.STORAGE, extent = extent, flow = flow,
 ) { draw(at.status[Need.RESOURCES] ?: Need.RESOURCES.sample(at.now)) }
 
 /** One value of the phone, as text and as a share of its limit. */

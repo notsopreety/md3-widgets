@@ -2,6 +2,7 @@ package dev.md3.widgets.weather
 
 import android.graphics.Path
 import android.graphics.RectF
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Family
 import dev.md3.widgets.engine.Mood
 import dev.md3.widgets.engine.Rounding
@@ -29,7 +30,7 @@ val MonolithWeather = weather("weather_monolith", "Monolith") { w ->
     val degrees = "${w.temperature}"
     val style = fit(degrees, Type(158f, 880, 25, 50), 168f, 400f, 60f)
     val wide = baseline(degrees, style, colors.text, 14f, 224f)
-    baseline("°", Type(64f, 260, 100, 100), colors.accent, 16 + wide, 224f - ((style.size - 64) * 0.72f).roundToInt())
+    baseline("°", Type(64f, 260, 100, 100), colors.accent, 16 + wide, 224f - ((style.size - 64) * 0.72f).roundToInt() / ease.ky)
 
     val today = w.days.firstOrNull() ?: return@weather
     val number = Type(19f, 640, 70, 100)
@@ -294,7 +295,7 @@ val StripWeather = weather("weather_strip", "Strip", 492f) { w ->
 }
 
 // WeatherDialWidget
-val DialWeather = weather("weather_dial", "Dial") { w ->
+val DialWeather = weather("weather_dial", "Dial", flow = Flow.CENTRE) { w ->
     card()
     ring(cx, cy, 70f, 6f, colors.pillBg)
     val steps = w.ahead(at.hour24).take(8)
@@ -358,7 +359,7 @@ private object Dots {
 }
 
 // NothingWeatherWidget
-val NothingWeather = weather("nothing_weather_circle", "Nothing dots") { w ->
+val NothingWeather = weather("nothing_weather_circle", "Nothing dots", flow = Flow.WHOLE) { w ->
     shadowed(shadows) { circle(cx, cy, 120f, tint(colors.card)) }
     val dots = Dots.of(w.sky.mood, at.hour24 !in 6..17)
     val left = dots.minOf { it.first }

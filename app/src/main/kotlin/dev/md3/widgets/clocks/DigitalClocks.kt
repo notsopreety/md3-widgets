@@ -1,5 +1,6 @@
 package dev.md3.widgets.clocks
 
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Extent
 import dev.md3.widgets.engine.Family
 import dev.md3.widgets.engine.Pen
@@ -27,22 +28,22 @@ private class DigitalLayout(pen: Pen) {
     val parts = if (vertical) listOf(pen.at.hours) else listOfNotNull(pen.at.hours, ":".takeIf { pen.set.bool("showColon") }, pen.at.minutes)
     val rowWidth = parts.sumOf { pen.measure(it, style).toDouble() }.toFloat() + 5 * (parts.size - 1)
     val date = if (pen.set.bool("showDate")) pen.at.date("EEEE, dd/MM") else ""
-    val minutesTop = style.height + 4 - 40 + pen.set.int("lineSpacing")
-    private val timeBottom = if (vertical) minutesTop + style.height else style.height
+    val minutesTop = style.line + 4 - 40 + pen.set.int("lineSpacing")
+    private val timeBottom = if (vertical) minutesTop + style.line else style.line
     val dateTop = timeBottom + 4 - 20
-    val quoteTop = if (date.isEmpty()) timeBottom + 4 else dateTop + dateStyle.height + 4
+    val quoteTop = if (date.isEmpty()) timeBottom + 4 else dateTop + dateStyle.line + 4
     val extent = Extent(
         maxOf(rowWidth, if (vertical) pen.measure(pen.at.minutes, style) else 0f, pen.measure(date, dateStyle), pen.measure(pen.quote, quoteStyle)),
         when {
-            pen.quote.isNotEmpty() -> quoteTop + quoteStyle.height
-            date.isNotEmpty() -> max(timeBottom, dateTop + dateStyle.height)
+            pen.quote.isNotEmpty() -> quoteTop + quoteStyle.line
+            date.isNotEmpty() -> max(timeBottom, dateTop + dateStyle.line)
             else -> timeBottom
         } + 1,
     )
 }
 
 val DigitalClock = WidgetSpec(
-    "clock_digital", "Digital", DIGITAL,
+    "clock_digital", "Digital", DIGITAL, flow = Flow.WHOLE,
     own = listOf(
         toggle("vertical", "Vertical", false),
         range("lineSpacing", "Line spacing", 0, -100, 200, 5) { it.bool("vertical") },
@@ -93,7 +94,7 @@ private fun Pen.interlocked(style: Type, gap: Float, centers: List<Pair<Float, F
 
 // FlexClock
 val FlexClock = WidgetSpec(
-    "clock_flex", "Flex", DIGITAL, own = listOf(toggle("useAltColors", "Use the card's background colour")),
+    "clock_flex", "Flex", DIGITAL, flow = Flow.WHOLE, own = listOf(toggle("useAltColors", "Use the card's background colour")),
     without = WidgetSpec.BACKGROUND,
 ) {
     val soft = if (set.bool("useAltColors")) colors.card else colors.text
@@ -106,7 +107,7 @@ val FlexClock = WidgetSpec(
 
 // HoriClock
 val HoriClock = WidgetSpec(
-    "clock_hori", "Hori", DIGITAL, 320f, 200f,
+    "clock_hori", "Hori", DIGITAL, 320f, 200f, flow = Flow.WHOLE,
     own = listOf(toggle("useAltColors", "Use the card's background colour", false)), bleed = 6f,
     without = WidgetSpec.BACKGROUND,
 ) {
@@ -138,12 +139,12 @@ private class IosLayout(private val pen: Pen) {
     val dateStyle = Type(20f, weight("dateFontVariant"), family = Family.SF)
     val gap = Math.round(size * 0.12f).toFloat()
     val rowWidth = pen.measure(time, style) + if (meridiem.isEmpty()) 0f else gap + pen.measure(meridiem, small)
-    val dateHeight = if (date.isEmpty()) 0f else max(0f, dateStyle.height + pen.set.int("dateSpacing"))
-    val extent = Extent(max(rowWidth, pen.measure(date, dateStyle)) + 24, 24 + style.height + dateHeight)
+    val dateHeight = if (date.isEmpty()) 0f else max(0f, dateStyle.line + pen.set.int("dateSpacing"))
+    val extent = Extent(max(rowWidth, pen.measure(date, dateStyle)) + 24, 24 + style.line + dateHeight)
 }
 
 val IosClock = WidgetSpec(
-    "clock_ios", "iOS lock screen", DIGITAL,
+    "clock_ios", "iOS lock screen", DIGITAL, flow = Flow.WHOLE,
     own = listOf(
         toggle("showDate", "Date"),
         range("dateSpacing", "Date spacing", -8, -40, 60, 2) { it.bool("showDate") },
@@ -166,7 +167,7 @@ val IosClock = WidgetSpec(
 }
 
 // IosTileClockWidget
-val IosTileClock = WidgetSpec("clock_ios_tile", "iOS tile", DIGITAL, own = listOf(toggle("showTicks", "Ticks"))) {
+val IosTileClock = WidgetSpec("clock_ios_tile", "iOS tile", DIGITAL, flow = Flow.CENTRE, own = listOf(toggle("showTicks", "Ticks"))) {
     card(Rounding.VERY_LARGE)
     val ticks = set.bool("showTicks")
     if (ticks) ticks(60) { i, angle ->
@@ -218,7 +219,7 @@ val NothingClock = WidgetSpec(
 }
 
 // NothingWheelClockWidget
-val NothingWheelClock = WidgetSpec("nothing_wheel_clock", "Nothing wheel", DIGITAL) {
+val NothingWheelClock = WidgetSpec("nothing_wheel_clock", "Nothing wheel", DIGITAL, flow = Flow.CENTRE) {
     card()
     // The three days share the row in proportion to their text, as Qt's layout does.
     val days = List(3) { i ->

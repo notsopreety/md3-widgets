@@ -30,6 +30,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.md3.widgets.engine.Picture
+import dev.md3.widgets.forTile
 import dev.md3.widgets.engine.Renderer
 import dev.md3.widgets.engine.Samples
 import dev.md3.widgets.widget.Sources
@@ -86,11 +87,16 @@ fun WidgetPreview(scope: WidgetStore.Scope, version: Int, minute: Long, modifier
                 val values = WidgetStore.values(context, scope)
                 val status = Samples.fill(Sources.read(context, listOf(scope)), scope.spec)
                 val at = Updater.moment(context, listOf(scope), status)
+                // One on the home screen is shown in the shape of its tile.
+                val tile = scope.widgetId?.takeIf { seconds }?.let { Updater.tile(context, scope.spec, it) }
+                val fit = tile?.let { minOf(width / it.width, height / it.height) } ?: 0f
+                val wide = if (tile == null) width else (tile.width * fit).toInt()
+                val tall = if (tile == null) height else (tile.height * fit).toInt()
                 val key = listOf(
                     scope.spec.id, values.signature(), status, at.now.toLocalDate(),
-                    (at.hour24 * 60 + at.minute) / scope.spec.pace.minutes, dark, configuration.hashCode(), width, height,
+                    (at.hour24 * 60 + at.minute) / scope.spec.pace.minutes, dark, configuration.hashCode(), wide, tall, tile != null,
                 )
-                pictures[key] ?: Renderer.draw(context, scope.spec, values, at, dark, width, height).also { pictures.put(key, it) }
+                pictures[key] ?: Renderer.draw(context, if (tile == null) scope.spec else scope.spec.forTile(wide, tall), values, at, dark, wide, tall, fill = tile != null).also { pictures.put(key, it) }
             }
         }
         val shown = picture ?: return@BoxWithConstraints

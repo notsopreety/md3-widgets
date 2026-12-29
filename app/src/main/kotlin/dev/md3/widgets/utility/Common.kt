@@ -3,6 +3,7 @@ package dev.md3.widgets.utility
 import android.graphics.Matrix
 import android.graphics.Path
 import androidx.core.graphics.PathParser
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Action
 import dev.md3.widgets.engine.Launch
 import dev.md3.widgets.engine.Need
@@ -17,14 +18,14 @@ import dev.md3.widgets.engine.WidgetSpec
 
 /** A widget that needs nothing but its settings. */
 internal fun tool(
-    id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), opens: Opens = Opens.NOTHING, draw: Pen.() -> Unit,
-) = WidgetSpec(id, name, width = width, height = height, own = own, pace = Pace.DAY, opens = opens, draw = draw)
+    id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), opens: Opens = Opens.NOTHING, flow: Flow = Flow.SPREAD, draw: Pen.() -> Unit,
+) = WidgetSpec(id, name, width = width, height = height, own = own, pace = Pace.DAY, opens = opens, flow = flow, draw = draw)
 
 /** A widget about one thing. */
 internal fun <T : Any> about(
     id: String, name: String, need: Need<T>, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(),
-    opens: Opens = Opens.NOTHING, pace: Pace = Pace.NEWS, draw: Pen.(T) -> Unit,
-) = WidgetSpec(id, name, width = width, height = height, own = own, needs = setOf(need), requires = need, pace = pace, opens = opens) {
+    opens: Opens = Opens.NOTHING, pace: Pace = Pace.NEWS, flow: Flow = Flow.SPREAD, draw: Pen.(T) -> Unit,
+) = WidgetSpec(id, name, width = width, height = height, own = own, needs = setOf(need), requires = need, pace = pace, opens = opens, flow = flow) {
     draw(at.status[need] ?: need.sample(at.now))
 }
 

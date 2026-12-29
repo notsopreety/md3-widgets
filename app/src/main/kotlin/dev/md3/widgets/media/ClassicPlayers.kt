@@ -5,6 +5,7 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Path
 import androidx.core.graphics.ColorUtils
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Action
 import dev.md3.widgets.engine.Family
 import dev.md3.widgets.engine.Need
@@ -30,7 +31,6 @@ import dev.md3.widgets.engine.lines
 import dev.md3.widgets.engine.mix
 import dev.md3.widgets.engine.plain
 import dev.md3.widgets.engine.range
-import dev.md3.widgets.engine.rounded
 import dev.md3.widgets.engine.soften
 import dev.md3.widgets.engine.toggle
 import kotlin.math.cos
@@ -50,7 +50,7 @@ private fun Pen.appIcon(track: Track, x: Float, y: Float, size: Float, color: In
 
 // CircularMediaWidget
 val WatchPlayer = media(
-    "circular_media", "Watch face", own = listOf(albumColors(true), toggle("enableGlassReflection", "Glass reflection")), without = setOf("scheme"),
+    "circular_media", "Watch face", flow = Flow.WHOLE, own = listOf(albumColors(true), toggle("enableGlassReflection", "Glass reflection")), without = setOf("scheme"),
 ) { track ->
     val m = colors.m3
     // The shell first brings the cover's colour to a fixed middle brightness.
@@ -66,7 +66,7 @@ val WatchPlayer = media(
     val sub = tone?.let { mix(Color.WHITE, it, 0.8f) } ?: text.fade(0.8f)
 
     circle(cx, cy, 120f, tint(Color.BLACK))
-    masked(Path().apply { addCircle(cx, cy, 100.8f, Path.Direction.CW) }) {
+    masked(disk(cx, cy, 100.8f)) {
         rect(19.2f, 19.2f, 201.6f, 201.6f, 0f, tint(Color.BLACK))
         image(track.art, 19.2f, 19.2f, 201.6f, 201.6f)
         glow(
@@ -105,7 +105,7 @@ val WatchPlayer = media(
         icon(if (track.outputSymbol == Sym.headphones) Sym.headphones else Sym.volume_up, 10.8f, text, cx - wide / 2 + 15, 181.8f)
         text(name, small, text, cx - wide / 2 + 24.4f, 181.8f, 0f, 0.5f)
     }
-    if (set.bool("enableGlassReflection")) glass(Path().apply { addCircle(cx, cy, 120f, Path.Direction.CW) }, 240f)
+    if (set.bool("enableGlassReflection")) glass(disk(cx, cy, 120f), 240f)
 }
 
 /** A slice of a circle from its top, clockwise. */
@@ -118,7 +118,7 @@ private fun wedge(x: Float, y: Float, radius: Float, share: Float) = Path().appl
 
 // MediaWidget
 val ShapePlayer = media(
-    "media_circular", "Cover in a shape", bleed = 38.4f, without = setOf("scheme"),
+    "media_circular", "Cover in a shape", flow = Flow.WHOLE, bleed = 38.4f, without = setOf("scheme"),
     own = listOf(
         choice("backgroundShape", "Shape", "Cookie12Sided", *SHAPES), albumColors(true), toggle("buttons", "Buttons"),
         toggle("showPreviousToggle", "Previous button") { it.bool("buttons") }, toggle("tintArtCover", "Tinted cover", false),
@@ -184,7 +184,7 @@ val VinylPlayer = media(
 
     rect(20f, 50f, 170f, 170f, Rounding.LARGE, tint(album?.secondaryContainer ?: colors.inner))
     disc(track, 30f, 60f, 150f) {
-        if (track.art != null) masked(Path().apply { addCircle(105f, 135f, 74f, Path.Direction.CW) }) { image(track.art, 31f, 61f, 148f, 148f) }
+        if (track.art != null) masked(disk(105f, 135f, 74f)) { image(track.art, 31f, 61f, 148f, 148f) }
         else icon(Sym.music_note, 48f, colors.subtext, 105f, 135f)
         ring(105f, 135f, 71f, 8f, album?.onSecondaryContainer?.fade(0.5f) ?: edge)
         circle(105f, 135f, 16f, colors.highlight)
@@ -249,10 +249,13 @@ val AndroidPlayer = media("media_android", "Android", 492f, own = listOf(albumCo
     text(output, small, onPill, 472 - wide + 32, 32f, 0f, 0.5f)
     zone(472 - wide, 16f, wide, 32f, Action(Action.SWITCH, "output"), "Sound output")
     if (!track.known) {
-        badge("Cookie9Sided", 20f, 82f, 80f, pill, Sym.graphic_eq, 42f, onPill)
-        val bold = plain(22f, bold = true)
-        text("No media playing", bold, look.text, 116f, 122 - bold.height - 2)
-        text("Play music or video to start", plain(14f), look.subtext, 116f, 124f, alpha = 0.85f)
+        badge("Cookie9Sided", 26f, 72f, 116f, pill, Sym.graphic_eq, 60f, onPill)
+        val left = 26 + 58 + 58 / ease.kx + 18
+        val bold = fitted("No media playing", plain(30f, bold = true), 472 - left, 84f, 18f, most = 2)
+        val small = fitted("Play music or video to start", plain(18f), 472 - left, 60f, 13f, most = 2)
+        val high = bold.first.height * bold.second.size + 4 + small.first.height * small.second.size
+        val next = 130 - high / 2
+        lines(small, look.subtext.fade(0.85f), left, next + lines(bold, look.text, left, next) + 4)
         return@media
     }
     val room = 452f - 84
@@ -290,7 +293,7 @@ val CdPlayer = media("media_cd", "CD", own = listOf(albumColors(), TURNS)) { tra
     val look = Look(this, track)
     card(Rounding.WINDOW, tint(look.card))
     clipped(rounded(0f, 0f, 240f, 240f, Rounding.WINDOW)) {
-        if (track.art != null) disc(track, 32f, -86f, 176f) { masked(Path().apply { addCircle(cx, 2f, 88f, Path.Direction.CW) }) { image(track.art, 32f, -86f, 176f, 176f) } }
+        if (track.art != null) disc(track, 32f, -86f, 176f) { masked(disk(cx, 2f, 88f)) { image(track.art, 32f, -86f, 176f, 176f) } }
         else {
             circle(cx, 2f, 88f, look.inner)
             icon(Sym.music_note, 36f, look.text, cx, 46f, 1)
@@ -309,7 +312,7 @@ val CdPlayer = media("media_cd", "CD", own = listOf(albumColors(), TURNS)) { tra
 }
 
 // NothingRingMediaWidget
-val RingPlayer = media("nothing_ring_media", "Ring") { track ->
+val RingPlayer = media("nothing_ring_media", "Ring", flow = Flow.CENTRE) { track ->
     card()
     val radius = 79f
     ring(cx, cy, radius, 14f, colors.text.alpha(0.18f))

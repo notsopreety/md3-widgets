@@ -57,13 +57,28 @@ const val FLOW = 2_200L
 /** Whether [track] moves by itself in this drawing. */
 fun Pen.moves(track: Track) = placed && track.playing && track.length > 0
 
+/** [draw] for later, on the same part of the tile. */
+fun <T> Pen.eased(draw: (T) -> Bitmap): (T) -> Bitmap {
+    val here = ease
+    return { value ->
+        val now = ease
+        ease = here
+        draw(value).also { ease = now }
+    }
+}
+
 /** The seek bar of [track] as a [Bar], with the look of [wavyBar]. */
 fun Pen.slide(x: Float, y: Float, w: Float, start: Float, room: Float, color: Int, rest: Int) {
     val high = 16f
+    val whole = ease
+    val (left, middle) = whole.x(x) to whole.y(y)
+    val (w, start, room) = listOf(w * whole.kx, start * whole.kx, room * whole.kx)
+    // These pictures are as high as they are drawn, whatever the tile does to the rest.
+    ease = Ease.NONE
     val length = w / 6
     val grip = w + length
     parts.bar = Bar(
-        x, y - high / 2, w, high,
+        left, middle - high / 2, w, high,
         // Longer than the window by two waves: it flows by one, and starts anywhere in another.
         wave = layer(0f, 0f, grip + 2 * length, high) {
             val points = (grip + 2 * length).toInt()
@@ -75,6 +90,7 @@ fun Pen.slide(x: Float, y: Float, w: Float, start: Float, room: Float, color: In
         },
         grip, length, start, room,
     )
+    ease = whole
 }
 
 /**
@@ -85,28 +101,32 @@ fun Pen.disc(track: Track, x: Float, y: Float, size: Float, draw: () -> Unit) {
     val turns = placed && set.bool(TURNS.key)
     val angle = if (turns) track.millis % TURN * 360f / TURN else 0f
     fun turned(angle: Float) = turned(angle, x + size / 2, y + size / 2) { draw() }
-    if (turns && lively && moves(track)) parts.disc = Disc(x, y, size) { layer(x, y, size, size) { turned(it) } } else turned(angle)
+    if (turns && lively && moves(track)) still(x + size / 2, y + size / 2) {
+        parts.disc = Disc(ease.x(x), ease.y(y), size, eased { layer(x, y, size, size) { turned(it) } })
+    } else turned(angle)
 }
 
 val TURNS: Setting.Toggle = toggle("turns", "Turning cover")
 
 /** Draws [frame] for the progress of [track] and lets it follow the song. */
 fun Pen.dial(track: Track, x: Float, y: Float, w: Float, h: Float, frame: (Float) -> Unit) {
-    if (moves(track)) parts.dial = Dial(x, y, w, h) { share -> layer(x, y, w, h) { frame(share) } } else frame(track.progress)
+    if (moves(track)) parts.dial = Dial(ease.x(x), ease.y(y), w * ease.kx, h * ease.ky, eased { share -> layer(x, y, w, h) { frame(share) } }) else frame(track.progress)
 }
 
 /** Draws [frame] for the seconds of [track] that have passed and lets it count on. */
 fun Pen.count(track: Track, x: Float, y: Float, w: Float, h: Float, frame: (Int) -> Unit) {
-    if (moves(track)) parts.count = Count(x, y, w, h) { seconds -> layer(x, y, w, h) { frame(minOf(seconds, track.length)) } } else frame(track.position)
+    if (moves(track)) parts.count = Count(ease.x(x), ease.y(y), w * ease.kx, h * ease.ky, eased { seconds -> layer(x, y, w, h) { frame(minOf(seconds, track.length)) } }) else frame(track.position)
 }
 
 /** Dancing bars while [track] plays; they lie still where nothing may move, and are gone in a pause. */
 fun Pen.bars(track: Track, x: Float, y: Float, w: Float, h: Float, color: Int) {
     if (!track.playing) return
     if (placed && lively) {
-        parts.bars = Bars(x, y, w, h, color)
+        parts.bars = Bars(ease.x(x), ease.y(y + h / 2) - h / 2, w, h, color)
         return
     }
     val wide = w / 5.5f
-    listOf(0.55f, 1f, 0.7f, 0.4f).forEachIndexed { i, high -> rect(x + i * wide * 1.5f, y + h * (1 - high), wide, h * high, wide / 2, color) }
+    still(x, y + h / 2) {
+        listOf(0.55f, 1f, 0.7f, 0.4f).forEachIndexed { i, high -> rect(x + i * wide * 1.5f, y + h * (1 - high), wide, h * high, wide / 2, color) }
+    }
 }

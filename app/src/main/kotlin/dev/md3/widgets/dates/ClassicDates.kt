@@ -1,6 +1,5 @@
 package dev.md3.widgets.dates
 
-import android.graphics.Path
 import androidx.compose.ui.graphics.toArgb
 import dev.md3.widgets.engine.Action
 import dev.md3.widgets.engine.Pace
@@ -16,8 +15,6 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 private val RIM = listOf(toggle("innerShadow", "Inner shadow"))
-
-private fun cardPath(w: Float, h: Float, r: Float) = Path().apply { addRoundRect(0f, 0f, w, h, r, r, Path.Direction.CW) }
 
 // DateWidget
 val TileDate = date("date_default", "Tile", own = RIM) { d ->
@@ -80,7 +77,7 @@ val AgendaDate = events("calendar_agenda", "Today", own = RIM, must = true) { d 
     }
     val top = strip + 60
     val events = d.on(d.today)
-    masked(cardPath(width, height, Rounding.WINDOW)) {
+    masked(rounded(0f, 0f, width, height, Rounding.WINDOW)) {
         rect(0f, top, 240f, 240 - top, Rounding.WINDOW, colors.inner)
         val name = plain(13f)
         val time = plain(11f)
@@ -115,7 +112,7 @@ val NextEventDate = events("calendar_next_event", "Next event", 492f, own = RIM,
     val small = plain(22f)
     text(elide(label, small, 110f), small, colors.subtext, 20f, 20f)
     val number = Type(84f, 800, bold = true)
-    text(d.text(focus, "dd"), number, colors.text, 20f, 20 + small.height)
+    text(d.text(focus, "dd"), fit(d.text(focus, "dd"), number, 118f, 1000f, 30f), colors.text, 20f, 20 + small.height)
     events.firstOrNull()?.let { event ->
         val minutes = Duration.between(at.now, event.start).toMinutes()
         val until = when {
@@ -129,7 +126,7 @@ val NextEventDate = events("calendar_next_event", "Next event", 492f, own = RIM,
         icon(Sym.north_east, 18f, colors.primary, 29f, y)
         text(until, plain(15f), colors.subtext, 44f, y, 0f, 0.5f)
     }
-    masked(cardPath(width, height, Rounding.WINDOW)) {
+    masked(rounded(0f, 0f, width, height, Rounding.WINDOW)) {
         val name = plain(15f, bold = true)
         val time = plain(13f)
         val tall = name.height + 4 + time.height + 24
@@ -158,7 +155,7 @@ val NextEventDate = events("calendar_next_event", "Next event", 492f, own = RIM,
 val PillDate = date("calendar_pill", "Pill", 240f, 120f, own = RIM) { d ->
     card(60f)
     val weekday = d.text("EEEE")
-    text(weekday, fit(weekday, plain(22f), 98f, 100f, 12f), colors.text, 20f, 60f, 0f, 0.5f)
+    text(weekday, fit(weekday, plain(22f), 152 - 52 / ease.kx, 100f, 12f), colors.text, 20f, 60f, 0f, 0.5f)
     circle(176f, 60f, 52f, colors.accent)
     center("${d.today.dayOfMonth}", Type(28f, 800, bold = true), colors.onAccent, 176f, 60f)
     rim(60f)
@@ -170,7 +167,7 @@ val ThreeDaysDate = events("calendar_upcoming_3days", "Three days", own = RIM, m
     val head = plain(18f, bold = true)
     val name = plain(16f)
     val time = plain(13f, bold = true)
-    masked(cardPath(width, height, Rounding.WINDOW)) {
+    masked(rounded(0f, 0f, width, height, Rounding.WINDOW)) {
         var y = 16f
         for (i in 0L..2L) {
             val day = d.today.plusDays(i)

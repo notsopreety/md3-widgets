@@ -18,7 +18,6 @@ import dev.md3.widgets.engine.lines
 import dev.md3.widgets.engine.mix
 import dev.md3.widgets.engine.mono
 import dev.md3.widgets.engine.plain
-import dev.md3.widgets.engine.rounded
 
 /* Ports of the shell's neural music players (ii-p3drovfx, GPL-3.0). */
 
@@ -59,9 +58,9 @@ private class Player(val pen: Pen, val track: Track) {
 
     /** Title and artist, centred together in a box [h] tall. */
     fun words(x: Float, y: Float, w: Float, h: Float, style: Type, min: Float, artist: Type, most: Int, leading: Float = 1f, color: Int = subtext) {
-        val box = h - artist.height - 4
+        val box = h - artist.line / pen.ease.ky - 4
         val fitted = pen.fitted(track.title, style, w, box, min, leading, most)
-        val high = fitted.first.height * leading * fitted.second.size
+        val high = fitted.first.line / pen.ease.ky * leading * fitted.second.size
         val top = y + maxOf(0f, (box - high) / 2)
         pen.lines(fitted, text, x, top, leading)
         pen.text(pen.elide(track.artist, artist, w), artist, color, x, top + high + 4)
@@ -81,7 +80,7 @@ private fun smooth(from: Float, to: Float, down: Boolean = false) = Array(9) { i
 }
 
 // NeuralMediaWidget
-val NeuralPlayer = media("media_neural", "Neural", 492f, own = listOf(albumColors(), NeuralKit.PLAIN, CHIP, TIMES), bleed = 12f, without = setOf("shadow")) { track ->
+val NeuralPlayer = media("media_neural", "Neural", 492f, own = listOf(albumColors(), NeuralKit.PLAIN, CHIP, TIMES), bleed = 5f, without = setOf("shadow")) { track ->
     val player = Player(this, track)
     player.card()
     player.words(24f, 18f, 268f, 100f, title(36f, 880, 112), 22f, plain(16f), 2)
@@ -102,7 +101,7 @@ val NeuralPlayer = media("media_neural", "Neural", 492f, own = listOf(albumColor
 }
 
 // NeuralFadeMediaWidget
-val NeuralFadePlayer = media("media_neural_fade", "Neural fade", 492f, own = listOf(albumColors(), NeuralKit.PLAIN), bleed = 12f, without = setOf("shadow")) { track ->
+val NeuralFadePlayer = media("media_neural_fade", "Neural fade", 492f, own = listOf(albumColors(), NeuralKit.PLAIN), bleed = 5f, without = setOf("shadow")) { track ->
     val player = Player(this, track)
     player.card()
     if (track.art == null) icon(Sym.album, 136f, player.look.accent.fade(0.3f), 392f, cy, 1)
@@ -122,7 +121,7 @@ val NeuralFadePlayer = media("media_neural_fade", "Neural fade", 492f, own = lis
 }
 
 // NeuralTallMediaWidget
-val NeuralTallPlayer = media("media_neural_tall", "Neural tall", 240f, 492f, own = listOf(albumColors(), NeuralKit.PLAIN, CHIP, TIMES), bleed = 12f, without = setOf("shadow")) { track ->
+val NeuralTallPlayer = media("media_neural_tall", "Neural tall", 240f, 492f, own = listOf(albumColors(), NeuralKit.PLAIN, CHIP, TIMES), bleed = 5f, without = setOf("shadow")) { track ->
     val player = Player(this, track)
     player.card()
     if (track.art == null) icon(Sym.album, 112f, player.look.accent.fade(0.3f), cx, 122f, 1)
@@ -142,7 +141,7 @@ val NeuralTallPlayer = media("media_neural_tall", "Neural tall", 240f, 492f, own
 }
 
 // NeuralSquareMediaWidget
-val NeuralSquarePlayer = media("media_neural_square", "Neural square", own = listOf(albumColors(), NeuralKit.PLAIN, CHIP, TIMES), bleed = 12f, without = setOf("shadow")) { track ->
+val NeuralSquarePlayer = media("media_neural_square", "Neural square", own = listOf(albumColors(), NeuralKit.PLAIN, CHIP, TIMES), bleed = 5f, without = setOf("shadow")) { track ->
     val player = Player(this, track)
     val look = player.look
     player.card()

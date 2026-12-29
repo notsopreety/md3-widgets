@@ -1,5 +1,6 @@
 package dev.md3.widgets.dates
 
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Event
 import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Opens
@@ -21,16 +22,16 @@ import java.time.temporal.WeekFields
 
 /** Shows only the date: drawn once a day. */
 internal fun date(
-    id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), draw: Pen.(Dates) -> Unit,
-) = WidgetSpec(id, name, width = width, height = height, own = own, pace = Pace.DAY, opens = Opens.CALENDAR) { draw(Dates(this)) }
+    id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), flow: Flow = Flow.SPREAD, draw: Pen.(Dates) -> Unit,
+) = WidgetSpec(id, name, width = width, height = height, own = own, pace = Pace.DAY, opens = Opens.CALENDAR, flow = flow) { draw(Dates(this)) }
 
 /** Shows events too, and with [must] nothing without them. */
 internal fun events(
     id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), must: Boolean = false,
-    bleed: Float = 0f, without: Set<String> = emptySet(), pace: Pace = Pace.QUARTER, draw: Pen.(Dates) -> Unit,
+    bleed: Float = 0f, without: Set<String> = emptySet(), pace: Pace = Pace.QUARTER, flow: Flow = Flow.SPREAD, draw: Pen.(Dates) -> Unit,
 ) = WidgetSpec(
     id, name, width = width, height = height, own = own, needs = setOf(Need.AGENDA), requires = Need.AGENDA.takeIf { must },
-    pace = pace, opens = Opens.CALENDAR, bleed = bleed, without = without,
+    pace = pace, opens = Opens.CALENDAR, bleed = bleed, without = without, flow = flow,
 ) { draw(Dates(this)) }
 
 /** Weeks, months and events around the day a widget is drawn on. */
@@ -87,6 +88,6 @@ internal class Dates(private val pen: Pen) {
 /** The dark inner rim the shell gives its older cards. */
 internal fun Pen.rim(radius: Float) {
     if (!set.bool("innerShadow")) return
-    val inside = android.graphics.Path().apply { addRoundRect(0f, 0f, width, height, radius, radius, android.graphics.Path.Direction.CW) }
+    val inside = rounded(0f, 0f, width, height, radius)
     innerShadow(inside, 24f, 0.35f)
 }

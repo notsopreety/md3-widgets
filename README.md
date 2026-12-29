@@ -3,7 +3,7 @@
 169 home screen widgets in Material 3 Expressive, coloured by your wallpaper (Material You): clocks,
 weather, calendar, music, photos, devices and Bluetooth, resources, system, utilities, wellbeing,
 people and dates. Each one can be customised by kind or one by one. The designs are ported from the
-desktop widgets of the Quickshell setup ii-p3drovfx.
+desktop widgets of the Quickshell setup ii-p3drovfx. [WIDGETS.md](WIDGETS.md) shows all of them.
 
 Kotlin and Jetpack Compose; works on any Android 12+ phone, including AOSP-based ROMs (no Google
 Play services).
@@ -50,6 +50,13 @@ widgets (`WidgetStore`). `Config` holds what is no widget's setting: units, cloc
 **Information.** A `Need` names a kind of information and has a sample for the gallery. A `Source`
 reads it, says which permission or setup is missing, and starts listening only while a placed widget
 wants it.
+
+**Tiles of any shape.** A widget is designed for one size, and `engine/Flow.kt` says what it does with
+another: by default the `Pen` moves everything apart until the tile is full, stretching boxes and bars but
+never texts, symbols or circles. A dial keeps to the middle of its card (`Flow.CENTRE`), a bare shape is
+only enlarged (`Flow.WHOLE`), and a widget may lay itself out (`Flow.OWN`). What has to stay together, such
+as a number on its shape, goes into `still(x, y) { }`. `Families` in `Library.kt` lists widgets that stand
+in for each other on wide, square and tall tiles. `TILE=4x2 tools/draw.sh ...` shows the result.
 
 ## Adding a widget
 

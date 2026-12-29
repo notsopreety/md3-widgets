@@ -1,6 +1,7 @@
 package dev.md3.widgets.photo
 
 import android.graphics.Path
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Opens
 import dev.md3.widgets.engine.Pace
@@ -18,17 +19,16 @@ import dev.md3.widgets.engine.choice
 import dev.md3.widgets.engine.digits
 import dev.md3.widgets.engine.image
 import dev.md3.widgets.engine.plain
-import dev.md3.widgets.engine.rounded
 import dev.md3.widgets.engine.toggle
 
 /* Ports of the shell's photo widgets (ii-p3drovfx, GPL-3.0). */
 
 private val PHOTO = Setting.Photo("photo", "Photo", "Look")
 
-private fun photo(id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), needs: Set<Need<*>> = emptySet(), draw: Pen.() -> Unit) =
+private fun photo(id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), needs: Set<Need<*>> = emptySet(), flow: Flow = Flow.SPREAD, draw: Pen.() -> Unit) =
     WidgetSpec(
         id, name, width = width, height = height, own = listOf(PHOTO) + own, needs = needs,
-        pace = if (needs.isEmpty()) Pace.DAY else Pace.QUARTER, opens = Opens.NOTHING, draw = draw,
+        pace = if (needs.isEmpty()) Pace.DAY else Pace.QUARTER, opens = Opens.NOTHING, flow = flow, draw = draw,
     )
 
 /** The chosen picture inside [outline]; until there is one, an example that says what to do. */
@@ -55,14 +55,14 @@ val WidePhoto = photo("photo_plain_2x1", "Wide", 492f) { plainPhoto() }
 val TallPhoto = photo("photo_plain_1x2", "Tall", 240f, 492f) { plainPhoto() }
 
 // PhotoWidget
-val CirclePhoto = photo("photo", "Cookie in a circle", 260f, 260f) {
+val CirclePhoto = photo("photo", "Cookie in a circle", 260f, 260f, flow = Flow.WHOLE) {
     circle(cx, cy, 130f, tint(colors.card))
     picture(placed(Shapes.unit("Cookie12Sided"), 8f, 8f, 244f), 8f, 8f, 244f, 244f, tint(colors.inner))
 }
 
 // Photo1x1Widget
 val ShapePhoto = photo(
-    "photo_1x1", "In a shape", own = listOf(
+    "photo_1x1", "In a shape", flow = Flow.WHOLE, own = listOf(
         choice(
             "backgroundShape", "Shape", "Cookie9Sided", "Cookie9Sided" to "9-sided cookie", "Cookie12Sided" to "12-sided cookie", "Cookie7Sided" to "7-sided cookie",
             "Cookie4Sided" to "4-sided cookie", "Clover4Leaf" to "4-leaf clover", "Clover8Leaf" to "8-leaf clover", "Sunny" to "Sunny", "SoftBurst" to "Soft burst",

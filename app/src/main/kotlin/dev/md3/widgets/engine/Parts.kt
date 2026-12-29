@@ -19,10 +19,13 @@ const val JOINED = 8f
 
 /** Corners given one by one: top left, top right, bottom right, bottom left. */
 fun Pen.corners(x: Float, y: Float, w: Float, h: Float, tl: Float, tr: Float, br: Float, bl: Float, color: Int) =
-    path(Path().apply { addRoundRect(RectF(x, y, x + w, y + h), floatArrayOf(tl, tl, tr, tr, br, br, bl, bl), Path.Direction.CW) }, color)
-
-fun rounded(x: Float, y: Float, w: Float, h: Float, radius: Float) =
-    Path().apply { minOf(radius, w / 2, h / 2).let { addRoundRect(x, y, x + w, y + h, it, it, Path.Direction.CW) } }
+    path(Path().apply { 
+        // A side that was all curve stays so.
+        val grow = minOf(w * ease.kx, h * ease.ky) / minOf(w, h)
+        fun radius(r: Float) = if (r >= minOf(w, h) / 2) r * grow else r
+        val radii = listOf(tl, tr, br, bl).flatMap { listOf(radius(it) / ease.kx, radius(it) / ease.ky) }
+        addRoundRect(RectF(x, y, x + w, y + h), radii.toFloatArray(), Path.Direction.CW)
+     }, color)
 
 /** The shell's WidgetButton: a filled pill with a symbol, a label or both. Taps on it do [action]. */
 fun Pen.button(
@@ -33,13 +36,13 @@ fun Pen.button(
 ) {
     corners(x, y, w, h, left, right, right, left, fill)
     val alpha = if (on) 1f else 0.38f
-    val lead = if (symbol != null) symbolSize else 0f
-    val gap = if (symbol != null && label.isNotEmpty()) 6f else 0f
+    val lead = if (symbol != null) symbolSize / ease.kx else 0f
+    val gap = if (symbol != null && label.isNotEmpty()) 6f / ease.kx else 0f
     val fitted = if (label.isEmpty()) style else fit(label, style, w - lead - gap - 20, 1000f, 9f)
     val shown = if (label.isEmpty()) "" else elide(label, fitted, w - lead - gap - 12)
     val wide = lead + gap + if (shown.isEmpty()) 0f else measure(shown, fitted)
     val start = x + (w - wide) / 2
-    if (symbol != null) icon(symbol, symbolSize, content, start + symbolSize / 2, y + h / 2, 1, alpha)
+    if (symbol != null) icon(symbol, symbolSize, content, start + lead / 2, y + h / 2, 1, alpha)
     if (shown.isNotEmpty()) text(shown, fitted, content, start + lead + gap, y + h / 2, 0f, 0.5f, alpha)
     if (action != null && on) zone(x, y, w, h, action, reads)
 }
@@ -73,15 +76,15 @@ fun Pen.wavyBar(x: Float, y: Float, w: Float, value: Float, color: Int, track: I
 /** The largest part of [bitmap] with the shape of the box, or with [whole] all of it as large as it fits. */
 fun Pen.image(bitmap: Bitmap?, x: Float, y: Float, w: Float, h: Float, whole: Boolean = false, ax: Float = 0.5f, ay: Float = 0.5f, alpha: Float = 1f) {
     if (bitmap == null) return
-    val across = w / bitmap.width
-    val down = h / bitmap.height
+    val across = w * ease.kx / bitmap.width
+    val down = h * ease.ky / bitmap.height
     val by = if (whole) minOf(across, down) else maxOf(across, down)
-    val wide = bitmap.width * by
-    val tall = bitmap.height * by
+    val wide = bitmap.width * by / ease.kx
+    val tall = bitmap.height * by / ease.ky
     val left = x + (w - wide) * ax
     val top = y + (h - tall) * ay
-    if (whole) bitmap(bitmap, left, top, wide, tall, alpha) else clipped(Path().apply { addRect(x, y, x + w, y + h, Path.Direction.CW) }) {
-        bitmap(bitmap, left, top, wide, tall, alpha)
+    if (whole) stretched(bitmap, left, top, wide, tall, alpha) else clipped(Path().apply { addRect(x, y, x + w, y + h, Path.Direction.CW) }) {
+        stretched(bitmap, left, top, wide, tall, alpha)
     }
 }
 
@@ -90,14 +93,15 @@ fun Pen.image(bitmap: Bitmap?, x: Float, y: Float, w: Float, h: Float, whole: Bo
  * Qt's Text.Fit does; at [min] it is cut short. Draw the result with [lines].
  */
 fun Pen.fitted(text: String, style: Type, w: Float, h: Float, min: Float, leading: Float = 1f, most: Int = 99): Pair<Type, List<String>> {
-    var size = style.size
+    var size = style.size * ease.boost
+    val h = h * ease.ky
     val letters = text.count { it != ' ' }
     while (true) {
         val now = style.copy(size = size)
-        val room = (h / (now.height * leading)).toInt().coerceIn(1, most)
+        val room = (h / (now.line * leading)).toInt().coerceIn(1, most)
         val all = wrap(text, now, w, room + 1)
         if (size <= min) return now to wrap(text, now, w, room)
-        if (all.size <= room && all.sumOf { line -> line.count { it != ' ' } } == letters && all.none { it.endsWith('…') } && all.size * now.height * leading <= h) return now to all
+        if (all.size <= room && all.sumOf { line -> line.count { it != ' ' } } == letters && all.none { it.endsWith('…') } && all.size * now.line * leading <= h) return now to all
         size = maxOf(min, size - 1)
     }
 }
@@ -105,8 +109,8 @@ fun Pen.fitted(text: String, style: Type, w: Float, h: Float, min: Float, leadin
 /** Draws what [fitted] returned. Returns the height used. */
 fun Pen.lines(fitted: Pair<Type, List<String>>, color: Int, x: Float, y: Float, leading: Float = 1f): Float {
     val (style, all) = fitted
-    val step = style.height * leading
-    all.forEachIndexed { i, line -> text(line, style, color, x, y + step * i - (style.height - step)) }
+    val step = style.line * leading / ease.ky
+    all.forEachIndexed { i, line -> text(line, style, color, x, y + step * i - (style.line / ease.ky - step)) }
     return step * all.size
 }
 

@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import androidx.core.graphics.createBitmap
 import kotlin.math.ceil
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 /**
@@ -20,11 +21,14 @@ class Picture(
 )
 
 object Renderer {
-    /** The most pixels one widget may take; keeps a widget's update far below the system's limit. */
-    private const val MAX_PIXELS = 1_000_000f
+    /** The share of the screen's pixels one picture may have. Android allows a widget one and a half screens in all. */
+    private const val MOST = 0.62f
 
-    /** Draws [spec] as large as it fits into [maxWidth] × [maxHeight] pixels. */
-    fun draw(context: Context, spec: WidgetSpec, values: Values, at: Moment, dark: Boolean, maxWidth: Int, maxHeight: Int, placed: Boolean = false, lively: Boolean = false): Picture {
+    /** How far a design may be pulled apart. Beyond that a tile is left partly empty. */
+    private const val WIDEST = 7f
+
+    /** Draws [spec] as large as it fits into [maxWidth] × [maxHeight] pixels; with [fill], in the shape of that box. */
+    fun draw(context: Context, spec: WidgetSpec, values: Values, at: Moment, dark: Boolean, maxWidth: Int, maxHeight: Int, placed: Boolean = false, lively: Boolean = false, fill: Boolean = placed): Picture {
         // A black face needs the light texts of the dark palette, whatever the phone's mode is.
         val black = spec.settings.any { it.key == "useBlackBg" } && values.bool("useBlackBg")
         val night = black || when (values.choice("theme")) {
@@ -36,13 +40,34 @@ object Renderer {
         fun pen(canvas: Canvas, scale: Float, size: Extent) = Pen(context, canvas, scale, size.width, size.height, colors, values, at)
 
         val design = Extent(spec.width, spec.height)
-        val size = spec.extent?.invoke(pen(Canvas(), 1f, design)) ?: design
+        val drawn = spec.extent?.invoke(pen(Canvas(), 1f, design)) ?: design
+        val missing = at.status.missing[spec.requires]
+        val flow = if (missing != null) Flow.OWN else spec.flow
         val room = maxOf(spec.bleed, if (values.bool("shadow")) 10f else 0f)
-        val wide = size.width + 2 * room
-        val tall = size.height + 2 * room
-        var scale = min(maxWidth / wide, maxHeight / tall) * values.int("scale") / 100f
+        val part = values.int("scale") / 100f
+        var scale = min(maxWidth / (drawn.width + 2 * room), maxHeight / (drawn.height + 2 * room)) * part
+        // The tile in design units: one side is as long as the design's, the other longer.
+        val tile = if (!fill || flow == Flow.WHOLE) drawn else Extent(
+            (maxWidth * part / scale - 2 * room).coerceIn(drawn.width, drawn.width * WIDEST),
+            (maxHeight * part / scale - 2 * room).coerceIn(drawn.height, drawn.height * WIDEST),
+        )
+        // With that much room, texts and symbols may grow too, at the cost of a little space the other way.
+        val across = tile.width / drawn.width
+        val down = tile.height / drawn.height
+        // Texts shorten themselves in a narrow tile, but would run into each other in a low one.
+        val grow = if (flow != Flow.SPREAD) 1f else if (down > across) down.pow(0.35f).coerceAtMost(1.3f) else across.pow(0.25f).coerceAtMost(1.1f)
+        val size = if (flow == Flow.OWN) tile else drawn
+        val ease = when (flow) {
+            Flow.SPREAD -> Ease(tile.width / drawn.width / grow, tile.height / drawn.height / grow)
+            Flow.CENTRE -> Ease(1f, 1f, (tile.width - drawn.width) / 2, (tile.height - drawn.height) / 2)
+            else -> Ease.NONE
+        }
+        scale *= grow
+        val wide = tile.width / grow + 2 * room
+        val tall = tile.height / grow + 2 * room
         val pixels = wide * scale * tall * scale
-        if (pixels > MAX_PIXELS) scale *= sqrt(MAX_PIXELS / pixels)
+        val most = context.resources.displayMetrics.run { widthPixels * heightPixels } * MOST
+        if (pixels > most) scale *= sqrt(most / pixels)
 
         val density = context.resources.displayMetrics.densityDpi
         val bitmap = createBitmap(ceil(wide * scale).toInt().coerceAtLeast(1), ceil(tall * scale).toInt().coerceAtLeast(1))
@@ -50,14 +75,16 @@ object Renderer {
         val canvas = Canvas(bitmap)
         val placement = Matrix().apply {
             setScale(scale, scale)
-            preTranslate(room, room)
+            preTranslate(room + ease.ox, room + ease.oy)
+            preScale(ease.kx, ease.ky)
         }
         canvas.setMatrix(placement)
         val pen = pen(canvas, scale, size)
         pen.placement = placement
+        pen.ease = ease
+        pen.tile = Extent(tile.width / grow, tile.height / grow)
         pen.placed = placed
         pen.lively = lively
-        val missing = at.status.missing[spec.requires]
         if (missing == null) spec.draw(pen) else pen.notice(missing)
         pen.lift()
 
@@ -77,7 +104,7 @@ object Renderer {
             }
         }
         return Picture(
-            bitmap, strip, ((hand?.cx ?: 0f) + quoteShift + room) * scale, ((hand?.cy ?: 0f) + room) * scale,
+            bitmap, strip, (ease.x((hand?.cx ?: 0f) + quoteShift) + room) * scale, (ease.y(hand?.cy ?: 0f) + room) * scale,
             pen.zones.map { it.copy(x = (it.x + room) * scale, y = (it.y + room) * scale, width = it.width * scale, height = it.height * scale) },
             pen.live?.let { Live((it.x + room) * scale, (it.baseline + room) * scale, it.size * scale, it.color, it.end, it.down, it.centred) },
             pen.parts, scale, room,

@@ -1,6 +1,7 @@
 package dev.md3.widgets.clocks
 
 import android.graphics.Path
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Rounding
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.WidgetSpec
@@ -22,7 +23,7 @@ private fun caps(size: Float, wght: Int, wdth: Int, spacing: Float = 1.5f) = Typ
 
 // BloomClockWidget
 val BloomClock = WidgetSpec(
-    "clock_bloom", "Bloom", SHAPES, own = listOf(toggle("filled", "Filled with the accent colour", false)),
+    "clock_bloom", "Bloom", SHAPES, flow = Flow.WHOLE, own = listOf(toggle("filled", "Filled with the accent colour", false)),
 ) {
     val filled = set.bool("filled")
     shadowed(shadows) {
@@ -39,7 +40,7 @@ val BloomClock = WidgetSpec(
 
 // CapsuleClockWidget
 val CapsuleClock = WidgetSpec(
-    "clock_capsule", "Capsule", SHAPES, 492f, own = listOf(toggle("showDate", "Date")),
+    "clock_capsule", "Capsule", SHAPES, 492f, flow = Flow.WHOLE, own = listOf(toggle("showDate", "Date")),
 ) {
     shadowed(shadows) { path(capsulePath(width - 8, 196f, 4f, 30), tint(colors.card)) }
     val hours = Type(150f, 760, 40, 100, 144)
@@ -62,7 +63,7 @@ val CapsuleClock = WidgetSpec(
 }
 
 // DomeClockWidget: a day-long arc with one hand.
-val DomeClock = WidgetSpec("clock_dome", "Dome", SHAPES, 492f, own = listOf(toggle("showDate", "Date"))) {
+val DomeClock = WidgetSpec("clock_dome", "Dome", SHAPES, 492f, flow = Flow.WHOLE, own = listOf(toggle("showDate", "Date"))) {
     val foot = Rounding.LARGE
     val reach = sqrt(240f * 240f - foot * foot)
     val dome = Path().apply {
@@ -155,7 +156,7 @@ val TotemClock = WidgetSpec("clock_totem", "Totem", SHAPES, 240f, 492f, own = li
 
 // HourShapeClockWidget: another shape every hour, with the minutes in orbit.
 val HourShapeClock = WidgetSpec(
-    "clock_hour_shape", "Hour shape", SHAPES, own = listOf(toggle("showMinutes", "Orbiting minutes")),
+    "clock_hour_shape", "Hour shape", SHAPES, flow = Flow.WHOLE, own = listOf(toggle("showMinutes", "Orbiting minutes")),
 ) {
     val names = listOf(
         "Circle", "Cookie4Sided", "Clover4Leaf", "Pentagon", "Cookie6Sided", "Sunny", "Cookie7Sided", "Flower",
@@ -176,7 +177,7 @@ val HourShapeClock = WidgetSpec(
 
 // WordClockWidget
 val WordClock = WidgetSpec(
-    "clock_word", "Words", SHAPES,
+    "clock_word", "Words", SHAPES, flow = Flow.WHOLE,
     own = listOf(
         choice("backgroundStyle", "Background", "shape", "transparent" to "None", "shape" to "Shape"),
         choice(

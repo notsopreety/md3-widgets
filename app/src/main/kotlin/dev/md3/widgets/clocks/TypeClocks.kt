@@ -1,5 +1,6 @@
 package dev.md3.widgets.clocks
 
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Pen
 import dev.md3.widgets.engine.Rounding
@@ -108,7 +109,7 @@ val StackClock = WidgetSpec(
 
 // DuoClockWidget: one dial for the hour, one for the minute.
 val DuoClock = WidgetSpec(
-    "clock_duo", "Duo", TYPE, 492f,
+    "clock_duo", "Duo", TYPE, 492f, flow = Flow.CENTRE,
     own = listOf(toggle("wavyRing", "Wavy minute ring"), toggle("showNumerals", "Numerals")) + BACKGROUND,
 ) {
     frame {
@@ -150,7 +151,7 @@ val DuoClock = WidgetSpec(
 
 // NumeralClockWidget: the numerals swell around the hour.
 val NumeralClock = WidgetSpec(
-    "clock_numeral", "Numerals", TYPE,
+    "clock_numeral", "Numerals", TYPE, flow = Flow.CENTRE,
     own = listOf(
         toggle("romanNumerals", "Roman numerals", false),
         toggle("showDate", "Date"),

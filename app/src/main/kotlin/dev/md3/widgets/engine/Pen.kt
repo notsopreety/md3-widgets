@@ -62,6 +62,9 @@ class Pen(
     private val type = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG)
     private val box = RectF()
 
+    /** How far apart things are on a tile of another shape than the design. See Flow.kt. */
+    var ease = Ease.NONE
+
     val cx get() = width / 2
     val cy get() = height / 2
     val shadows = set.bool("shadow")
@@ -71,13 +74,17 @@ class Pen(
 
     /** Makes a part of the picture answer taps with [action]; [label] is what a screen reader says. */
     fun zone(x: Float, y: Float, w: Float, h: Float, action: Action, label: String) {
-        zones += Zone(x, y, w, h, action, label)
+        zones += Zone(ease.x(x), ease.y(y), w * ease.kx, h * ease.ky, action, label)
     }
 
     /** A background colour with the widget's own opacity applied. */
     fun tint(color: Int): Int = if (set.bool("tint")) color.fade(set.int("tintOpacity") / 100f) else color
 
     // Text
+
+    /** How much of the design a line of text takes up. Texts do not stretch, so on a tall tile it is less. */
+    val Type.height get() = line / ease.ky
+    val Type.ascent get() = rise / ease.ky
 
     private fun prepare(style: Type) {
         type.typeface = fonts.typeface(style)
@@ -89,7 +96,7 @@ class Pen(
 
     fun measure(text: String, style: Type): Float {
         prepare(style)
-        return type.measureText(text) + style.spacing * text.length
+        return (type.measureText(text) + style.spacing * text.length) / ease.kx
     }
 
     /**
@@ -99,7 +106,7 @@ class Pen(
     fun text(
         text: String, style: Type, color: Int, x: Float, y: Float,
         ax: Float = 0f, ay: Float = 0f, alpha: Float = 1f,
-    ): Float = baseline(text, style, color, x, y - style.height * ay + style.ascent, ax, alpha)
+    ): Float = baseline(text, style, color, x, y + (style.rise - style.line * ay) / ease.ky, ax, alpha)
 
     fun center(text: String, style: Type, color: Int, x: Float, y: Float, alpha: Float = 1f): Float =
         text(text, style, color, x, y, 0.5f, 0.5f, alpha)
@@ -109,9 +116,13 @@ class Pen(
     ): Float {
         if (text.isEmpty()) return 0f
         val width = measure(text, style)
-        val left = x - width * ax
         type.color = if (alpha == 1f) color else color.fade(alpha)
         val grow = if (style.bold) style.size / 48 else 0f
+        even(x - width * ax, y) { left, y -> letters(text, style, left, y, grow) }
+        return width
+    }
+
+    private fun letters(text: String, style: Type, left: Float, y: Float, grow: Float) {
         if (style.spacing == 0f) {
             canvas.drawText(text, left + grow, y - grow, type)
         } else {
@@ -122,7 +133,6 @@ class Pen(
                 canvas.drawText(text, i, i + 1, left + offset + i * style.spacing + grow, y - grow, type)
             }
         }
-        return width
     }
 
     /** Cuts a centred text, widened by [grow] on all sides, out of what is already on the layer. */
@@ -134,7 +144,7 @@ class Pen(
         type.strokeJoin = Paint.Join.ROUND
         type.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
         val shift = if (style.bold) style.size / 48 else 0f
-        canvas.drawText(text, x - width / 2 + shift, y - style.height / 2 + style.ascent - shift, type)
+        even(x - width / 2, y) { left, y -> canvas.drawText(text, left + shift, y - style.line / 2 + style.rise - shift, type) }
         type.xfermode = null
     }
 
@@ -142,7 +152,7 @@ class Pen(
      * Letters along a circle, centred on [middle] degrees (0 is right, clockwise). They stand on the
      * outside of the circle, or with [inward] on its inside, reading left to right at the bottom.
      */
-    fun curved(text: String, style: Type, color: Int, x: Float, y: Float, radius: Float, middle: Float, inward: Boolean = false) {
+    fun curved(text: String, style: Type, color: Int, x: Float, y: Float, radius: Float, middle: Float, inward: Boolean = false) = still(x, y) {
         val turn = if (inward) -1f else 1f
         val perUnit = Math.toDegrees(1.0 / radius).toFloat()
         val widths = text.map { measure(it.toString(), style) }
@@ -159,7 +169,9 @@ class Pen(
     /** The largest size up to the style's own, but at least [min], that fits (Qt's Text.Fit). */
     fun fit(text: String, style: Type, maxWidth: Float, maxHeight: Float, min: Float): Type {
         val wide = measure(text, style)
-        val by = minOf(1f, maxWidth / wide, maxHeight / style.height)
+        // Without a real limit to its height a text must not grow into what is below it.
+        val most = if (maxHeight >= 400f) minOf(1f, ease.ky) else ease.boost
+        val by = minOf(most, maxWidth / wide, maxHeight * ease.ky / style.line)
         return style.copy(size = floor(style.size * by).coerceAtLeast(min))
     }
 
@@ -211,10 +223,10 @@ class Pen(
         text: String, style: Type, color: Int, x: Float, y: Float, maxWidth: Float, lines: Int,
         leading: Float = 1f, ax: Float = 0f, alpha: Float = 1f,
     ): Float {
-        val step = style.height * leading
+        val step = style.line * leading / ease.ky
         val all = wrap(text, style, maxWidth, lines)
         // Qt takes the room it saves off the top of each line.
-        all.forEachIndexed { i, line -> text(line, style, color, x, y + step * i - (style.height - step), ax, 0f, alpha) }
+        all.forEachIndexed { i, line -> text(line, style, color, x, y + step * i - (style.line / ease.ky - step), ax, 0f, alpha) }
         return step * all.size
     }
 
@@ -237,9 +249,47 @@ class Pen(
     }
 
     fun rect(x: Float, y: Float, w: Float, h: Float, radius: Float, color: Int) {
-        val r = minOf(radius, w / 2, h / 2)
-        box.set(x, y, x + w, y + h)
-        canvas.drawRoundRect(box, r, r, fill(color))
+        boxed(x, y, w, h, radius) { r -> canvas.drawRoundRect(box, r, r, fill(color)) }
+    }
+
+    /**
+     * Sets [box] to where a box is on the tile, for [draw] to draw it without distortion. It grows
+     * with the space around it, but what is round stays round and what is thin stays thin.
+     */
+    private inline fun boxed(x: Float, y: Float, w: Float, h: Float, radius: Float, draw: (Float) -> Unit) {
+        val round = w == h && radius >= w / 2
+        val wide = if (round || w <= THIN) w else w * ease.kx
+        val tall = if (round || h <= THIN) h else h * ease.ky
+        even(x + w / 2, y + h / 2) { mx, my ->
+            box.set(mx - wide / 2, my - tall / 2, mx + wide / 2, my + tall / 2)
+            draw(minOf(radius, wide / 2, tall / 2))
+        }
+    }
+
+    /** Runs [draw] with the point ([x], [y]) on a canvas whose units are as wide as they are high. */
+    inline fun even(x: Float, y: Float, draw: (Float, Float) -> Unit) {
+        if (ease.flat) return draw(x, y)
+        canvas.withSave {
+            canvas.scale(1 / ease.kx, 1 / ease.ky)
+            draw(x * ease.kx, y * ease.ky)
+        }
+    }
+
+    /** Draws [block] in its own proportions, held at ([x], [y]): for things that belong together. */
+    inline fun still(x: Float, y: Float, block: () -> Unit) {
+        val before = ease
+        if (before.flat) return block()
+        val whole = placement
+        canvas.withSave {
+            canvas.translate(x, y)
+            canvas.scale(1 / before.kx, 1 / before.ky)
+            canvas.translate(-x, -y)
+            placement = Matrix(whole).apply { preTranslate(x, y); preScale(1 / before.kx, 1 / before.ky); preTranslate(-x, -y) }
+            ease = before.at(x, y)
+            block()
+            ease = before
+            placement = whole
+        }
     }
 
     /** A bottom edge where long lists end: from see-through to [color]. */
@@ -250,32 +300,35 @@ class Pen(
 
     fun border(x: Float, y: Float, w: Float, h: Float, radius: Float, thickness: Float, color: Int) {
         val inset = thickness / 2
-        val r = minOf(radius, w / 2, h / 2) - inset
-        box.set(x + inset, y + inset, x + w - inset, y + h - inset)
-        canvas.drawRoundRect(box, r, r, line(color, thickness, false))
+        boxed(x, y, w, h, radius) { r ->
+            box.inset(inset, inset)
+            canvas.drawRoundRect(box, r - inset, r - inset, line(color, thickness, false))
+        }
     }
 
-    fun circle(x: Float, y: Float, radius: Float, color: Int) = canvas.drawCircle(x, y, radius, fill(color))
+    fun circle(x: Float, y: Float, radius: Float, color: Int) = even(x, y) { x, y -> canvas.drawCircle(x, y, radius, fill(color)) }
 
     fun ring(x: Float, y: Float, radius: Float, thickness: Float, color: Int) =
-        canvas.drawCircle(x, y, radius, line(color, thickness, false))
+        even(x, y) { x, y -> canvas.drawCircle(x, y, radius, line(color, thickness, false)) }
 
     fun line(x1: Float, y1: Float, x2: Float, y2: Float, thickness: Float, color: Int, round: Boolean = true) =
-        canvas.drawLine(x1, y1, x2, y2, line(color, thickness, round))
+        even(x1, y1) { x, y -> canvas.drawLine(x, y, x2 * ease.kx, y2 * ease.ky, line(color, thickness, round)) }
 
     /** Angles in degrees; 0 points right and they grow clockwise. */
     fun arc(
         x: Float, y: Float, radius: Float, start: Float, sweep: Float, thickness: Float, color: Int,
         round: Boolean = true,
-    ) {
+    ) = even(x, y) { x, y ->
         box.set(x - radius, y - radius, x + radius, y + radius)
         canvas.drawArc(box, start, sweep, false, line(color, thickness, round))
     }
 
     fun path(path: Path, color: Int) = canvas.drawPath(path, fill(color))
 
-    fun stroke(path: Path, thickness: Float, color: Int, round: Boolean = true) =
-        canvas.drawPath(path, line(color, thickness, round))
+    fun stroke(path: Path, thickness: Float, color: Int, round: Boolean = true) = even(0f, 0f) { _, _ ->
+        val eased = if (ease.flat) path else Path().also { path.transform(Matrix().apply { setScale(ease.kx, ease.ky) }, it) }
+        canvas.drawPath(eased, line(color, thickness, round))
+    }
 
     /** A 1×1 path from [Shapes], in the box at ([x], [y]). */
     fun shape(unit: Path, x: Float, y: Float, size: Float, color: Int, rotation: Float = 0f) =
@@ -287,9 +340,22 @@ class Pen(
     fun placed(unit: Path, x: Float, y: Float, size: Float, rotation: Float = 0f) = Path().apply {
         val matrix = Matrix()
         matrix.setScale(size, size)
-        if (rotation != 0f) matrix.postRotate(rotation, size / 2, size / 2)
-        matrix.postTranslate(x, y)
+        matrix.postTranslate(-size / 2, -size / 2)
+        if (rotation != 0f) matrix.postRotate(rotation)
+        matrix.postScale(1 / ease.kx, 1 / ease.ky)
+        matrix.postTranslate(x + size / 2, y + size / 2)
         unit.transform(matrix, this)
+    }
+
+    /** A circle, as an outline to fill or to cut with. */
+    fun disk(x: Float, y: Float, radius: Float) = Path().apply {
+        addOval(x - radius / ease.kx, y - radius / ease.ky, x + radius / ease.kx, y + radius / ease.ky, Path.Direction.CW)
+    }
+
+    /** A box with round corners, as an outline. */
+    fun rounded(x: Float, y: Float, w: Float, h: Float, radius: Float) = Path().apply {
+        val r = minOf(radius, w * ease.kx / 2, h * ease.ky / 2)
+        addRoundRect(x, y, x + w, y + h, r / ease.kx, r / ease.ky, Path.Direction.CW)
     }
 
     /** A rounded bar from ([x], [y]) outwards. [tail] is how far it reaches past the pivot. */
@@ -297,9 +363,11 @@ class Pen(
         turned(angle, x, y) { rect(x - thickness / 2, y - length, thickness, length + tail, thickness / 2, color) }
 
     inline fun turned(angle: Float, x: Float = cx, y: Float = cy, block: () -> Unit) =
-        canvas.withSave {
-            canvas.rotate(angle, x, y)
-            block()
+        still(x, y) {
+            canvas.withSave {
+                canvas.rotate(angle, x, y)
+                block()
+            }
         }
 
     inline fun clipped(path: Path, block: () -> Unit) =
@@ -320,10 +388,10 @@ class Pen(
     fun layer(x: Float, y: Float, w: Float, h: Float, block: () -> Unit): Bitmap {
         val target = canvas
         val whole = placement
-        val out = createBitmap(ceil(w * scale).toInt().coerceAtLeast(1), ceil(h * scale).toInt().coerceAtLeast(1))
+        val out = createBitmap(ceil(w * scale * ease.kx).toInt().coerceAtLeast(1), ceil(h * scale * ease.ky).toInt().coerceAtLeast(1))
         out.density = context.resources.displayMetrics.densityDpi
         placement = Matrix().apply {
-            setScale(scale, scale)
+            setScale(scale * ease.kx, scale * ease.ky)
             preTranslate(-x, -y)
         }
         canvas = Canvas(out).apply { setMatrix(placement) }
@@ -367,13 +435,30 @@ class Pen(
     /** Design units to pixels, before any rotation. Set by the renderer. */
     var placement = Matrix()
 
+    /** The size of the tile, in units as wide as they are high. Set by the renderer. */
+    var tile = Extent(width, height)
+
+    /** Draws [block] on the whole tile, whatever its shape, even where the contents only take the middle. */
+    inline fun whole(block: (Float, Float) -> Unit) {
+        val before = ease
+        canvas.withSave {
+            canvas.translate(-before.ox / before.kx, -before.oy / before.ky)
+            canvas.scale(1 / before.kx, 1 / before.ky)
+            ease = Ease.NONE
+            block(tile.width, tile.height)
+            ease = before
+        }
+    }
+
     /** The background most widgets sit on. */
     fun card(radius: Float = Rounding.LARGE, color: Int = tint(colors.card)) {
-        if (shadows) {
-            box.set(-1f, 0f, width + 1, height + 2)
-            canvas.drawRoundRect(box, radius, radius, fill(Color.BLACK.alpha(0.3f)).apply { maskFilter = BlurMaskFilter(7f, BlurMaskFilter.Blur.NORMAL) })
+        whole { w, h ->
+            if (shadows) {
+                box.set(-1f, 0f, w + 1, h + 2)
+                canvas.drawRoundRect(box, radius, radius, fill(Color.BLACK.alpha(0.3f)).apply { maskFilter = BlurMaskFilter(7f, BlurMaskFilter.Blur.NORMAL) })
+            }
+            rect(0f, 0f, w, h, radius, color)
         }
-        rect(0f, 0f, width, height, radius, color)
     }
 
     /** The two soft crescents of light on a glass face, inside [outline]. */
@@ -466,7 +551,7 @@ class Pen(
 
     /** A soft dark rim along the inside of a circle. */
     fun innerShadow(x: Float, y: Float, radius: Float, softness: Float, alpha: Float) {
-        innerShadow(Path().apply { addCircle(x, y, radius, Path.Direction.CW) }, softness, alpha)
+        innerShadow(disk(x, y, radius), softness, alpha)
     }
 
     fun innerShadow(inside: Path, softness: Float, alpha: Float) {
@@ -490,12 +575,12 @@ class Pen(
         if (low) {
             shape("Cookie9Sided", 14f, cy - 26, 52f, colors.accent)
             icon(missing.symbol, 26f, colors.onAccent, 40f, cy, 1)
-            lines.forEachIndexed { i, line -> text(line, style, colors.text, 78f, cy + (i - lines.size / 2f) * style.height) }
+            lines.forEachIndexed { i, line -> text(line, style, colors.text, 78f, cy + (i - lines.size / 2f) * style.line) }
         } else {
-            val top = cy - (72 + 12 + lines.size * style.height) / 2
+            val top = cy - (72 + 12 + lines.size * style.line) / 2
             shape("Cookie9Sided", cx - 36, top, 72f, colors.accent)
             icon(missing.symbol, 34f, colors.onAccent, cx, top + 36, 1)
-            lines.forEachIndexed { i, line -> text(line, style, colors.text, cx, top + 84 + i * style.height, 0.5f) }
+            lines.forEachIndexed { i, line -> text(line, style, colors.text, cx, top + 84 + i * style.line, 0.5f) }
         }
     }
 
@@ -503,13 +588,13 @@ class Pen(
     fun progressRing(
         x: Float, y: Float, size: Float, value: Float, thickness: Float, waves: Int, wavy: Boolean,
         indicator: Int, track: Int,
-    ) {
+    ) = still(x, y) {
         val amplitude = thickness * 0.32f
         val radius = size / 2 - thickness / 2 - amplitude
         val sweep = value.coerceIn(0f, 1f) * 360
         val gap = if (sweep > 0 && sweep < 360) 8f else 0f
         if (sweep < 360) arc(x, y, radius, -90 + sweep + gap, maxOf(0f, 360 - sweep - gap * 2), thickness, track)
-        if (sweep <= 0) return
+        if (sweep <= 0) return@still
         val count = maxOf(2, ceil(sweep).toInt())
         val wave = if (wavy) amplitude else 0f
         val points = Shapes.polyline(count) { i ->
@@ -534,7 +619,11 @@ class Pen(
         bitmap(asset(asset) ?: return, x, y, size, size)
     }
 
-    fun bitmap(bitmap: Bitmap, x: Float, y: Float, w: Float, h: Float, alpha: Float = 1f) {
+    /** A picture in its own proportions, in the middle of where the box is. */
+    fun bitmap(bitmap: Bitmap, x: Float, y: Float, w: Float, h: Float, alpha: Float = 1f) =
+        still(x + w / 2, y + h / 2) { stretched(bitmap, x, y, w, h, alpha) }
+
+    fun stretched(bitmap: Bitmap, x: Float, y: Float, w: Float, h: Float, alpha: Float = 1f) {
         box.set(x, y, x + w, y + h)
         canvas.drawBitmap(bitmap, null, box, fill(Color.BLACK.alpha(alpha)).apply { isFilterBitmap = true })
     }
@@ -545,7 +634,7 @@ class Pen(
     ) {
         val shader = LinearGradient(x1, y1, x2, y2, stops.map { it.second }.toIntArray(), stops.map { it.first }.toFloatArray(), Shader.TileMode.CLAMP)
         box.set(x, y, x + w, y + h)
-        canvas.drawRoundRect(box, radius, radius, fill(Color.BLACK).apply { this.shader = shader })
+        canvas.drawRoundRect(box, radius / ease.kx, radius / ease.ky, fill(Color.BLACK).apply { this.shader = shader })
     }
 
     fun weatherIcon(name: String, x: Float, y: Float, size: Float) {
@@ -558,6 +647,8 @@ class Pen(
     }
 
     companion object {
+        /** Lines and bars up to this thick do not get thicker on a larger tile. */
+        const val THIN = 9f
         private val pictures = java.util.Collections.synchronizedMap(HashMap<String, Bitmap?>())
     }
 }

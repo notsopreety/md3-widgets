@@ -53,7 +53,7 @@ private class ClockKit(val pen: Pen) {
 private fun Pen.weekday() = at.date("EEEE").replaceFirstChar { it.uppercase(at.locale) }
 
 // NeuralClockWidget
-val NeuralClock = WidgetSpec("clock_neural", "Neural", NEURAL, 492f, own = OPTIONS, bleed = 12f, without = setOf("shadow")) {
+val NeuralClock = WidgetSpec("clock_neural", "Neural", NEURAL, 492f, own = OPTIONS, bleed = 5f, without = setOf("shadow")) {
     val kit = ClockKit(this)
     kit.card()
     kit.tile(18f, 18f, 248f, 204f, 34f, true, listOf(0.08f, 0.14f, 0.90f, 0.90f), 0.42f)
@@ -82,7 +82,7 @@ val NeuralClock = WidgetSpec("clock_neural", "Neural", NEURAL, 492f, own = OPTIO
 }
 
 // NeuralTallClockWidget
-val NeuralTallClock = WidgetSpec("clock_neural_tall", "Neural tall", NEURAL, 240f, 492f, own = OPTIONS, bleed = 12f, without = setOf("shadow")) {
+val NeuralTallClock = WidgetSpec("clock_neural_tall", "Neural tall", NEURAL, 240f, 492f, own = OPTIONS, bleed = 5f, without = setOf("shadow")) {
     val kit = ClockKit(this)
     kit.card()
     val showDate = set.bool("showDate")

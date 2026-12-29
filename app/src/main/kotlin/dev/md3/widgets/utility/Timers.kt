@@ -1,5 +1,6 @@
 package dev.md3.widgets.utility
 
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Pace
 import dev.md3.widgets.engine.Pen
@@ -9,7 +10,6 @@ import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.alpha
 import dev.md3.widgets.engine.button
 import dev.md3.widgets.engine.range
-import dev.md3.widgets.engine.rounded
 import dev.md3.widgets.engine.toggle
 import java.time.ZoneId
 
@@ -33,7 +33,7 @@ private fun seconds(left: Long) = (left + 999) / 1000
 
 // PomodoroWidget
 val PomodoroTimer = about(
-    "timer_pomodoro", "Pomodoro", Need.TIMERS,
+    "timer_pomodoro", "Pomodoro", Need.TIMERS, flow = Flow.CENTRE,
     own = listOf(
         range("focus", "Focus", 25, 5, 90, 5, " min"), range("break", "Break", 5, 1, 30, 1, " min"),
         range("longBreak", "Long break", 15, 5, 60, 5, " min"), range("cycles", "Rounds before it", 4, 1, 8, 1), toggle("wavyRing", "Wavy ring"),

@@ -1,6 +1,7 @@
 package dev.md3.widgets.wellbeing
 
 import android.graphics.Path
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.JOINED
 import dev.md3.widgets.engine.Action
 import dev.md3.widgets.engine.AppUse
@@ -21,7 +22,6 @@ import dev.md3.widgets.engine.image
 import dev.md3.widgets.engine.mix
 import dev.md3.widgets.engine.plain
 import dev.md3.widgets.engine.range
-import dev.md3.widgets.engine.rounded
 import dev.md3.widgets.engine.wavyBar
 import java.time.Duration
 import java.time.LocalDateTime
@@ -38,9 +38,9 @@ import kotlin.math.sin
 
 private fun screen(
     id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(),
-    also: Set<Need<*>> = emptySet(), draw: Pen.(ScreenUse) -> Unit,
+    also: Set<Need<*>> = emptySet(), flow: Flow = Flow.SPREAD, draw: Pen.(ScreenUse) -> Unit,
 ) = WidgetSpec(
-    id, name, width = width, height = height, own = own, needs = also + Need.SCREEN, requires = Need.SCREEN, pace = Pace.NEWS, opens = Opens.SCREEN,
+    id, name, width = width, height = height, own = own, needs = also + Need.SCREEN, requires = Need.SCREEN, pace = Pace.NEWS, opens = Opens.SCREEN, flow = flow,
 ) { draw(at.status[Need.SCREEN] ?: Need.SCREEN.sample(at.now)) }
 
 private val TITLE = Type(19f, 550, 100, 100)
@@ -55,7 +55,7 @@ private fun Pen.appIcon(app: AppUse, x: Float, y: Float, size: Float, color: Int
     if (app.icon != null) image(app.icon, x - size / 2, y - size / 2, size, size, whole = true) else icon(Sym.apps, size * 0.78f, color, x, y)
 
 // ScreenTimeRingWidget
-val ScreenRing = screen("wellbeing_screen_ring", "Screen time ring") { use ->
+val ScreenRing = screen("wellbeing_screen_ring", "Screen time ring", flow = Flow.CENTRE) { use ->
     card()
     val total = use.total
     val sum = maxOf(total, use.apps.sumOf { it.seconds })
@@ -149,7 +149,7 @@ val Bedtime = screen("wellbeing_bedtime", "Bedtime", 492f, own = BEDTIME) { use 
     val go = Duration.between(at.now, bedtime()).toMinutes().toInt()
     val bed = go <= 0 && go > -8 * 60
     val soon = go in 1..30
-    val moon = Path().apply { addCircle(61f, 61f, 39f, Path.Direction.CW) }
+    val moon = disk(61f, 61f, 39f)
     val left = 22 + 78 * if (bed) 1.2f else if (soon) 0.5f else 0.3f
     val cut = Path().apply { addOval(left, 22 - 78 * 0.12f, left + 78 * 0.86f, 22 + 78 * 0.74f, Path.Direction.CW) }
     path(moon.apply { op(cut, Path.Op.DIFFERENCE) }, if (bed) colors.accent else colors.inner)

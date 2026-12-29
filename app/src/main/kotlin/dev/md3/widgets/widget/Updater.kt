@@ -23,6 +23,7 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import dev.md3.widgets.R
+import dev.md3.widgets.forTile
 import dev.md3.widgets.spoken
 import dev.md3.widgets.ThemeMode
 import dev.md3.widgets.engine.Action
@@ -206,7 +207,7 @@ object Updater {
             val density = context.resources.displayMetrics.density
             val width = (size.width * density).toInt().coerceAtLeast(1)
             val height = (size.height * density).toInt().coerceAtLeast(1)
-            val picture = Renderer.draw(context, spec, values, at, dark, width, height, placed = true, lively)
+            val picture = Renderer.draw(context, spec.forTile(width, height), values, at, dark, width, height, placed = true, lively)
             return RemoteViews(context.packageName, if (media) Beat.layout(lively) else R.layout.widget).apply {
                 setImageViewBitmap(R.id.picture, picture.bitmap)
                 if (lively && size == sizes.first()) looks.put(id, picture.bitmap)
@@ -282,6 +283,14 @@ object Updater {
             setContentDescription(R.id.zone, zone.label)
             setOnClickPendingIntent(R.id.zone, tap)
         }
+
+    /** The size of a placed widget's tile the way the phone is held, or null while the launcher has not told it. */
+    fun tile(context: Context, spec: WidgetSpec, id: Int): SizeF? {
+        val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
+        if (options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) <= 0) return null
+        val upright = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        return sizes(options, spec).run { if (upright) maxBy { it.height } else minBy { it.height } }
+    }
 
     /** The sizes the launcher shows the widget at, largest first. */
     @Suppress("DEPRECATION")

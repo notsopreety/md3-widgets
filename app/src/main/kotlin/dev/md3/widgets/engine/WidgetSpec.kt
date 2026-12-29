@@ -30,6 +30,8 @@ class WidgetSpec(
     /** For widgets whose size follows their content or settings. */
     val extent: (Pen.() -> Extent)? = null,
     val second: (Pen.() -> SecondHand?)? = null,
+    /** What it does with a tile of another shape. */
+    val flow: Flow = Flow.SPREAD,
     /** Common settings that would change nothing on this widget. */
     without: Set<String> = emptySet(),
     val draw: Pen.() -> Unit,

@@ -1,5 +1,6 @@
 package dev.md3.widgets.clocks
 
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Extent
 import dev.md3.widgets.engine.Family
 import dev.md3.widgets.engine.Pen
@@ -41,7 +42,7 @@ internal fun Pen.drawQuote(top: Float) {
 
 // CookieClock
 val CookieClock = WidgetSpec(
-    "clock_cookie", "Cookie", ANALOG,
+    "clock_cookie", "Cookie", ANALOG, flow = Flow.WHOLE,
     own = listOf(
         choice("backgroundStyle", "Shape", "cookie", "cookie" to "Cookie", "sine" to "Sine", "shape" to "Shape", group = "Face"),
         range("sides", "Sides", 14, 3, 24, 1, group = "Face") { it.choice("backgroundStyle") != "shape" },
@@ -157,7 +158,7 @@ private fun Pen.cookieDate(style: String) {
 
 // DialClock
 val DialClock = WidgetSpec(
-    "clock_dial", "Dial", ANALOG,
+    "clock_dial", "Dial", ANALOG, flow = Flow.WHOLE,
     own = listOf(
         toggle("showTicks", "Ticks", group = "Face"),
         toggle("showNumberRing", "Numbers", false, "Face"),

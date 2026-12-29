@@ -1,6 +1,7 @@
 package dev.md3.widgets.clocks
 
 import android.graphics.Path
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Extent
 import dev.md3.widgets.engine.Family
 import dev.md3.widgets.engine.Rounding
@@ -20,7 +21,7 @@ val NagasakiClock = WidgetSpec(
     val one = set.bool("monochrome")
     val tones = if (one) List(4) { colors.text } else listOf(colors.text, colors.accent, colors.subtext, colors.onAccent)
     val digits = (at.hours + at.minutes).map(Char::toString)
-    val outline = Path().apply { addRoundRect(0f, 0f, width, height, Rounding.LARGE, Rounding.LARGE, Path.Direction.CW) }
+    val outline = rounded(0f, 0f, width, height, Rounding.LARGE)
     clipped(outline) {
         var x = cx - (digits.sumOf { measure(it, NAGASAKI).toDouble() }.toFloat() + 12) / 2
         digits.forEachIndexed { i, digit ->
@@ -31,7 +32,7 @@ val NagasakiClock = WidgetSpec(
 
 // NagasakiTextClock
 val NagasakiText = WidgetSpec(
-    "nagasaki_text", "Nagasaki text", CHARACTER,
+    "nagasaki_text", "Nagasaki text", CHARACTER, flow = Flow.WHOLE,
     extent = { Extent(maxOf(240f, measure(at.hours + at.minutes, NAGASAKI)), 240f) },
     without = WidgetSpec.BACKGROUND,
 ) {

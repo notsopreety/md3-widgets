@@ -1,5 +1,6 @@
 package dev.md3.widgets.weather
 
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Pen
 import dev.md3.widgets.engine.Rounding
 import dev.md3.widgets.engine.Shapes
@@ -21,7 +22,7 @@ private fun Pen.face(name: String, x: Float, y: Float, size: Float, color: Int, 
 }
 
 // WeatherWidget
-val ShapeWeather = weather("weather_default", "Slanted pill", own = listOf(INNER)) { w ->
+val ShapeWeather = weather("weather_default", "Slanted pill", flow = Flow.WHOLE, own = listOf(INNER)) { w ->
     shadowed(shadows) { face("Pill", 0f, 0f, 240f, colors.card) }
     text("${w.temperature}°", plain(88f, bold = true), colors.accent, 212f, 36f, 1f)
     weatherIcon(w.sky.icon(), 18f, 92f, 130f)
@@ -88,7 +89,7 @@ val CardWeather = weather("weather_card", "Card") { w ->
 }
 
 // WeatherIconWidget
-val IconWeather = weather("weather_icon", "Icon", own = listOf(shapeSetting("Cookie9Sided"), INNER)) { w ->
+val IconWeather = weather("weather_icon", "Icon", flow = Flow.WHOLE, own = listOf(shapeSetting("Cookie9Sided"), INNER)) { w ->
     shadowed(shadows) { face(set.choice("backgroundShape"), 0f, 0f, 240f, colors.card) }
     weatherIcon(w.sky.icon(), 65f, 65f, 110f)
 }
@@ -101,7 +102,7 @@ val PillWeather = weather("weather_pill", "Pill", 240f, 120f) { w ->
 }
 
 // WeatherCircleWidget
-val CircleWeather = weather("weather_circle", "Cookie in a circle", own = listOf(INNER)) { w ->
+val CircleWeather = weather("weather_circle", "Cookie in a circle", flow = Flow.WHOLE, own = listOf(INNER)) { w ->
     shadowed(shadows) { circle(cx, cy, 120f, tint(colors.pillBg)) }
     face("Cookie12Sided", 12f, 12f, 216f, colors.card, 20f, 0.4f)
     val style = plain(17f)

@@ -3,6 +3,7 @@ package dev.md3.widgets.phone
 import android.graphics.Matrix
 import android.graphics.Path
 import androidx.core.graphics.PathParser
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Action
 import dev.md3.widgets.engine.Battery
 import dev.md3.widgets.engine.Device
@@ -29,7 +30,6 @@ import dev.md3.widgets.engine.image
 import dev.md3.widgets.engine.mix
 import dev.md3.widgets.engine.mono
 import dev.md3.widgets.engine.plain
-import dev.md3.widgets.engine.rounded
 import dev.md3.widgets.engine.toggle
 import kotlin.math.roundToInt
 
@@ -38,17 +38,17 @@ import kotlin.math.roundToInt
  * computer and the phone linked to it is, on a phone, about the phone itself.
  */
 
-private fun battery(id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), opens: Opens = Opens.BATTERY, draw: Pen.(Battery) -> Unit) =
-    WidgetSpec(id, name, width = width, height = height, own = own, needs = setOf(Need.BATTERY), requires = Need.BATTERY, pace = Pace.NEWS, opens = opens) {
+private fun battery(id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), opens: Opens = Opens.BATTERY, flow: Flow = Flow.SPREAD, draw: Pen.(Battery) -> Unit) =
+    WidgetSpec(id, name, width = width, height = height, own = own, needs = setOf(Need.BATTERY), requires = Need.BATTERY, pace = Pace.NEWS, opens = opens, flow = flow) {
         draw(at.status[Need.BATTERY] ?: Need.BATTERY.sample(at.now))
     }
 
 private fun bluetooth(
     id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), extent: (Pen.() -> Extent)? = null,
-    draw: Pen.(Device) -> Unit,
+    flow: Flow = Flow.SPREAD, draw: Pen.(Device) -> Unit,
 ) = WidgetSpec(
     id, name, width = width, height = height, own = own, needs = setOf(Need.BLUETOOTH), requires = Need.BLUETOOTH, pace = Pace.NEWS,
-    opens = Opens.BLUETOOTH, extent = extent,
+    opens = Opens.BLUETOOTH, extent = extent, flow = flow,
 ) { draw((at.status[Need.BLUETOOTH] ?: Need.BLUETOOTH.sample(at.now)).first()) }
 
 /** Not every device says how full it is. */
@@ -69,7 +69,7 @@ val EarbudsDevice = bluetooth("bluetooth_battery", "Earbuds") { device ->
 
 // BluetoothHeadphoneWidget
 val HeadphoneDevice = bluetooth(
-    "bluetooth_headphone", "Headphones", 120f, 240f, own = listOf(toggle("halfSize", "Half size")),
+    "bluetooth_headphone", "Headphones", 120f, 240f, flow = Flow.CENTRE, own = listOf(toggle("halfSize", "Half size")),
     extent = { if (set.bool("halfSize")) Extent(120f, 240f) else Extent(240f, 492f) },
 ) { device ->
     val half = set.bool("halfSize")
@@ -94,7 +94,7 @@ val PhoneBattery = battery("mobile_battery", "Phone") { battery ->
 
 // BluetoothHeadphoneCookieWidget
 val HeadphoneCookieDevice = bluetooth(
-    "bluetooth_headphone_cookie", "Headphones on a cookie",
+    "bluetooth_headphone_cookie", "Headphones on a cookie", flow = Flow.WHOLE,
     own = listOf(
         choice(
             "materialShape", "Shape", "Cookie12Sided", "Cookie12Sided" to "12-sided cookie", "Cookie9Sided" to "9-sided cookie",
@@ -137,9 +137,9 @@ private fun Pen.rows(): List<Row> {
 }
 
 /** These work without the Bluetooth permission and then show the phone alone. */
-private fun list(id: String, name: String, width: Float = 240f, extent: (Pen.() -> Extent)? = null, draw: Pen.() -> Unit) = WidgetSpec(
+private fun list(id: String, name: String, width: Float = 240f, extent: (Pen.() -> Extent)? = null, flow: Flow = Flow.SPREAD, draw: Pen.() -> Unit) = WidgetSpec(
     id, name, width = width, needs = setOf(Need.BATTERY, Need.BLUETOOTH), requires = Need.BATTERY, pace = Pace.NEWS, opens = Opens.BLUETOOTH,
-    extent = extent, draw = draw,
+    extent = extent, flow = flow, draw = draw,
 )
 
 // BluetoothFillCardsWidget

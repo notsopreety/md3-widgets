@@ -43,7 +43,7 @@ private fun Pen.text(day: LocalDate, pattern: String) = day.format(DateTimeForma
 // PersonAvatar
 private fun Pen.face(person: Person, x: Float, y: Float, size: Float) {
     if (person.photo != null) {
-        clipped(Path().apply { addCircle(x + size / 2, y + size / 2, size / 2, Path.Direction.CW) }) { image(person.photo, x, y, size, size) }
+        clipped(disk(x + size / 2, y + size / 2, size / 2)) { image(person.photo, x, y, size, size) }
         return
     }
     val tone = abs(person.name.fold(0) { hash, letter -> hash * 31 + letter.code } % 4)
@@ -136,10 +136,10 @@ val Holiday = about("people_holiday", "Next holiday", Need.HOLIDAY, opens = Open
     listOf(0.28f, 0.72f).forEach { circle(18 + 110 * it, 28f, 4f, colors.card) }
     text("${day.dayOfMonth}", Type(72f, 640, 75, 100), colors.text, 73f, 46f, 0.5f)
     if (days == 0) center("Today", Type(28f, 300, 110, 100), colors.accent, 185f, 80f) else {
-        val big = Type(48f, 300, 110, 100)
+        val big = fit("$days", Type(48f, 300, 110, 100), 86f, 100f, 20f)
         val small = Type(12f, 500, 100, 100, slnt = -10)
         val top = 80 - (big.height - 6 + small.height) / 2
-        text("$days", fit("$days", big, 86f, 100f, 20f), colors.text, 142f, top)
+        text("$days", big, colors.text, 142f, top)
         text(if (days == 1) "day to go" else "days to go", small, colors.subtext, 142f, top + big.height - 6)
     }
     val name = Type(19f, 760, 85, 100)

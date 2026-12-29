@@ -7,9 +7,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.util.Log
 import dev.md3.widgets.engine.Moment
+import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Renderer
 import dev.md3.widgets.engine.Setting
 import dev.md3.widgets.engine.Status
+import dev.md3.widgets.engine.Track
 import dev.md3.widgets.engine.Values
 import dev.md3.widgets.engine.WidgetSpec
 import dev.md3.widgets.engine.Samples
@@ -24,12 +26,14 @@ import kotlinx.coroutines.launch
  * Draws every widget with sample data and logs how long each takes.
  *
  *     adb shell am broadcast -n dev.md3.widgets.debug/dev.md3.widgets.ExportReceiver \
- *         --ei size 480 --ez dark false [--es only clock_cookie --es set key=value,key=value]
+ *         --ei size 480 [--es tile 4x2] [--ez idle true] --ez dark false [--es only clock_cookie --es set key=value,key=value]
  */
 class ExportReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val size = intent.getIntExtra("size", 480)
         val dark = intent.getBooleanExtra("dark", false)
+        // The tile to fill, in cells; without it, each widget has the shape of its design.
+        val tile = intent.getStringExtra("tile")?.split('x')?.map { it.toFloat() }
         // Ids or categories, separated by commas.
         val only = intent.getStringExtra("only")?.split(',')
         val chosen = Category.entries.flatMap { c -> c.widgets.filter { only == null || c.name.lowercase() in only || it.id in only } }
@@ -38,7 +42,7 @@ class ExportReceiver : BroadcastReceiver() {
             .associate { it.substringBefore('=') to parse(it.substringAfter('=')) }
         val at = Moment(
             LocalDateTime.of(2026, 9, 16, 10, 8, 36), true, Locale.UK,
-            Samples.all(LocalDateTime.of(2026, 9, 16, 10, 8, 36)),
+            Samples.all(LocalDateTime.of(2026, 9, 16, 10, 8, 36)).let { if (intent.getBooleanExtra("idle", false)) it.with(Need.TRACK, Track.NONE) else it },
         )
         if (intent.getBooleanExtra("check", false)) return check(context, at, chosen)
         val out = File(context.filesDir, "export").apply { mkdirs() }
@@ -47,7 +51,9 @@ class ExportReceiver : BroadcastReceiver() {
             for (spec in chosen) {
                 val scale = size / 240f
                 val values = Values(spec.settings) { changes[it] }
-                fun draw() = Renderer.draw(context, spec, values, at, dark, (spec.width * scale).toInt(), (spec.height * scale).toInt())
+                // A cell of a usual phone is a little higher than wide.
+                val (w, h) = tile?.let { (across, down) -> across * 120f to down * 132f } ?: (spec.width to spec.height)
+                fun draw() = Renderer.draw(context, if (tile == null) spec else spec.forTile(w.toInt(), h.toInt()), values, at, dark, (w * scale).toInt(), (h * scale).toInt(), fill = tile != null)
                 try {
                     val t0 = System.nanoTime()
                     draw()
@@ -77,9 +83,9 @@ class ExportReceiver : BroadcastReceiver() {
         CoroutineScope(Updater.dispatcher).launch {
             var count = 0
             for (spec in widgets) {
-                fun draw(changes: Map<String, Any>, moment: Moment = at, width: Int = 120, height: Int = 120): Int? = try {
+                fun draw(changes: Map<String, Any>, moment: Moment = at, width: Int = 120, height: Int = 120, fill: Boolean = false): Int? = try {
                     count++
-                    val picture = Renderer.draw(context, spec, Values(spec.settings) { changes[it] }, moment, false, width, height)
+                    val picture = Renderer.draw(context, spec, Values(spec.settings) { changes[it] }, moment, false, width, height, fill = fill)
                     fun hash(bitmap: Bitmap?) = bitmap?.let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.contentHashCode() }
                     listOf(hash(picture.bitmap), hash(picture.second)).hashCode()
                 } catch (e: RuntimeException) {
@@ -111,7 +117,7 @@ class ExportReceiver : BroadcastReceiver() {
                 for (locale in listOf("de", "ar", "ja", "hi")) draw(emptyMap(), Moment(at.now, false, Locale.forLanguageTag(locale), at.status))
                 draw(emptyMap(), Moment(at.now.withHour(0).withMinute(0), false, Locale.US, Status()))
                 draw(emptyMap(), Moment(at.now.withMonth(2).withHour(23).withMinute(59), true, Locale.US, Status()))
-                for ((w, h) in listOf(1 to 1, 40 to 600, 600 to 40)) draw(mapOf("shadow" to true), at, w, h)
+                for ((w, h) in listOf(1 to 1, 40 to 600, 600 to 40, 300 to 150, 150 to 300, 200 to 200)) { draw(mapOf("shadow" to true), at, w, h); draw(emptyMap(), at, w, h, true) }
             }
             Log.i("Export", "$count pictures")
             Log.i("Export", "done")

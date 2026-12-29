@@ -10,7 +10,7 @@ import dev.md3.widgets.engine.toggle
 private val OPTIONS = listOf(NeuralKit.PLAIN, toggle("showCity", "City"))
 
 // NeuralWeatherWidget
-val NeuralWeather = weather("weather_neural", "Neural", 492f, own = OPTIONS, bleed = 12f, without = setOf("shadow")) { w ->
+val NeuralWeather = weather("weather_neural", "Neural", 492f, own = OPTIONS, bleed = 5f, without = setOf("shadow")) { w ->
     val kit = NeuralKit(this)
     kit.card()
     val edge = 330f
@@ -44,7 +44,7 @@ val NeuralWeather = weather("weather_neural", "Neural", 492f, own = OPTIONS, ble
 
 // NeuralSquareWeatherWidget
 val NeuralSquareWeather = weather(
-    "weather_neural_square", "Neural square", own = OPTIONS, bleed = 12f, without = setOf("shadow"),
+    "weather_neural_square", "Neural square", own = OPTIONS, bleed = 5f, without = setOf("shadow"),
 ) { w ->
     val kit = NeuralKit(this)
     kit.card()

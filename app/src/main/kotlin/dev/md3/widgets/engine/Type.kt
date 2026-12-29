@@ -38,9 +38,9 @@ data class Type(
         Family.ICON -> 1.1f to 0.1f
     }
 
-    /** Distance from the top of the line to the baseline. */
-    val ascent get() = metrics.first * size
-    val height get() = (metrics.first + metrics.second) * size
+    /** Distance from the top of the line to the baseline, in the text's own units. See [Pen.ascent]. */
+    val rise get() = metrics.first * size
+    val line get() = (metrics.first + metrics.second) * size
 }
 
 /**

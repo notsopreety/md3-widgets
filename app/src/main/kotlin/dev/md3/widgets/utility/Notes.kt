@@ -16,7 +16,6 @@ import dev.md3.widgets.engine.button
 import dev.md3.widgets.engine.fitted
 import dev.md3.widgets.engine.plain
 import dev.md3.widgets.engine.range
-import dev.md3.widgets.engine.rounded
 import java.time.Duration
 
 /* Ports of the shell's note, quote and mail widgets (ii-p3drovfx, GPL-3.0). The original's name is given above each one. */

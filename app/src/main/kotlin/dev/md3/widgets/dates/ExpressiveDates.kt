@@ -30,7 +30,7 @@ private fun Pen.summary(d: Dates, none: String): Triple<Char, String, String> {
 }
 
 // NeuralCalendarWidget
-val NeuralDate = events("calendar_neural", "Neural week", 492f, own = NEURAL, bleed = 12f, without = setOf("shadow")) { d ->
+val NeuralDate = events("calendar_neural", "Neural week", 492f, own = NEURAL, bleed = 5f, without = setOf("shadow")) { d ->
     val kit = NeuralKit(this)
     kit.card()
     val month = d.title("LLLL")
@@ -64,7 +64,7 @@ val NeuralDate = events("calendar_neural", "Neural week", 492f, own = NEURAL, bl
 }
 
 // NeuralSquareCalendarWidget
-val NeuralSquareDate = events("calendar_neural_square", "Neural day", own = NEURAL, bleed = 12f, without = setOf("shadow")) { d ->
+val NeuralSquareDate = events("calendar_neural_square", "Neural day", own = NEURAL, bleed = 5f, without = setOf("shadow")) { d ->
     val kit = NeuralKit(this)
     kit.card()
     val month = d.title("LLL")
@@ -300,10 +300,11 @@ val ShapesDate = date(
     card()
     val left = 492 - 270 * 0.74f
     val top = 240 - 270 * 0.74f
-    masked(Path().apply { addRoundRect(0f, 0f, width, height, 24f, 24f, Path.Direction.CW) }) {
+    // The number stays on its shape, and both in the corner.
+    masked(rounded(0f, 0f, width, height, 24f)) { still(492f, 240f) {
         shape(set.choice("dayShape"), left, top, 270f, colors.accent)
-    }
-    center("${d.today.dayOfMonth}", Type(124f, 860, 30, 100, 144), colors.onAccent, (left + 492) / 2, (top + 240) / 2)
+        center("${d.today.dayOfMonth}", Type(124f, 860, 30, 100, 144), colors.onAccent, (left + 492) / 2, (top + 240) / 2)
+    } }
     val word = d.text("EEEE").uppercase(at.locale)
     text(word, fit(word, Type(72f, 900, 112, 100, 144), 250f, 84f, 28f), colors.text, 22f, 100f, 0f, 1f)
     monthChip(d, Type(19f, 650, 100, 100), 108f, 38f, 30f, centred = false)

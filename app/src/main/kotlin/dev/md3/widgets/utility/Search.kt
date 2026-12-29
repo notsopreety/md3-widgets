@@ -1,5 +1,6 @@
 package dev.md3.widgets.utility
 
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Extent
 import dev.md3.widgets.engine.JOINED
 import dev.md3.widgets.engine.Launch
@@ -20,11 +21,11 @@ import dev.md3.widgets.engine.plain
 /* Ports of the shell's search and shortcut widgets (ii-p3drovfx, GPL-3.0). The original's name is given above each one. */
 
 /** A bar as wide as its setting says. */
-private fun bar(id: String, name: String, width: Float, height: Float, own: List<Setting>, draw: Pen.() -> Unit) = WidgetSpec(
+private fun bar(id: String, name: String, width: Float, height: Float, own: List<Setting>, flow: Flow = Flow.SPREAD, draw: Pen.() -> Unit) = WidgetSpec(
     id, name, width = width, height = height,
     own = own + choice("aspectRatio", "Length", "0.5x2", "0.5x2" to "Short", "2x1" to "Medium", "3x1" to "Long", "4x1" to "Full"),
     pace = Pace.DAY, opens = Opens.SEARCH,
-    extent = { Extent(mapOf("2x1" to 480f, "3x1" to 720f, "4x1" to 960f)[set.choice("aspectRatio")] ?: 340f, 60f) }, draw = draw,
+    extent = { Extent(mapOf("2x1" to 480f, "3x1" to 720f, "4x1" to 960f)[set.choice("aspectRatio")] ?: 340f, 60f) }, flow = flow, draw = draw,
 )
 
 private fun Pen.pick(key: String) = Launch.of(set.choice(key))

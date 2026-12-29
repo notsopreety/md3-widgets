@@ -1,5 +1,6 @@
 package dev.md3.widgets.weather
 
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Moment
 import dev.md3.widgets.engine.Mood
 import dev.md3.widgets.engine.Need
@@ -26,10 +27,10 @@ internal val SHAPES = listOf(
 /** A widget that is about the weather and nothing else. A tap asks for a new report. */
 internal fun weather(
     id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(),
-    bleed: Float = 0f, without: Set<String> = emptySet(), draw: Pen.(Weather) -> Unit,
+    bleed: Float = 0f, without: Set<String> = emptySet(), flow: Flow = Flow.SPREAD, draw: Pen.(Weather) -> Unit,
 ) = WidgetSpec(
     id, name, width = width, height = height, own = own, bleed = bleed, without = without,
-    needs = setOf(Need.WEATHER), requires = Need.WEATHER, pace = Pace.QUARTER, opens = Opens.WEATHER,
+    needs = setOf(Need.WEATHER), requires = Need.WEATHER, pace = Pace.QUARTER, opens = Opens.WEATHER, flow = flow,
 ) { draw(at.status.weather ?: Samples.weather) }
 
 internal fun Pen.isNight(w: Weather) = daylight(at, w) !in 0f..1f

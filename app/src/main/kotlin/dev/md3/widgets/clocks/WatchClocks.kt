@@ -2,6 +2,7 @@ package dev.md3.widgets.clocks
 
 import androidx.core.graphics.withScale
 import android.graphics.Color
+import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Family
 import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Pen
@@ -44,7 +45,7 @@ private fun Pen.shortTicks(radius: Float, color: Int, long: Float, short: Float,
 
 // ConcentricClockWidget
 val ConcentricClock = WidgetSpec(
-    "concentric_clock", "Concentric", WATCH, needs = setOf(Need.WEATHER, Need.STATUS),
+    "concentric_clock", "Concentric", WATCH, flow = Flow.WHOLE, needs = setOf(Need.WEATHER, Need.STATUS),
     own = listOf(
         choice(
             "dialStyle", "Dial", "concentric", "concentric" to "Concentric", "outer_only" to "Outer ring",
@@ -282,7 +283,7 @@ private fun Pen.clockTime(minutes: Int): String {
 
 // WearOSClockWidget
 val WearOsClock = WidgetSpec(
-    "clock_wearos", "Wear OS", WATCH, needs = setOf(Need.WEATHER, Need.STATUS),
+    "clock_wearos", "Wear OS", WATCH, flow = Flow.WHOLE, needs = setOf(Need.WEATHER, Need.STATUS),
     own = listOf(
         toggle("showBezelRing", "Bezel", group = "Face"),
         toggle("showOuterNumbers", "Outer numbers", group = "Face"),
@@ -403,7 +404,7 @@ private val SIDES = arrayOf("weather" to "Weather", "battery" to "Battery", "mem
 
 // WearOSArcClock
 val WearOsArcClock = WidgetSpec(
-    "wearos_arc_clock", "Wear OS arc", WATCH, needs = setOf(Need.WEATHER, Need.STATUS),
+    "wearos_arc_clock", "Wear OS arc", WATCH, flow = Flow.WHOLE, needs = setOf(Need.WEATHER, Need.STATUS),
     own = listOf(
         toggle("enableBackgroundPattern", "Dotted background", group = "Face"),
         toggle("blackBackground", "Black background", false, "Face"),

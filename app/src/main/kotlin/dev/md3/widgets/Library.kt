@@ -12,6 +12,8 @@ import dev.md3.widgets.photo.*
 import dev.md3.widgets.utility.*
 import dev.md3.widgets.weather.*
 import dev.md3.widgets.wellbeing.*
+import kotlin.math.abs
+import kotlin.math.ln
 
 /**
  * Every widget of the app, in the order the gallery shows them. The second text is added to a
@@ -70,6 +72,19 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
 }
 
 val Library: List<WidgetSpec> = Category.entries.flatMap { it.widgets }
+
+/** The same widget, designed for tiles of different shapes. They have the same settings. */
+private val Families = listOf(
+    listOf(NeuralPlayer, NeuralSquarePlayer, NeuralTallPlayer), listOf(NeuralWeather, NeuralSquareWeather), listOf(NeuralDate, NeuralSquareDate),
+    listOf(NeuralClock, NeuralTallClock), listOf(Notes, NotesWide), listOf(Inbox, InboxWide), listOf(Shelf, ShelfWide, ShelfTall),
+    listOf(GithubWide, GithubTall), listOf(TodoBoard, TodoColumn), listOf(DeviceList, SmallDeviceList),
+).flatMap { family -> family.map { it to family } }.toMap()
+
+/** The design to draw this widget with on a tile of [width] × [height]: its own, or a relative that has more of its shape. */
+fun WidgetSpec.forTile(width: Int, height: Int): WidgetSpec {
+    fun strain(spec: WidgetSpec) = abs(ln(width.toFloat() / height * spec.height / spec.width))
+    return Families[this]?.minBy { if (it === this) strain(it) - 0.1f else strain(it) } ?: this
+}
 
 private val byId = Library.associateBy { it.id }
 

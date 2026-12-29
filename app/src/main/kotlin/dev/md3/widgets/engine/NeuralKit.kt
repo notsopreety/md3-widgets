@@ -22,7 +22,7 @@ class NeuralKit(val pen: Pen) {
         val surface = pen.tint(if (standard) mix(low, c.accent, if (c.dark) 0.90f else 0.94f) else c.card)
         val light = if (c.dark) mix(c.onAccent, c.accent, 0.78f) else c.accent
         val dots = if (c.dark) c.accent else c.onAccent
-        Neural.card(pen, pen.width, pen.height, Rounding.VERY_LARGE, surface, light, dots)
+        pen.whole { w, h -> Neural.card(pen, w, h, Rounding.VERY_LARGE, surface, light, dots) }
     }
 
     fun tile(x: Float, y: Float, w: Float, h: Float, radius: Float, primary: Boolean,
@@ -35,11 +35,12 @@ class NeuralKit(val pen: Pen) {
     /** A small rounded label with an icon. Returns its width; [room] is the most it may take. */
     fun pill(label: String, symbol: Char?, x: Float, y: Float, color: Int, fill: Int, room: Float = 1000f): Float {
         val style = Type(13f, 550, 100, 100)
-        val start = if (symbol == null) 11f else 31f
-        val shown = pen.elide(label, style, room - start - 11)
-        val wide = start + pen.measure(shown, style) + 11
+        val by = 1 / pen.ease.kx
+        val start = (if (symbol == null) 11f else 31f) * by
+        val shown = pen.elide(label, style, room - start - 11 * by)
+        val wide = start + pen.measure(shown, style) + 11 * by
         pen.rect(x, y, wide, 28f, 14f, fill)
-        if (symbol != null) pen.icon(symbol, 16f, color, x + 18, y + 14)
+        if (symbol != null) pen.icon(symbol, 16f, color, x + 18 * by, y + 14)
         pen.text(shown, style, color, x + start, y + 14, 0f, 0.5f)
         return wide
     }
