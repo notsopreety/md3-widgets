@@ -1,5 +1,6 @@
 package dev.md3.widgets.widget
 
+import dev.md3.widgets.photo.Photos
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -12,7 +13,7 @@ abstract class WidgetProvider(private val spec: WidgetSpec) : AppWidgetProvider(
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         Updater.placed(context).putAll(ids.associateWith { spec })
         draw(context, ids)
-        planJobs(context)
+        Sources.plan(context)
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
@@ -21,8 +22,9 @@ abstract class WidgetProvider(private val spec: WidgetSpec) : AppWidgetProvider(
     override fun onDeleted(context: Context, ids: IntArray) {
         ids.forEach(Updater.placed(context)::remove)
         WidgetStore.delete(context, ids)
+        Photos.clean(context)
         draw(context, IntArray(0))
-        planJobs(context)
+        Sources.plan(context)
     }
 
     override fun onRestored(context: Context, oldIds: IntArray, newIds: IntArray) = WidgetStore.move(context, oldIds, newIds)

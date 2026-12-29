@@ -39,7 +39,7 @@ internal class Dates(private val pen: Pen) {
     val today: LocalDate = at.now.toLocalDate()
 
     /** Null when the calendar may not be read. */
-    val agenda: List<Event>? = at.status.agenda
+    val agenda: List<Event>? = at.status[Need.AGENDA]
 
     fun text(day: LocalDate, pattern: String): String = day.format(DateTimeFormatter.ofPattern(pattern, at.locale)).replace(".", "")
 

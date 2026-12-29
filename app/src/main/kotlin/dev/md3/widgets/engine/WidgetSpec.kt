@@ -20,9 +20,9 @@ class WidgetSpec(
     val width: Float = 240f,
     val height: Float = 240f,
     own: List<Setting> = emptyList(),
-    val needs: Set<Need> = emptySet(),
+    val needs: Set<Need<*>> = emptySet(),
     /** The one thing without which there is nothing to draw; the user is told how to supply it. */
-    val requires: Need? = null,
+    val requires: Need<*>? = null,
     val pace: Pace = Pace.MINUTE,
     val opens: Opens = Opens.CLOCK,
     /** Room around the design size for light that spills over the edge. */
@@ -35,8 +35,8 @@ class WidgetSpec(
     val draw: Pen.() -> Unit,
 ) {
     val settings: List<Setting> = own + Common.filter { it.key !in without } + Setting.Choice(
-        "tap", "When tapped", Action.OPEN,
-        listOf(Action.OPEN to opens.label, "settings" to "Customise", "none" to "Nothing"), "Behaviour",
+        "tap", "When tapped", if (opens == Opens.NOTHING) Action.SETTINGS else Action.OPEN,
+        listOfNotNull((Action.OPEN to opens.label).takeIf { opens != Opens.NOTHING }, Action.SETTINGS to "Customise", "none" to "Nothing"), "Behaviour",
     )
 
     companion object {

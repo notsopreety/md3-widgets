@@ -42,7 +42,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import dev.md3.widgets.R
@@ -144,6 +149,31 @@ fun GroupRow(
     subtitle: String,
     shape: RoundedPolygon,
     onClick: (() -> Unit)? = null,
+) = GroupRow(title, subtitle, onClick) {
+    ShapeBadge(shape, MaterialTheme.colorScheme.secondaryContainer, Modifier.size(48.dp), icon, 24.dp)
+}
+
+/** The same with a symbol of the widgets' icon font. */
+@Composable
+fun GroupRow(symbol: Char, title: String, subtitle: String, shape: RoundedPolygon, onClick: (() -> Unit)? = null) =
+    GroupRow(title, subtitle, onClick) {
+        Box(Modifier.size(48.dp).clip(shape.toShape()).background(MaterialTheme.colorScheme.secondaryContainer), Alignment.Center) {
+            Text(symbol.toString(), color = MaterialTheme.colorScheme.onSecondaryContainer, fontSize = 24.sp, fontFamily = symbolFont())
+        }
+    }
+
+@Composable
+fun symbolFont(): FontFamily {
+    val assets = LocalContext.current.assets
+    return remember { FontFamily(Font("fonts/material_symbols.ttf", assets)) }
+}
+
+@Composable
+private fun GroupRow(
+    title: String,
+    subtitle: String,
+    onClick: (() -> Unit)?,
+    badge: @Composable () -> Unit,
 ) {
     val content = @Composable {
         Row(
@@ -151,7 +181,7 @@ fun GroupRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            ShapeBadge(shape, MaterialTheme.colorScheme.secondaryContainer, Modifier.size(48.dp), icon, 24.dp)
+            badge()
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(

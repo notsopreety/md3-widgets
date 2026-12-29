@@ -29,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import dev.md3.widgets.R
 import dev.md3.widgets.engine.Setting
 import dev.md3.widgets.engine.Values
+import dev.md3.widgets.widget.Setup
 import dev.md3.widgets.widget.WidgetStore
 import kotlin.math.roundToInt
 
@@ -71,9 +73,11 @@ class WidgetActions(
     val add: () -> Unit,
     val reset: () -> Unit,
     val put: (Setting, Any) -> Unit,
-    /** Null when nothing is missing. */
-    val allowCalendar: (() -> Unit)?,
-    val chooseCity: (() -> Unit)?,
+    /** Lets the user choose a picture for a setting. */
+    val pick: (Setting.Photo) -> Unit,
+    /** What the widget still lacks. */
+    val setups: List<Setup>,
+    val grant: (Setup) -> Unit,
 )
 
 /** The settings of one widget, built from its schema, under a preview that stays in view. */
@@ -135,13 +139,10 @@ private fun Options(scope: WidgetStore.Scope, values: Values, changed: Boolean, 
         modifier, contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         if (scope.widgetId == null) item(key = "add") { AddButton(actions.add) }
-        if (actions.chooseCity != null) item(key = "city") {
-            Hint(R.drawable.rounded_partly_cloudy_day_fill1, R.string.city_missing, R.string.city_missing_hint, actions.chooseCity)
+        actions.setups.forEach { setup ->
+            item(key = "setup/${setup.title}") { Hint(setup) { actions.grant(setup) } }
         }
-        if (actions.allowCalendar != null) item(key = "calendar") {
-            Hint(R.drawable.rounded_calendar_month, R.string.calendar_missing, R.string.calendar_missing_hint, actions.allowCalendar)
-        }
-        groups.forEach { (name, settings) -> group(name, settings, values, actions.put) }
+        groups.forEach { (name, settings) -> group(name, settings, values, actions) }
         if (changed) item(key = "reset") {
             TextButton(actions.reset, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 12.dp).animateItem()) {
                 Text(stringResource(R.string.reset))
@@ -150,7 +151,8 @@ private fun Options(scope: WidgetStore.Scope, values: Values, changed: Boolean, 
     }
 }
 
-private fun LazyListScope.group(name: String, settings: List<Setting>, values: Values, put: (Setting, Any) -> Unit) {
+private fun LazyListScope.group(name: String, settings: List<Setting>, values: Values, actions: WidgetActions) {
+    val put = actions.put
     item(key = "group/$name") { SectionHeader(name) }
     settings.forEachIndexed { i, setting ->
         item(key = setting.key, contentType = setting::class) {
@@ -164,6 +166,7 @@ private fun LazyListScope.group(name: String, settings: List<Setting>, values: V
                     is Setting.Toggle -> ToggleRow(setting, values.bool(setting.key)) { put(setting, it) }
                     is Setting.Choice -> ChoiceRow(setting, values.choice(setting.key)) { put(setting, it) }
                     is Setting.Range -> RangeRow(setting, values.int(setting.key)) { put(setting, it) }
+                    is Setting.Photo -> PhotoRow(setting, values.text(setting.key).isNotEmpty(), { actions.pick(setting) }) { put(setting, "") }
                     is Setting.Input -> InputRow(setting, values.text(setting.key)) { put(setting, it) }
                 }
             }
@@ -180,8 +183,8 @@ private fun AddButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun Hint(icon: Int, title: Int, text: Int, onClick: () -> Unit) = Box(Modifier.padding(top = 9.dp)) {
-    RowGroup { GroupRow(icon, stringResource(title), stringResource(text), MaterialShapes.Cookie9Sided, onClick) }
+private fun Hint(setup: Setup, onClick: () -> Unit) = Box(Modifier.padding(top = 9.dp)) {
+    RowGroup { GroupRow(setup.symbol, stringResource(setup.title), stringResource(setup.hint), MaterialShapes.Cookie9Sided, onClick) }
 }
 
 private val row = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
@@ -261,6 +264,15 @@ private fun RangeRow(setting: Setting.Range, value: Int, put: (Int) -> Unit) = C
             stateDescription = label
         },
     )
+}
+
+@Composable
+private fun PhotoRow(setting: Setting.Photo, chosen: Boolean, pick: () -> Unit, remove: () -> Unit) = Row(
+    row, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    Text(setting.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+    if (chosen) TextButton(remove, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.remove)) }
+    FilledTonalButton(pick, shapes = ButtonDefaults.shapes()) { Text(stringResource(if (chosen) R.string.change else R.string.choose)) }
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package dev.md3.widgets.clocks
 
+import androidx.core.graphics.withScale
 import android.graphics.Color
 import dev.md3.widgets.engine.Family
 import dev.md3.widgets.engine.Need
@@ -467,10 +468,7 @@ val WearOsArcClock = WidgetSpec(
     fun fan(label: String, size: Int, color: Int, i: Int, radius: Float, room: Float) = turned(middle + i * step) {
         val style = digits(size.toFloat(), true)
         val squeeze = min(1f, room / max(1f, measure(label, style)))
-        canvas.save()
-        canvas.scale(squeeze, 1f, cx, cy)
-        center(label, style, color, cx, cy - radius)
-        canvas.restore()
+        canvas.withScale(squeeze, 1f, cx, cy) { center(label, style, color, cx, cy - radius) }
     }
     for (i in -2..2) {
         val angle = middle + i * step

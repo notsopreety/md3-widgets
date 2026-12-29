@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The key to the user's home, and what only makes sense on this phone, stay out of backups. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="home.xml" />
+        <exclude domain="sharedpref" path="timers.xml" />
+        <exclude domain="sharedpref" path="steps.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="timers.xml" />
+        <exclude domain="sharedpref" path="steps.xml" />
+    </device-transfer>
+</data-extraction-rules>

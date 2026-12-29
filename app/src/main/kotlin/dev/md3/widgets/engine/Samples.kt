@@ -1,16 +1,66 @@
 package dev.md3.widgets.engine
 
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import androidx.core.graphics.createBitmap
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** Made-up contents, for the gallery while the real thing is not set up yet. Never shown on the home screen. */
 object Samples {
-    /** [status] with everything [spec] cannot do without. */
-    fun fill(status: Status, spec: WidgetSpec): Status = when (spec.requires) {
-        Need.WEATHER -> status.copy(weather = status.weather ?: weather, missing = emptyMap())
-        else -> status
-    }.let { if (Need.AGENDA in spec.needs && it.agenda == null) it.copy(agenda = agenda(LocalDate.now()), missing = emptyMap()) else it }
+    /** [status] with everything [spec] shows but does not have. */
+    fun fill(status: Status, spec: WidgetSpec, now: LocalDateTime = LocalDateTime.now()): Status =
+        spec.needs.fold(status) { full, need -> if (full[need] == null) fill(full, need, now) else full }
 
-    fun agenda(today: LocalDate): List<Event> {
+    private fun <T : Any> fill(status: Status, need: Need<T>, now: LocalDateTime) = status.with(need, need.sample(now))
+
+    /** Everything there is, for tests. */
+    fun all(now: LocalDateTime = LocalDateTime.now()) = with(Need) { listOf(STATUS, BATTERY, WEATHER, AGENDA, RESOURCES, BLUETOOTH, SWITCHES, TRACK, LYRICS, SCREEN, STEPS, WATER, PEOPLE, HOLIDAY, OCCASIONS) +
+        listOf(TASKS, NOTES, TIMERS, SHELF, MAIL, LIGHTS, GITHUB, TRANSLATION) }
+        .fold(Status()) { status, need -> fill(status, need, now) }
+
+    val phone = Phone(80, false, 46, 62, true, "Design review" to "11:00 - 12:30", "Alarm" to "Thu 07:00")
+    val battery = Battery("Pixel 11", 74, true, 95)
+    val bluetooth = listOf(Device("Pixel Buds Pro", 82, Sym.headphones, true), Device("Watch", 56, Sym.watch, false))
+    val switches = Switches(false, 60, false, true, true, "Pixel Buds Pro", Sym.headphones, true, false, false)
+
+    /** A made-up cover: evening sun over hills. Stands in for photos as well. */
+    val picture by lazy {
+        val size = 480
+        createBitmap(size, size).also { bitmap ->
+            val canvas = Canvas(bitmap)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            fun wash(top: Int, bottom: Int, from: Float) {
+                paint.shader = LinearGradient(0f, from, 0f, size.toFloat(), top, bottom, Shader.TileMode.CLAMP)
+            }
+            wash(0xFF3B2F63.toInt(), 0xFFF2A65A.toInt(), 0f)
+            canvas.drawPaint(paint)
+            paint.shader = null
+            paint.color = 0xFFFFE3B0.toInt()
+            canvas.drawCircle(size * 0.62f, size * 0.42f, size * 0.15f, paint)
+            fun hill(x: Float, y: Float, radius: Float, top: Int, bottom: Int) {
+                wash(top, bottom, size * (y - radius))
+                canvas.drawCircle(size * x, size * y, size * radius, paint)
+            }
+            hill(0.20f, 1.25f, 0.72f, 0xFFB65C5E.toInt(), 0xFF7A3B59.toInt())
+            hill(0.90f, 1.30f, 0.70f, 0xFF8C4560.toInt(), 0xFF4D2A50.toInt())
+            hill(0.45f, 1.62f, 0.85f, 0xFF4A2B52.toInt(), 0xFF231A38.toInt())
+        }
+    }
+
+    val track by lazy {
+        Track("Evening Light", "The Paper Hills", "Music", null, picture, 0xFFA5636A.toInt(), true, 83, 227, true, true, "Pixel Buds Pro", Sym.headphones)
+    }
+    val lyrics = Lyrics(
+        listOf("The day is almost done", "We walk home by the river", "Evening light on every window", "And nobody needs to hurry", "Let the city hum along"), 2,
+    )
+
+    private const val GB = 1024L * 1024 * 1024
+    val resources = Resources(0.38f, 1420, Amount(7 * GB, 12 * GB), Amount(GB, 4 * GB), Amount(158 * GB, 256 * GB), 74, true, 31f)
+
+    fun agenda(today: LocalDate = LocalDate.now()): List<Event> {
         fun event(day: Long, title: String, from: Int, to: Int) =
             today.plusDays(day).let { Event(title, it.atTime(from, 0), it.atTime(to, 30), false) }
         return listOf(
@@ -33,4 +83,64 @@ object Samples {
             ).mapIndexed { i, (low, high, sky) -> Weather.Day(today.plusDays(i.toLong()), low, high, sky) },
         )
     }
+
+    fun screen(now: LocalDateTime = LocalDateTime.now()): ScreenUse {
+        val apps = listOf("Browser" to 74, "Messages" to 48, "Music" to 41, "Maps" to 26, "Camera" to 17, "Notes" to 12)
+        val hours = listOf(0, 0, 0, 0, 0, 0, 4, 18, 26, 9, 12, 7, 31, 16, 8, 14, 11, 24, 22, 16, 0, 0, 0, 0).map { it * 60 }
+        val late = listOf(-25, 40, -10, 75, -45, 5, -15)
+        return ScreenUse(
+            apps.map { (name, minutes) -> AppUse(name.lowercase(), name, null, minutes * 60) }, hours, 246 * 60,
+            late.mapIndexed { i, by -> now.toLocalDate().minusDays(7L - i).atTime(23, 0).plusMinutes(by.toLong()) }, now.minusMinutes(32),
+        )
+    }
+
+    fun water(today: LocalDate = LocalDate.now()) =
+        Water(listOf(5, 7, 6, 8, 4, 8, 7).mapIndexed { i, n -> today.minusDays(i.toLong()) to n }.toMap())
+
+    private fun person(name: String) = Person(name, null, "")
+
+    fun people(today: LocalDate = LocalDate.now()): People {
+        fun birthday(name: String, days: Long, age: Long) = Occasion(0, name, today.plusDays(days).minusYears(age), true, person(name))
+        return People(
+            listOf(birthday("Mia Larsen", 6, 28), birthday("Jonas Weber", 19, 35), birthday("Ada Okafor", 37, 31), birthday("Leo Brandt", 52, 8)),
+            listOf("Mia Larsen", "Jonas Weber", "Ada Okafor", "Leo Brandt", "Sam Rivera", "Noor Haddad").map(::person),
+        )
+    }
+
+    fun holiday(today: LocalDate = LocalDate.now()) = Event("Public holiday", today.plusDays(12).atStartOfDay(), today.plusDays(12).atStartOfDay(), true)
+
+    fun occasions(today: LocalDate = LocalDate.now()) = listOf("Trip to Lisbon" to 23L, "Marathon" to 48L, "Anniversary" to 96L, "New flat" to 131L)
+        .mapIndexed { i, (title, days) -> Occasion(i.toLong(), title, today.plusDays(days), false) }
+
+    fun tasks(today: LocalDate = LocalDate.now()) = Tasks(
+        listOf(Task(1, "Book the train tickets", today), Task(2, "Water the plants", today.plusDays(1)), Task(3, "Call the dentist", null), Task(4, "Return the library books", null)), 2,
+    )
+
+    val notes = listOf(
+        Note(1, "Groceries", "- Oat milk\n- Lemons\n- Coffee beans\n- Bread"),
+        Note(2, "Ideas", "A shelf over the desk, with room for the plants and the speaker."),
+    )
+
+    fun timers(now: Long = System.currentTimeMillis()) = Timers(
+        listOf(Countdown(1, 600, now + 384_000, 0, true, false).let { it.copy(left = 384_000) }), Stopwatch(0, 83_420, 2),
+        Pomodoro(0, 16 * 60_000L + 24_000, 1, false, listOf(25, 5, 15, 4)),
+    )
+
+    val shelf by lazy { listOf(Item("", "Evening.webp", picture), Item("", "Invoice.pdf", null), Item("", "Train ticket.pdf", null), Item("", "Playlist.m3u", null)) }
+
+    fun mail(now: LocalDateTime = LocalDateTime.now()) = listOf(
+        Mail("Mia Larsen", "Photos from the weekend", now.minusMinutes(12)), Mail("City Library", "Two books are due soon", now.minusHours(2)),
+        Mail("Jonas Weber", "Re: Trip to Lisbon", now.minusHours(5)),
+    )
+
+    val lights = listOf(
+        Light("light.desk", "Desk lamp", true, 0.72f, 0xFFFFD9A0.toInt(), true), Light("light.sofa", "Sofa", true, 0.4f, 0xFFB79CFF.toInt(), true),
+        Light("light.hall", "Hall", false, 0f, 0xFFFFE6C4.toInt(), true),
+    )
+
+    fun contributions(today: LocalDate = LocalDate.now()) = kotlin.random.Random(7).let { dice ->
+        Contributions("octocat", List(371) { i -> if (dice.nextFloat() < 0.36f && i < 360) 0 else 1 + (dice.nextFloat() * dice.nextFloat() * 14).toInt() }, today)
+    }
+
+    val translation = Translation("en", "es", "Where is the nearest station?", "¿Dónde está la estación más cercana?")
 }

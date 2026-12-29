@@ -1,19 +1,17 @@
 package dev.md3.widgets.widget
 
-import android.app.job.JobInfo
-import android.app.job.JobParameters
-import android.app.job.JobScheduler
-import android.app.job.JobService
-import android.content.ComponentName
 import android.content.Context
-import android.net.Uri
-import android.util.Log
+import android.content.Intent
 import androidx.core.content.edit
+import androidx.core.net.toUri
+import dev.md3.widgets.R
+import dev.md3.widgets.SettingsActivity
+import dev.md3.widgets.engine.Action
+import dev.md3.widgets.engine.Missing
 import dev.md3.widgets.engine.Need
+import dev.md3.widgets.engine.Sym
 import dev.md3.widgets.engine.Weather
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -31,7 +29,7 @@ object WeatherStore {
     fun setCity(context: Context, city: String) {
         if (city.trim() == city(context)) return
         prefs(context).edit { clear().putString("query", city.trim()) }
-        WeatherJob.plan(context)
+        Sources.plan(context)
     }
 
     /** The last report, unless it is too old to be true. */
@@ -86,69 +84,18 @@ object WeatherStore {
         return true
     }
 
-    private fun get(address: String, vararg query: Pair<String, String>): JSONObject {
-        val uri = Uri.parse(address).buildUpon().apply { query.forEach { (k, v) -> appendQueryParameter(k, v) } }.build()
-        val connection = URL(uri.toString()).openConnection() as HttpURLConnection
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 15_000
-        try {
-            if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
-            return JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-        } finally {
-            connection.disconnect()
-        }
-    }
+    private fun get(address: String, vararg query: Pair<String, String>) =
+        JSONObject(web(address.toUri().buildUpon().apply { query.forEach { (k, v) -> appendQueryParameter(k, v) } }.build().toString()))
 }
 
-/** Fetches the weather about once an hour, while a widget that shows it is placed. */
-class WeatherJob : JobService() {
-    override fun onStartJob(params: JobParameters): Boolean {
-        Thread {
-            var retry = false
-            try {
-                WeatherStore.fetch(this)
-                Updater.refresh(this, { _, spec -> Need.WEATHER in spec.needs })
-            } catch (e: IOException) {
-                Log.i("WeatherJob", "No weather: ${e.message}")
-                retry = true
-            } catch (e: JSONException) {
-                Log.w("WeatherJob", "Unexpected answer", e)
-            }
-            jobFinished(params, retry)
-        }.start()
-        return true
-    }
+object WeatherSource : Source<Weather>(Need.WEATHER) {
+    override fun read(context: Context, scopes: List<WidgetStore.Scope>) = WeatherStore.latest(context)
 
-    override fun onStopJob(params: JobParameters) = true
+    override fun setup(context: Context) =
+        if (WeatherStore.city(context).isNotEmpty()) null
+        else Setup(Sym.location_on, R.string.need_city, R.string.need_city_hint, screen = Intent(context, SettingsActivity::class.java))
 
-    companion object {
-        private const val ID = 1
-        private const val NOW = 2
+    override fun missing(context: Context) = Missing(Sym.cloud_off, context.getString(R.string.need_network), Action.REFRESH)
 
-        /** Fetches once as soon as there is a network; the user asked by tapping a widget. */
-        fun now(context: Context) {
-            if (WeatherStore.city(context).isEmpty()) return
-            context.getSystemService(JobScheduler::class.java).schedule(
-                JobInfo.Builder(NOW, ComponentName(context, WeatherJob::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build(),
-            )
-        }
-
-        /** Starts or stops the hourly job to match what is placed. Cheap when nothing changed. */
-        fun plan(context: Context) {
-            val app = context.applicationContext
-            val jobs = app.getSystemService(JobScheduler::class.java)
-            val wanted = WeatherStore.city(app).isNotEmpty() && Updater.placed(app).values.any { Need.WEATHER in it.needs }
-            val planned = jobs.getPendingJob(ID) != null
-            if (wanted && !planned) {
-                jobs.schedule(
-                    JobInfo.Builder(ID, ComponentName(app, WeatherJob::class.java))
-                        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                        .setPeriodic(60 * 60 * 1000L)
-                        .build(),
-                )
-            } else if (!wanted && planned) {
-                jobs.cancel(ID)
-            }
-        }
-    }
+    override fun plan(context: Context, wanted: Boolean) = WebJob.Feed.WEATHER.plan(context, wanted && WeatherStore.city(context).isNotEmpty())
 }

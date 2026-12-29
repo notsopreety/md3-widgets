@@ -41,6 +41,14 @@ sealed interface Setting {
         override val visible: (Values) -> Boolean = { true },
     ) : Setting
 
+    /** A picture of the user's; stored is the name of the app's own copy. */
+    class Photo(
+        override val key: String,
+        override val label: String,
+        override val group: String = "",
+        override val visible: (Values) -> Boolean = { true },
+    ) : Setting
+
     class Input(
         override val key: String,
         override val label: String,

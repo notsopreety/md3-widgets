@@ -15,7 +15,6 @@ import dev.md3.widgets.engine.WidgetSpec
 import dev.md3.widgets.engine.Samples
 import dev.md3.widgets.widget.Updater
 import java.io.File
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -39,7 +38,7 @@ class ExportReceiver : BroadcastReceiver() {
             .associate { it.substringBefore('=') to parse(it.substringAfter('=')) }
         val at = Moment(
             LocalDateTime.of(2026, 9, 16, 10, 8, 36), true, Locale.UK,
-            Status(80, false, 46, 62, true, "Design review" to "11:00 - 12:00", "Alarm" to "Thu 07:00", Samples.weather, Samples.agenda(LocalDate.of(2026, 9, 16))),
+            Samples.all(LocalDateTime.of(2026, 9, 16, 10, 8, 36)),
         )
         if (intent.getBooleanExtra("check", false)) return check(context, at, chosen)
         val out = File(context.filesDir, "export").apply { mkdirs() }
@@ -92,6 +91,7 @@ class ExportReceiver : BroadcastReceiver() {
                         is Setting.Toggle -> listOf(true, false)
                         is Setting.Choice -> setting.options.map { it.first }
                         is Setting.Range -> listOf(setting.min, setting.max)
+                        is Setting.Photo -> listOf("", "missing.webp")
                         is Setting.Input -> listOf("", "Hello from the test")
                     }
                 }

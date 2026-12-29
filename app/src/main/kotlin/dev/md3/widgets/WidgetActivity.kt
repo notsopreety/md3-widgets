@@ -1,6 +1,6 @@
 package dev.md3.widgets
 
-import android.Manifest
+import android.content.ActivityNotFoundException
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
@@ -9,6 +9,9 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
+import dev.md3.widgets.engine.Setting
+import dev.md3.widgets.photo.Photos
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,9 +26,8 @@ import dev.md3.widgets.ui.theme.Md3WidgetsTheme
 import dev.md3.widgets.engine.Need
 import dev.md3.widgets.widget.Providers
 import dev.md3.widgets.widget.Updater
-import dev.md3.widgets.widget.CalendarSource
-import dev.md3.widgets.widget.planJobs
-import dev.md3.widgets.widget.WeatherStore
+import dev.md3.widgets.widget.Sources
+import dev.md3.widgets.widget.Setup
 import dev.md3.widgets.widget.WidgetStore
 import kotlinx.coroutines.delay
 
@@ -35,12 +37,38 @@ class WidgetActivity : ComponentActivity() {
     private var dirty = false
     private lateinit var scope: WidgetStore.Scope
 
-    private val calendar = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    private var asked = ""
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // After two refusals Android no longer asks; the app's system page is the only way left.
-        if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)) {
+        if (!granted && !shouldShowRequestPermissionRationale(asked)) {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
         }
         changed()
+    }
+
+    private var picking: Setting? = null
+    private val picker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val setting = picking ?: return@registerForActivityResult
+        if (uri != null) Photos.import(this, uri) { name ->
+            if (name == null) Toast.makeText(this, R.string.photo_failed, Toast.LENGTH_LONG).show()
+            else { WidgetStore.put(this, scope, setting, name); changed() }
+        }
+    }
+
+    /** Leads the user to what [setup] asks for. */
+    private fun grant(setup: Setup) {
+        val name = setup.permission
+        if (name != null) {
+            asked = name
+            permission.launch(name)
+        } else {
+            dirty = true
+            try {
+                startActivity(setup.screen)
+            } catch (_: ActivityNotFoundException) {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,7 +81,8 @@ class WidgetActivity : ComponentActivity() {
             Md3WidgetsTheme {
                 val current = version
                 val values = remember(current) { WidgetStore.values(this, scope) }
-                val wantsCalendar = Need.AGENDA in scope.spec.needs || scope.spec.id == "wearos_arc_clock" && values.choice("bottomComplication") == "calendar"
+                val calendar = scope.spec.id == "wearos_arc_clock" && values.choice("bottomComplication") == "calendar"
+                val needs = if (calendar) scope.spec.needs + Need.AGENDA else scope.spec.needs
                 WidgetScreen(
                     scope, values, current, remember(current) { WidgetStore.isChanged(this, scope) },
                     WidgetActions(
@@ -61,10 +90,9 @@ class WidgetActivity : ComponentActivity() {
                         add = ::add,
                         reset = { WidgetStore.reset(this, scope); changed() },
                         put = { setting, value -> WidgetStore.put(this, scope, setting, value); changed() },
-                        allowCalendar = { calendar.launch(Manifest.permission.READ_CALENDAR) }
-                            .takeIf { wantsCalendar && !CalendarSource.allowed(this) },
-                        chooseCity = { startActivity(Intent(this, SettingsActivity::class.java)) }
-                            .takeIf { Need.WEATHER in scope.spec.needs && WeatherStore.city(this).isEmpty() },
+                        pick = { picking = it; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        setups = remember(current) { Sources.of(needs).mapNotNull { it.setup(this) } },
+                        grant = ::grant,
                     ),
                 )
                 // The home screen follows once the user pauses, not at every step of a slider.
@@ -95,7 +123,7 @@ class WidgetActivity : ComponentActivity() {
         if (!dirty) return
         dirty = false
         Updater.refresh(this, { id, spec -> if (scope.widgetId == null) spec == scope.spec else id == scope.widgetId })
-        planJobs(this)
+        Sources.plan(this)
     }
 
     private fun add() {

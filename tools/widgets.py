@@ -22,7 +22,7 @@ declared = {}
 for file in KOTLIN.rglob("*.kt"):
     text = file.read_text()
     package = re.search(r"^package (\S+)", text, re.M)[1]
-    for match in re.finditer(r'^val (\w+) = \w+\(\s*"([a-z0-9_]+)",\s*"([^"]+)"([^{]*)', text, re.M):
+    for match in re.finditer(r'^val (\w+) = \w+\(\s*"([a-z0-9_]+)",\s*"([^"]+)"([^{]*?)(?=\{|\n\n|\nval )', text, re.M):
         kotlin, key, name, rest = match.groups()
         rest = rest.split("own =")[0]
         named = dict(re.findall(r"\b(width|height) = ([\d.]+)f", rest))

@@ -51,6 +51,11 @@ object WidgetStore {
         prefs.edit { keys.forEach(::remove) }
     }
 
+    /** The names of all photos any widget uses. */
+    fun photos(context: Context) = prefs(context).all.filterKeys { it.endsWith("/$PHOTO") }.values.toSet()
+
+    const val PHOTO = "photo"
+
     fun isChanged(context: Context, scope: Scope) = prefs(context).all.keys.any { it.startsWith(scope.prefix) }
 
     fun delete(context: Context, widgetIds: IntArray) {

@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only in debug builds: draws all widgets to files. Only adb may call it. -->
+<!-- Only in debug builds: draws widgets to files, and a silent player to test with. Only adb may call them. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <receiver
             android:name="dev.md3.widgets.ExportReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
+            android:name="dev.md3.widgets.PlayReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />
     </application>

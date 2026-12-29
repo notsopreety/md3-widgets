@@ -4,27 +4,6 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** What the phone knows, as far as the clocks show it. Null means unknown or not asked for. */
-data class Status(
-    /** Percent. */
-    val battery: Int? = null,
-    val charging: Boolean = false,
-    val memory: Int? = null,
-    val storage: Int? = null,
-    val online: Boolean = true,
-    /** Title and time of the next event today; the title says so when there is none. */
-    val event: Pair<String, String> = "" to "",
-    val alarm: Pair<String, String> = "" to "",
-    val weather: Weather? = null,
-    /** Everything from the start of the month to five weeks from now, by time. */
-    val agenda: List<Event>? = null,
-    /** Why something is missing, for the widgets that are about nothing else. */
-    val missing: Map<Need, Missing> = emptyMap(),
-)
-
-/** What to tell the user in place of a widget that has nothing to show yet. */
-data class Missing(val symbol: Char, val text: String, val action: String = Action.SETTINGS)
-
 /** The instant a clock is drawn at, with the texts nearly every clock needs. */
 class Moment(
     val now: LocalDateTime,

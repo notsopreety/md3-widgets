@@ -31,6 +31,33 @@
             android:importantForAccessibility="no" />
     </FrameLayout>
 
+    <!-- Running digits: counted by the launcher as well. Its font is the closest one every phone has. -->
+    <FrameLayout
+        android:id="@+id/live_box"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layoutDirection="ltr"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/live_line"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            tools:ignore="UselessParent">
+
+            <Chronometer
+                android:id="@+id/live"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-condensed"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+
     <!-- As large as the picture, so that buttons lie exactly on what is drawn. -->
     <FrameLayout
         android:id="@+id/zones"

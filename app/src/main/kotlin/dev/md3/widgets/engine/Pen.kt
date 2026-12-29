@@ -6,12 +6,14 @@ import android.graphics.BitmapFactory
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import androidx.core.graphics.createBitmap
@@ -26,12 +28,16 @@ import kotlin.math.sqrt
 
 /** The shell's corner radii. */
 object Rounding {
+    const val VERY_SMALL = 8f
     const val SMALL = 12f
     const val NORMAL = 17f
     const val WINDOW = 18f
     const val LARGE = 24f
     const val VERY_LARGE = 32f
 }
+
+/** Digits the launcher keeps counting. See [Pen.ticking]. */
+class Live(val x: Float, val baseline: Float, val size: Float, val color: Int, val end: Long, val down: Boolean, val centred: Boolean)
 
 /**
  * What a clock draws with. All numbers are the shell's design units; [scale] turns them into
@@ -155,6 +161,20 @@ class Pen(
         val wide = measure(text, style)
         val by = minOf(1f, maxWidth / wide, maxHeight / style.height)
         return style.copy(size = floor(style.size * by).coerceAtLeast(min))
+    }
+
+    /** Whether this is for the home screen, where [ticking] texts really tick. */
+    var placed = false
+    var live: Live? = null
+        private set
+
+    /**
+     * A text such as 4:59 that counts by the second towards [end], or up from it, in milliseconds
+     * since 1970. The launcher does the counting, in a font of its own; elsewhere [text] is drawn.
+     */
+    fun ticking(text: String, style: Type, color: Int, x: Float, baseline: Float, end: Long, down: Boolean, centred: Boolean = false) {
+        if (placed) live = Live(x, baseline, style.size * 0.84f, color, end, down, centred)
+        else baseline(text, style, color, x, baseline, if (centred) 0.5f else 0f)
     }
 
     /** Shortens a text that is too wide. */
@@ -383,6 +403,40 @@ class Pen(
         canvas.restoreToCount(saved)
     }
 
+    /** Lets [block] show only as much as [opacity] says along the way from ([x1], [y1]) to ([x2], [y2]). */
+    fun veiled(x1: Float, y1: Float, x2: Float, y2: Float, vararg opacity: Pair<Float, Float>, block: () -> Unit) {
+        val saved = canvas.saveLayer(null, null)
+        block()
+        val shader = LinearGradient(
+            x1, y1, x2, y2, opacity.map { Color.BLACK.alpha(it.second) }.toIntArray(), opacity.map { it.first }.toFloatArray(), Shader.TileMode.CLAMP,
+        )
+        canvas.drawPaint(fill(Color.BLACK).apply { this.shader = shader; xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+        canvas.restoreToCount(saved)
+    }
+
+    /** Keeps of the current layer as much as [opacity] says at each share of the way out from ([x], [y]). */
+    fun keep(x: Float, y: Float, rx: Float, ry: Float, vararg opacity: Pair<Float, Float>) {
+        val shader = RadialGradient(
+            x, y, rx, opacity.map { Color.BLACK.alpha(it.second) }.toIntArray(), opacity.map { it.first }.toFloatArray(), Shader.TileMode.CLAMP,
+        )
+        shader.setLocalMatrix(Matrix().apply { setScale(1f, ry / rx, x, y) })
+        canvas.drawPaint(fill(Color.BLACK).apply { this.shader = shader; xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+    }
+
+    /** Changes the colours of what [block] draws. */
+    fun filtered(filter: ColorFilter, block: () -> Unit) {
+        val saved = canvas.saveLayer(null, Paint().apply { colorFilter = filter })
+        block()
+        canvas.restoreToCount(saved)
+    }
+
+    /** A round gradient over the whole of what is clipped, [rx] by [ry] wide. */
+    fun glow(x: Float, y: Float, rx: Float, ry: Float, vararg stops: Pair<Float, Int>) {
+        val shader = RadialGradient(x, y, rx, stops.map { it.second }.toIntArray(), stops.map { it.first }.toFloatArray(), Shader.TileMode.CLAMP)
+        shader.setLocalMatrix(Matrix().apply { setScale(1f, ry / rx, x, y) })
+        canvas.drawPaint(fill(Color.BLACK).apply { this.shader = shader })
+    }
+
     /** A soft dark rim along the inside of a circle. */
     fun innerShadow(x: Float, y: Float, radius: Float, softness: Float, alpha: Float) {
         innerShadow(Path().apply { addCircle(x, y, radius, Path.Direction.CW) }, softness, alpha)
@@ -440,17 +494,31 @@ class Pen(
         stroke(points, thickness, indicator)
     }
 
-    /** A picture from the assets, or nothing if it is missing. */
+    /** A picture from the assets, or null if it is missing. */
+    fun asset(name: String): Bitmap? = pictures.getOrPut(name) {
+        try {
+            context.assets.open(name).use(BitmapFactory::decodeStream)
+        } catch (_: IOException) {
+            null
+        }
+    }
+
     fun picture(asset: String, x: Float, y: Float, size: Float) {
-        val bitmap = pictures.getOrPut(asset) {
-            try {
-                context.assets.open(asset).use(BitmapFactory::decodeStream)
-            } catch (_: IOException) {
-                null
-            }
-        } ?: return
-        box.set(x, y, x + size, y + size)
-        canvas.drawBitmap(bitmap, null, box, fill(Color.BLACK).apply { isFilterBitmap = true })
+        bitmap(asset(asset) ?: return, x, y, size, size)
+    }
+
+    fun bitmap(bitmap: Bitmap, x: Float, y: Float, w: Float, h: Float, alpha: Float = 1f) {
+        box.set(x, y, x + w, y + h)
+        canvas.drawBitmap(bitmap, null, box, fill(Color.BLACK.alpha(alpha)).apply { isFilterBitmap = true })
+    }
+
+    /** A straight gradient over a box, from ([x1], [y1]) to ([x2], [y2]). */
+    fun gradient(
+        x: Float, y: Float, w: Float, h: Float, x1: Float, y1: Float, x2: Float, y2: Float, vararg stops: Pair<Float, Int>, radius: Float = 0f,
+    ) {
+        val shader = LinearGradient(x1, y1, x2, y2, stops.map { it.second }.toIntArray(), stops.map { it.first }.toFloatArray(), Shader.TileMode.CLAMP)
+        box.set(x, y, x + w, y + h)
+        canvas.drawRoundRect(box, radius, radius, fill(Color.BLACK).apply { this.shader = shader })
     }
 
     fun weatherIcon(name: String, x: Float, y: Float, size: Float) {

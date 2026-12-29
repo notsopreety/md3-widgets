@@ -13,14 +13,14 @@ import kotlin.math.sqrt
  * A drawn widget. The second hand, if it has one, is a separate strip that turns around ([cx], [cy]).
  * The [zones] are in pixels here.
  */
-class Picture(val bitmap: Bitmap, val second: Bitmap?, val cx: Float, val cy: Float, val zones: List<Zone>)
+class Picture(val bitmap: Bitmap, val second: Bitmap?, val cx: Float, val cy: Float, val zones: List<Zone>, val live: Live?)
 
 object Renderer {
     /** The most pixels one widget may take; keeps a widget's update far below the system's limit. */
     private const val MAX_PIXELS = 1_000_000f
 
     /** Draws [spec] as large as it fits into [maxWidth] × [maxHeight] pixels. */
-    fun draw(context: Context, spec: WidgetSpec, values: Values, at: Moment, dark: Boolean, maxWidth: Int, maxHeight: Int): Picture {
+    fun draw(context: Context, spec: WidgetSpec, values: Values, at: Moment, dark: Boolean, maxWidth: Int, maxHeight: Int, placed: Boolean = false): Picture {
         // A black face needs the light texts of the dark palette, whatever the phone's mode is.
         val black = spec.settings.any { it.key == "useBlackBg" } && values.bool("useBlackBg")
         val night = black || when (values.choice("theme")) {
@@ -51,6 +51,7 @@ object Renderer {
         canvas.setMatrix(placement)
         val pen = pen(canvas, scale, size)
         pen.placement = placement
+        pen.placed = placed
         val missing = at.status.missing[spec.requires]
         if (missing == null) spec.draw(pen) else pen.notice(missing)
 
@@ -72,6 +73,7 @@ object Renderer {
         return Picture(
             bitmap, strip, ((hand?.cx ?: 0f) + quoteShift + room) * scale, ((hand?.cy ?: 0f) + room) * scale,
             pen.zones.map { it.copy(x = (it.x + room) * scale, y = (it.y + room) * scale, width = it.width * scale, height = it.height * scale) },
+            pen.live?.let { Live((it.x + room) * scale, (it.baseline + room) * scale, it.size * scale, it.color, it.end, it.down, it.centred) },
         )
     }
 }

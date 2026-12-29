@@ -12,6 +12,9 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.os.Bundle
+import android.view.Gravity
+import android.os.SystemClock
+import android.graphics.Bitmap
 import android.text.format.DateFormat
 import android.util.Log
 import android.util.SizeF
@@ -19,9 +22,13 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import dev.md3.widgets.R
+import dev.md3.widgets.spoken
 import dev.md3.widgets.ThemeMode
 import dev.md3.widgets.engine.Action
+import dev.md3.widgets.engine.Live
 import dev.md3.widgets.engine.Moment
+import dev.md3.widgets.engine.Need
+import dev.md3.widgets.engine.Pace
 import dev.md3.widgets.engine.Renderer
 import dev.md3.widgets.engine.Status
 import dev.md3.widgets.engine.WidgetSpec
@@ -39,6 +46,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
  */
 object Updater {
     private const val TAG = "Updater"
+    private const val DAY = 24 * 60L
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "widgets").apply { priority = Thread.NORM_PRIORITY - 1 } }
 
     /** The one thread that draws widgets, for previews too: fonts and shapes are cached without locks. */
@@ -56,19 +64,24 @@ object Updater {
         placed = map
     }
 
-    /** The local minute each widget was last drawn in. */
+    /** The local minute each widget was last drawn in, and what it showed. */
     private val drawn = ConcurrentHashMap<Int, Long>()
+    private val shown = ConcurrentHashMap<Int, Status>()
 
     private fun localMinute() = System.currentTimeMillis().let { (it + TimeZone.getDefault().getOffset(it)) / 60_000 }
 
     /** Redraws the widgets whose time has come. */
     fun tick(context: Context, done: () -> Unit) {
         val now = localMinute()
-        refresh(context, { id, spec -> drawn[id]?.let { it / spec.pace.minutes != now / spec.pace.minutes } ?: true }, done)
+        refresh(context, { id, spec -> drawn[id]?.let { it / spec.pace.minutes != now / spec.pace.minutes } ?: true }, true, done)
     }
 
-    /** Redraws all placed widgets, or those [which] picks, then runs [done]. */
-    fun refresh(context: Context, which: (Int, WidgetSpec) -> Boolean = { _, _ -> true }, done: () -> Unit = {}) {
+    /** Draws the widgets that show any of [needs] again, if something about it did change. */
+    fun news(context: Context, vararg needs: Need<*>, done: () -> Unit = {}) =
+        refresh(context, { _, spec -> needs.any { it in spec.needs } }, true, done)
+
+    /** Redraws all placed widgets, or those [which] picks, then runs [done]. [lazy] leaves out those that would look the same. */
+    fun refresh(context: Context, which: (Int, WidgetSpec) -> Boolean = { _, _ -> true }, lazy: Boolean = false, done: () -> Unit = {}) {
         val app = context.applicationContext
         worker.execute {
             try {
@@ -81,9 +94,13 @@ object Updater {
                     val dark = isNight(app)
                     val minute = localMinute()
                     for ((id, spec) in chosen) {
+                        val facts = at.status.only(spec.needs)
+                        val same = lazy && spec.pace == Pace.NEWS && shown[id] == facts && drawn[id]?.div(DAY) == minute / DAY
+                        if (same) continue
                         try {
                             manager.updateAppWidget(id, views(app, spec, id, at, dark, manager.getAppWidgetOptions(id)))
                             drawn[id] = minute
+                            shown[id] = facts
                         } catch (e: RuntimeException) {
                             // One widget the launcher rejects must not stop the clocks after it.
                             Log.w(TAG, "Could not update ${spec.id}", e)
@@ -96,7 +113,7 @@ object Updater {
         }
     }
 
-    fun moment(context: Context, scopes: List<WidgetStore.Scope>, status: Status = StatusSource.read(context, scopes)) =
+    fun moment(context: Context, scopes: List<WidgetStore.Scope>, status: Status = Sources.read(context, scopes)) =
         Moment(LocalDateTime.now(), DateFormat.is24HourFormat(context), context.resources.configuration.locales[0], status)
 
     /** The system's mode, even while the app itself is set to light or dark. */
@@ -118,10 +135,10 @@ object Updater {
             val density = context.resources.displayMetrics.density
             val width = (size.width * density).toInt().coerceAtLeast(1)
             val height = (size.height * density).toInt().coerceAtLeast(1)
-            val picture = Renderer.draw(context, spec, values, at, dark, width, height)
+            val picture = Renderer.draw(context, spec, values, at, dark, width, height, placed = true)
             return RemoteViews(context.packageName, R.layout.widget).apply {
                 setImageViewBitmap(R.id.picture, picture.bitmap)
-                setContentDescription(R.id.picture, context.getString(R.string.widget_reads, "${at.hours}:${at.minutes}", spec.name))
+                setContentDescription(R.id.picture, spec.spoken(at))
                 if (picture.second == null) {
                     setViewVisibility(R.id.second_box, View.GONE)
                 } else {
@@ -137,6 +154,7 @@ object Updater {
                 Taps.of(context, spec, id, Action(tap))?.let { setOnClickPendingIntent(R.id.widget, it) }
                 setViewLayoutWidth(R.id.zones, picture.bitmap.width.toFloat(), TypedValue.COMPLEX_UNIT_PX)
                 setViewLayoutHeight(R.id.zones, picture.bitmap.height.toFloat(), TypedValue.COMPLEX_UNIT_PX)
+                picture.live?.let { count(this, it, picture.bitmap); exact = true } ?: setViewVisibility(R.id.live_box, View.GONE)
                 removeAllViews(R.id.zones)
                 for (zone in picture.zones) {
                     val tap = Taps.of(context, spec, id, zone.action) ?: continue
@@ -149,6 +167,21 @@ object Updater {
         // each orientation; other pictures are drawn once and shrunk by the launcher.
         val largest = build(sizes.first())
         return if (exact && sizes.size > 1) RemoteViews(mapOf(sizes[0] to largest, sizes[1] to build(sizes[1]))) else largest
+    }
+
+    /** Puts a counter where the drawing left room for it. */
+    private fun count(views: RemoteViews, live: Live, picture: Bitmap) = views.run {
+        setViewVisibility(R.id.live_box, View.VISIBLE)
+        setViewLayoutWidth(R.id.live_box, picture.width.toFloat(), TypedValue.COMPLEX_UNIT_PX)
+        setViewLayoutHeight(R.id.live_box, picture.height.toFloat(), TypedValue.COMPLEX_UNIT_PX)
+        // The distance from the top of a line of Roboto to its baseline.
+        setViewLayoutMargin(R.id.live_line, RemoteViews.MARGIN_TOP, live.baseline - live.size * 0.927f, TypedValue.COMPLEX_UNIT_PX)
+        setViewLayoutMargin(R.id.live_line, RemoteViews.MARGIN_LEFT, if (live.centred) 2 * live.x - picture.width else live.x, TypedValue.COMPLEX_UNIT_PX)
+        setInt(R.id.live_line, "setGravity", if (live.centred) Gravity.CENTER_HORIZONTAL else Gravity.START)
+        setTextViewTextSize(R.id.live, TypedValue.COMPLEX_UNIT_PX, live.size)
+        setTextColor(R.id.live, live.color)
+        setChronometerCountDown(R.id.live, live.down)
+        setChronometer(R.id.live, SystemClock.elapsedRealtime() + live.end - System.currentTimeMillis(), null, true)
     }
 
     private fun zone(context: Context, zone: Zone, tap: PendingIntent) =
@@ -197,7 +230,8 @@ class TickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         // Without an action it is the alarm; everything else may have changed any widget.
+        if (intent.action != null) TimerStore.restore(context)
         if (intent.action == null) Updater.tick(context, pending::finish) else Updater.refresh(context, done = pending::finish)
-        planJobs(context)
+        Sources.plan(context)
     }
 }

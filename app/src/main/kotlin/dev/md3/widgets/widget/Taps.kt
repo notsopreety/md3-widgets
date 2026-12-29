@@ -2,19 +2,32 @@ package dev.md3.widgets.widget
 
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.provider.AlarmClock
+import android.media.audiofx.AudioEffect
+import android.net.Uri
 import android.provider.CalendarContract
+import android.provider.ContactsContract
+import android.provider.Settings
+import dev.md3.widgets.DeskActivity
+import dev.md3.widgets.HelperActivity
 import dev.md3.widgets.WidgetActivity
 import dev.md3.widgets.engine.Action
 import dev.md3.widgets.engine.Opens
+import dev.md3.widgets.engine.Setting
 import dev.md3.widgets.engine.WidgetSpec
 
 /** Turns the [Action]s the widgets name into something the launcher can send. */
 object Taps {
     private const val NAME = "name"
     private const val VALUE = "value"
+    private const val WIDGET = "widget"
+
+    /** Digital Wellbeing, where the phone has it. */
+    private const val WELLBEING = "android.settings.ACTION_DIGITAL_WELLBEING_SETTINGS"
 
     fun of(context: Context, spec: WidgetSpec, widgetId: Int, action: Action): PendingIntent? = when (action.name) {
         "none" -> null
@@ -22,10 +35,49 @@ object Taps {
         Action.OPEN -> when (spec.opens) {
             Opens.CLOCK -> activity(context, widgetId, Intent(AlarmClock.ACTION_SHOW_ALARMS))
             Opens.WEATHER -> of(context, spec, widgetId, Action(Action.REFRESH))
+            Opens.BATTERY -> activity(context, widgetId, Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
+            Opens.STORAGE -> activity(context, widgetId, Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+            Opens.BLUETOOTH -> activity(context, widgetId, Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+            Opens.CAST -> of(context, spec, widgetId, Action(Action.CAST))
+            Opens.SOUND -> of(context, spec, widgetId, Action(Action.SWITCH, "effects"))
+            Opens.SWITCH -> null // The whole widget is a zone.
+            Opens.PLAYER -> TrackSource.open(context) ?: activity(context, widgetId, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC))
+            Opens.SCREEN -> activity(context, widgetId, Intent(WELLBEING).takeIf { it.resolveActivity(context.packageManager) != null } ?: Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            Opens.CONTACTS -> activity(context, widgetId, Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI))
+            Opens.DATES -> of(context, spec, widgetId, Action(Action.EDIT, "dates"))
+            Opens.TASKS -> of(context, spec, widgetId, Action(Action.EDIT, "tasks"))
+            Opens.NOTES -> of(context, spec, widgetId, Action(Action.EDIT, "notes"))
+            Opens.TRANSLATE -> of(context, spec, widgetId, Action(Action.EDIT, "translate"))
+            Opens.MAIL -> of(context, spec, widgetId, Action(Action.LAUNCH, "mail"))
+            Opens.SEARCH -> of(context, spec, widgetId, Action(Action.LAUNCH, "search"))
+            Opens.ASSISTANT -> of(context, spec, widgetId, Action(Action.LAUNCH, "assistant"))
+            Opens.GITHUB -> of(context, spec, widgetId, Action(Action.WEB, "github.com/${GithubSource.login(context)}"))
+            Opens.NOTHING -> null
             Opens.CALENDAR -> activity(context, widgetId, Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build()))
         }
         Action.NEW_EVENT -> activity(context, widgetId, Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI))
+        Action.DIAL -> activity(context, widgetId, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", action.value, null)))
+        Action.EDIT -> activity(context, widgetId, DeskActivity.intent(context, action.value))
+        Action.CAST -> activity(context, widgetId, Intent(Settings.ACTION_CAST_SETTINGS))
+        Action.SEND_FILES, Action.SEND_CLIP, Action.LAUNCH, Action.WEB, Action.SHELF -> activity(context, widgetId, HelperActivity.intent(context, action))
+        Action.SWITCH -> when (action.value) {
+            "output" -> activity(context, widgetId, Intent(Settings.Panel.ACTION_VOLUME))
+            "wifi" -> activity(context, widgetId, Intent(Settings.Panel.ACTION_WIFI))
+            "bluetooth" -> activity(context, widgetId, Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+            "dark" -> activity(context, widgetId, Intent(Settings.ACTION_DISPLAY_SETTINGS))
+            "record" -> if (RecordService.running) broadcast(context, widgetId, Action(Action.SWITCH, "record_stop"))
+            else activity(context, widgetId, HelperActivity.intent(context, action))
+            "effects" -> activity(context, widgetId, effects(context))
+            else -> broadcast(context, widgetId, action)
+        }
         else -> broadcast(context, widgetId, action)
+    }
+
+    /** The phone's equaliser if it has one, otherwise its sound settings. */
+    private fun effects(context: Context): Intent {
+        val panel = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
+            .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+        return if (panel.resolveActivity(context.packageManager) != null) panel else Intent(Settings.ACTION_SOUND_SETTINGS)
     }
 
     private fun activity(context: Context, id: Int, intent: Intent) = PendingIntent.getActivity(
@@ -33,21 +85,45 @@ object Taps {
     )
 
     /** The action is part of the intent's identity, so two buttons of a widget never get mixed up. */
-    private fun broadcast(context: Context, id: Int, action: Action) = PendingIntent.getBroadcast(
+    internal fun broadcast(context: Context, id: Int, action: Action) = PendingIntent.getBroadcast(
         context, id,
         Intent(context, TapReceiver::class.java).setAction("${action.name}/${action.value}")
-            .putExtra(NAME, action.name).putExtra(VALUE, action.value).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+            .putExtra(NAME, action.name).putExtra(VALUE, action.value).putExtra(WIDGET, id).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    internal fun run(context: Context, intent: Intent) {
+    internal fun run(context: Context, intent: Intent, done: () -> Unit) {
+        val value = intent.getStringExtra(VALUE).orEmpty()
         when (intent.getStringExtra(NAME)) {
-            Action.REFRESH -> WeatherJob.now(context)
+            Action.SWITCH -> Switcher.flip(context, value)
+            Action.LIGHT -> return LightSource.run(context, value, done)
+            Action.TRANSLATE -> return TranslationSource.run(context, value, done)
+            Action.DESK -> Desk.run(context, value)
+            Action.COPY -> context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, value))
+            Action.MEDIA -> TrackSource.command(context, value)
+            Action.GLOBAL -> ScreenService.perform(context, value)
+            Action.SET -> {
+                val id = intent.getIntExtra(WIDGET, 0)
+                val spec = Updater.placed(context)[id] ?: return done()
+                value.split(';').forEach { change ->
+                    val setting = spec.settings.firstOrNull { it.key == change.substringBefore('=') } ?: return@forEach
+                    val new = change.substringAfter('=')
+                    WidgetStore.put(context, WidgetStore.Scope(spec, id), setting, if (setting is Setting.Range) new.toInt() else new)
+                }
+                Updater.refresh(context, { other, _ -> other == id })
+            }
+            Action.REFRESH -> Updater.placed(context)[intent.getIntExtra(WIDGET, 0)]?.let { spec ->
+                WebJob.Feed.entries.filter { it.need in spec.needs && Sources.of(setOf(it.need)).all { source -> source.setup(context) == null } }.forEach { it.now(context) }
+            }
         }
+        done()
     }
 }
 
 /** Runs the taps that need no screen. */
 class TapReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = Taps.run(context, intent)
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        Taps.run(context, intent, pending::finish)
+    }
 }

@@ -4,7 +4,13 @@ package dev.md3.widgets.widget
 
 import dev.md3.widgets.clocks.*
 import dev.md3.widgets.dates.*
+import dev.md3.widgets.media.*
+import dev.md3.widgets.people.*
+import dev.md3.widgets.phone.*
+import dev.md3.widgets.photo.*
+import dev.md3.widgets.utility.*
 import dev.md3.widgets.weather.*
+import dev.md3.widgets.wellbeing.*
 import dev.md3.widgets.engine.WidgetSpec
 
 // Android names a widget by its class, so every kind needs one of its own.
@@ -81,6 +87,104 @@ class WeekAgendaDateProvider : WidgetProvider(WeekAgendaDate)
 class MonthTallDateProvider : WidgetProvider(MonthTallDate)
 class WeekStripDateProvider : WidgetProvider(WeekStripDate)
 class PillDateProvider : WidgetProvider(PillDate)
+class ShapePlayerProvider : WidgetProvider(ShapePlayer)
+class WatchPlayerProvider : WidgetProvider(WatchPlayer)
+class HaloPlayerProvider : WidgetProvider(HaloPlayer)
+class DeckPlayerProvider : WidgetProvider(DeckPlayer)
+class PosterPlayerProvider : WidgetProvider(PosterPlayer)
+class CoverPlayerProvider : WidgetProvider(CoverPlayer)
+class AndroidPlayerProvider : WidgetProvider(AndroidPlayer)
+class VinylPlayerProvider : WidgetProvider(VinylPlayer)
+class NeuralPlayerProvider : WidgetProvider(NeuralPlayer)
+class NeuralFadePlayerProvider : WidgetProvider(NeuralFadePlayer)
+class NeuralSquarePlayerProvider : WidgetProvider(NeuralSquarePlayer)
+class NeuralTallPlayerProvider : WidgetProvider(NeuralTallPlayer)
+class CompactPlayerProvider : WidgetProvider(CompactPlayer)
+class CdPlayerProvider : WidgetProvider(CdPlayer)
+class RingPlayerProvider : WidgetProvider(RingPlayer)
+class LyricsPlayerProvider : WidgetProvider(LyricsPlayer)
+class ShapePhotoProvider : WidgetProvider(ShapePhoto)
+class CirclePhotoProvider : WidgetProvider(CirclePhoto)
+class SquarePhotoProvider : WidgetProvider(SquarePhoto)
+class WidePhotoProvider : WidgetProvider(WidePhoto)
+class TallPhotoProvider : WidgetProvider(TallPhoto)
+class FramedPhotoProvider : WidgetProvider(FramedPhoto)
+class WeatherPhotoProvider : WidgetProvider(WeatherPhoto)
+class TemperaturePhotoProvider : WidgetProvider(TemperaturePhoto)
+class DeviceListProvider : WidgetProvider(DeviceList)
+class SmallDeviceListProvider : WidgetProvider(SmallDeviceList)
+class DeviceFillCardsProvider : WidgetProvider(DeviceFillCards)
+class PhoneBatteryProvider : WidgetProvider(PhoneBattery)
+class BarsBatteryProvider : WidgetProvider(BarsBattery)
+class CableBatteryProvider : WidgetProvider(CableBattery)
+class EarbudsDeviceProvider : WidgetProvider(EarbudsDevice)
+class StemDeviceProvider : WidgetProvider(StemDevice)
+class HeadphoneDeviceProvider : WidgetProvider(HeadphoneDevice)
+class HeadphoneCookieDeviceProvider : WidgetProvider(HeadphoneCookieDevice)
+class PhoneDeckProvider : WidgetProvider(PhoneDeck)
+class PhoneKeyProvider : WidgetProvider(PhoneKey)
+class PhoneTowerProvider : WidgetProvider(PhoneTower)
+class SendDropProvider : WidgetProvider(SendDrop)
+class ResourceTilesProvider : WidgetProvider(ResourceTiles)
+class ResourceColumnsProvider : WidgetProvider(ResourceColumns)
+class ResourceFillCardsProvider : WidgetProvider(ResourceFillCards)
+class RamPillProvider : WidgetProvider(RamPill)
+class DiskPillProvider : WidgetProvider(DiskPill)
+class CpuPillProvider : WidgetProvider(CpuPill)
+class DottedRamProvider : WidgetProvider(DottedRam)
+class DottedDiskProvider : WidgetProvider(DottedDisk)
+class DottedCpuProvider : WidgetProvider(DottedCpu)
+class VolumePillProvider : WidgetProvider(VolumePill)
+class WifiPillProvider : WidgetProvider(WifiPill)
+class BluetoothPillProvider : WidgetProvider(BluetoothPill)
+class MicPillProvider : WidgetProvider(MicPill)
+class DarkPillProvider : WidgetProvider(DarkPill)
+class RecordPillProvider : WidgetProvider(RecordPill)
+class EffectsPillProvider : WidgetProvider(EffectsPill)
+class SessionGridProvider : WidgetProvider(SessionGrid)
+class SoundPortraitProvider : WidgetProvider(SoundPortrait)
+class SoundLandscapeProvider : WidgetProvider(SoundLandscape)
+class AtAGlanceProvider : WidgetProvider(AtAGlance)
+class PixelSearchBarProvider : WidgetProvider(PixelSearchBar)
+class SearchShortcutsProvider : WidgetProvider(SearchShortcuts)
+class AndroidSearchBarProvider : WidgetProvider(AndroidSearchBar)
+class SearchPillProvider : WidgetProvider(SearchPill)
+class QuickActionsProvider : WidgetProvider(QuickActions)
+class AiChatProvider : WidgetProvider(AiChat)
+class NotesProvider : WidgetProvider(Notes)
+class NotesWideProvider : WidgetProvider(NotesWide)
+class InboxProvider : WidgetProvider(Inbox)
+class InboxWideProvider : WidgetProvider(InboxWide)
+class QuoteProvider : WidgetProvider(Quote)
+class TodoFocusProvider : WidgetProvider(TodoFocus)
+class TodoBoardProvider : WidgetProvider(TodoBoard)
+class TodoColumnProvider : WidgetProvider(TodoColumn)
+class CountdownTimerProvider : WidgetProvider(CountdownTimer)
+class StopwatchTimerProvider : WidgetProvider(StopwatchTimer)
+class PomodoroTimerProvider : WidgetProvider(PomodoroTimer)
+class WaterGlassProvider : WidgetProvider(WaterGlass)
+class WaterReminderProvider : WidgetProvider(WaterReminder)
+class ConverterProvider : WidgetProvider(Converter)
+class TranslatorProvider : WidgetProvider(Translator)
+class ShelfProvider : WidgetProvider(Shelf)
+class ShelfWideProvider : WidgetProvider(ShelfWide)
+class ShelfTallProvider : WidgetProvider(ShelfTall)
+class FavoritesGridProvider : WidgetProvider(FavoritesGrid)
+class FavoritesRowProvider : WidgetProvider(FavoritesRow)
+class HomeDevicesProvider : WidgetProvider(HomeDevices)
+class GithubWideProvider : WidgetProvider(GithubWide)
+class GithubTallProvider : WidgetProvider(GithubTall)
+class ScreenRingProvider : WidgetProvider(ScreenRing)
+class ScreenLimitsProvider : WidgetProvider(ScreenLimits)
+class BedtimeProvider : WidgetProvider(Bedtime)
+class DayBalanceProvider : WidgetProvider(DayBalance)
+class VitalsProvider : WidgetProvider(Vitals)
+class BreakProvider : WidgetProvider(Break)
+class NextBirthdayProvider : WidgetProvider(NextBirthday)
+class BirthdaysProvider : WidgetProvider(Birthdays)
+class FavoritesProvider : WidgetProvider(Favorites)
+class CountdownsProvider : WidgetProvider(Countdowns)
+class HolidayProvider : WidgetProvider(Holiday)
 
 internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     CookieClock to CookieClockProvider::class.java,
@@ -156,4 +260,102 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     MonthTallDate to MonthTallDateProvider::class.java,
     WeekStripDate to WeekStripDateProvider::class.java,
     PillDate to PillDateProvider::class.java,
+    ShapePlayer to ShapePlayerProvider::class.java,
+    WatchPlayer to WatchPlayerProvider::class.java,
+    HaloPlayer to HaloPlayerProvider::class.java,
+    DeckPlayer to DeckPlayerProvider::class.java,
+    PosterPlayer to PosterPlayerProvider::class.java,
+    CoverPlayer to CoverPlayerProvider::class.java,
+    AndroidPlayer to AndroidPlayerProvider::class.java,
+    VinylPlayer to VinylPlayerProvider::class.java,
+    NeuralPlayer to NeuralPlayerProvider::class.java,
+    NeuralFadePlayer to NeuralFadePlayerProvider::class.java,
+    NeuralSquarePlayer to NeuralSquarePlayerProvider::class.java,
+    NeuralTallPlayer to NeuralTallPlayerProvider::class.java,
+    CompactPlayer to CompactPlayerProvider::class.java,
+    CdPlayer to CdPlayerProvider::class.java,
+    RingPlayer to RingPlayerProvider::class.java,
+    LyricsPlayer to LyricsPlayerProvider::class.java,
+    ShapePhoto to ShapePhotoProvider::class.java,
+    CirclePhoto to CirclePhotoProvider::class.java,
+    SquarePhoto to SquarePhotoProvider::class.java,
+    WidePhoto to WidePhotoProvider::class.java,
+    TallPhoto to TallPhotoProvider::class.java,
+    FramedPhoto to FramedPhotoProvider::class.java,
+    WeatherPhoto to WeatherPhotoProvider::class.java,
+    TemperaturePhoto to TemperaturePhotoProvider::class.java,
+    DeviceList to DeviceListProvider::class.java,
+    SmallDeviceList to SmallDeviceListProvider::class.java,
+    DeviceFillCards to DeviceFillCardsProvider::class.java,
+    PhoneBattery to PhoneBatteryProvider::class.java,
+    BarsBattery to BarsBatteryProvider::class.java,
+    CableBattery to CableBatteryProvider::class.java,
+    EarbudsDevice to EarbudsDeviceProvider::class.java,
+    StemDevice to StemDeviceProvider::class.java,
+    HeadphoneDevice to HeadphoneDeviceProvider::class.java,
+    HeadphoneCookieDevice to HeadphoneCookieDeviceProvider::class.java,
+    PhoneDeck to PhoneDeckProvider::class.java,
+    PhoneKey to PhoneKeyProvider::class.java,
+    PhoneTower to PhoneTowerProvider::class.java,
+    SendDrop to SendDropProvider::class.java,
+    ResourceTiles to ResourceTilesProvider::class.java,
+    ResourceColumns to ResourceColumnsProvider::class.java,
+    ResourceFillCards to ResourceFillCardsProvider::class.java,
+    RamPill to RamPillProvider::class.java,
+    DiskPill to DiskPillProvider::class.java,
+    CpuPill to CpuPillProvider::class.java,
+    DottedRam to DottedRamProvider::class.java,
+    DottedDisk to DottedDiskProvider::class.java,
+    DottedCpu to DottedCpuProvider::class.java,
+    VolumePill to VolumePillProvider::class.java,
+    WifiPill to WifiPillProvider::class.java,
+    BluetoothPill to BluetoothPillProvider::class.java,
+    MicPill to MicPillProvider::class.java,
+    DarkPill to DarkPillProvider::class.java,
+    RecordPill to RecordPillProvider::class.java,
+    EffectsPill to EffectsPillProvider::class.java,
+    SessionGrid to SessionGridProvider::class.java,
+    SoundPortrait to SoundPortraitProvider::class.java,
+    SoundLandscape to SoundLandscapeProvider::class.java,
+    AtAGlance to AtAGlanceProvider::class.java,
+    PixelSearchBar to PixelSearchBarProvider::class.java,
+    SearchShortcuts to SearchShortcutsProvider::class.java,
+    AndroidSearchBar to AndroidSearchBarProvider::class.java,
+    SearchPill to SearchPillProvider::class.java,
+    QuickActions to QuickActionsProvider::class.java,
+    AiChat to AiChatProvider::class.java,
+    Notes to NotesProvider::class.java,
+    NotesWide to NotesWideProvider::class.java,
+    Inbox to InboxProvider::class.java,
+    InboxWide to InboxWideProvider::class.java,
+    Quote to QuoteProvider::class.java,
+    TodoFocus to TodoFocusProvider::class.java,
+    TodoBoard to TodoBoardProvider::class.java,
+    TodoColumn to TodoColumnProvider::class.java,
+    CountdownTimer to CountdownTimerProvider::class.java,
+    StopwatchTimer to StopwatchTimerProvider::class.java,
+    PomodoroTimer to PomodoroTimerProvider::class.java,
+    WaterGlass to WaterGlassProvider::class.java,
+    WaterReminder to WaterReminderProvider::class.java,
+    Converter to ConverterProvider::class.java,
+    Translator to TranslatorProvider::class.java,
+    Shelf to ShelfProvider::class.java,
+    ShelfWide to ShelfWideProvider::class.java,
+    ShelfTall to ShelfTallProvider::class.java,
+    FavoritesGrid to FavoritesGridProvider::class.java,
+    FavoritesRow to FavoritesRowProvider::class.java,
+    HomeDevices to HomeDevicesProvider::class.java,
+    GithubWide to GithubWideProvider::class.java,
+    GithubTall to GithubTallProvider::class.java,
+    ScreenRing to ScreenRingProvider::class.java,
+    ScreenLimits to ScreenLimitsProvider::class.java,
+    Bedtime to BedtimeProvider::class.java,
+    DayBalance to DayBalanceProvider::class.java,
+    Vitals to VitalsProvider::class.java,
+    Break to BreakProvider::class.java,
+    NextBirthday to NextBirthdayProvider::class.java,
+    Birthdays to BirthdaysProvider::class.java,
+    Favorites to FavoritesProvider::class.java,
+    Countdowns to CountdownsProvider::class.java,
+    Holiday to HolidayProvider::class.java,
 )

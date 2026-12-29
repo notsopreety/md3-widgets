@@ -32,7 +32,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.md3.widgets.engine.Picture
 import dev.md3.widgets.engine.Renderer
 import dev.md3.widgets.engine.Samples
-import dev.md3.widgets.widget.StatusSource
+import dev.md3.widgets.widget.Sources
 import dev.md3.widgets.widget.Updater
 import dev.md3.widgets.widget.WidgetStore
 import kotlin.math.roundToInt
@@ -84,7 +84,7 @@ fun WidgetPreview(scope: WidgetStore.Scope, version: Int, minute: Long, modifier
         LaunchedEffect(scope.spec.id, scope.widgetId, version, minute, dark, configuration, width, height) {
             picture = withContext(Updater.dispatcher) {
                 val values = WidgetStore.values(context, scope)
-                val status = Samples.fill(StatusSource.read(context, listOf(scope)), scope.spec)
+                val status = Samples.fill(Sources.read(context, listOf(scope)), scope.spec)
                 val at = Updater.moment(context, listOf(scope), status)
                 val key = listOf(
                     scope.spec.id, values.signature(), status, at.now.toLocalDate(),
