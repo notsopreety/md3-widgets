@@ -14,11 +14,17 @@ import androidx.graphics.shapes.toPath
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 
 /** Material shapes as paths that fill a 1×1 box. Built once, then shared. */
 object Shapes {
     private val paths = ConcurrentHashMap<String, Path>()
+
+    private val reaches = ConcurrentHashMap<String, Float>()
+
+    /** The distance of the shape's farthest point from its middle; half its size for a circle. */
+    fun reach(name: String): Float = reaches.getOrPut(name) { along(unit(name), 180).maxOf { (x, y) -> hypot(x - 0.5f, y - 0.5f) } }
 
     fun unit(name: String): Path = paths.getOrPut(name) { polygon(name).toPath() }
 

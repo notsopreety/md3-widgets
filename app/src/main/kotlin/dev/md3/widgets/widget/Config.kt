@@ -19,6 +19,9 @@ object Config {
 
     enum class Units(@param:StringRes val label: Int) { AUTO(R.string.units_auto), CELSIUS(R.string.units_celsius), FAHRENHEIT(R.string.units_fahrenheit) }
 
+    /** Whose colours the app and its widgets take. */
+    enum class Colours(@param:StringRes val label: Int) { AUTO(R.string.colours_auto), WALLPAPER(R.string.colours_wallpaper), PHONE(R.string.colours_phone) }
+
     private inline fun <reified T : Enum<T>> read(context: Context, key: String, or: T): T =
         prefs(context).getString(key, null)?.let { saved -> enumValues<T>().firstOrNull { it.name == saved } } ?: or
 
@@ -28,10 +31,13 @@ object Config {
 
     fun units(context: Context) = read(context, "units", Units.AUTO)
 
+    fun colours(context: Context) = read(context, "colours", Colours.AUTO)
+
     fun put(context: Context, value: Enum<*>) = prefs(context).edit {
         val key = when (value) {
             is Motion -> "motion"
             is Hours -> "hours"
+            is Colours -> "colours"
             else -> "units"
         }
         putString(key, value.name)

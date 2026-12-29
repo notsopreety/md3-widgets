@@ -7,6 +7,8 @@ enum class Release(val label: String, added: String = "", updated: String = "") 
     V03("0.3", updated = """
     water_glass water_reminder todo_focus todo_board todo_column timer_countdown timer_stopwatch timer_pomodoro
     dice tic_tac_toe snake quote_day facts_lamp proverb facts sound_keys sound_slide switch_panel
+    search_pixel android_search_bar media_circular circular_media media_halo media_poster media_stage media_bar media_four
+    media_pill_keys media_lyrics media_android
     """),
     V02("0.2", added = """
     airplane_pill airplane_shape alarm_next app_folder app_folder_shape app_grid app_pill app_row app_shape battery_dots

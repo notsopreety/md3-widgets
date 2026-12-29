@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material's emphasized easing: sets off gently, settles for a long time, never goes too far. For texts, which would seem to shake. -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:controlX1="0.3"
+    android:controlX2="0.1"
+    android:controlY1="0"
+    android:controlY2="1" />

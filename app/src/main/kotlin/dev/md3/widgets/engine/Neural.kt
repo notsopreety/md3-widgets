@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Matrix
+import android.os.Process
 import android.util.LruCache
 import androidx.core.graphics.createBitmap
 import java.io.File
@@ -23,7 +24,7 @@ import kotlin.math.sqrt
  */
 object Neural {
     /** Goes up when the drawing below changes. */
-    private const val VERSION = 2
+    private const val VERSION = 3
 
     /** How far the card's light reaches past its edge: the room a neural widget needs around itself. */
     const val SPILL = 5f
@@ -61,7 +62,7 @@ object Neural {
                 folder.mkdirs()
                 folder.listFiles()?.sortedByDescending(File::lastModified)?.drop(MAX_FILES - 1)?.forEach(File::delete)
                 // Written aside and renamed, so a killed app leaves no half picture behind.
-                val part = File(folder, "part")
+                val part = File(folder, "$name.${Process.myPid()}.${Thread.currentThread().id}.part")
                 part.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 part.renameTo(file)
             } catch (_: IOException) {

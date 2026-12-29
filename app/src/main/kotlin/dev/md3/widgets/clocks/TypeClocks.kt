@@ -28,12 +28,12 @@ private fun big(size: Float, wght: Int, wdth: Int) = Type(size, wght, wdth, 100,
 
 // WeightClockWidget: the minutes grow bolder as the hour goes by.
 val WeightClock = WidgetSpec(
-    "clock_type_weight", "Weight", TYPE,
+    "clock_type_weight", "Weight", TYPE, grows = false,
     own = listOf(toggle("weightFollowsMinutes", "Weight follows the minutes")) + BACKGROUND,
 ) {
     frame {
         val x = 14f
-        text(at.hours, big(118f, 900, 62), colors.accent, x, -12f)
+        text(at.hours, big(118f, 900, 62), colors.accent, x, -12f / ease.ky)
         val weight = if (set.bool("weightFollowsMinutes")) 90 + 810 * at.minute / 59f else 260f
         text(at.minutes, big(118f, (weight / 20).roundToInt() * 20, 62), colors.text, x, 84f)
         val small = mono(12f, 1.5f)
@@ -50,7 +50,7 @@ val WeightClock = WidgetSpec(
 
 // WidthClockWidget: the hour narrows and the minutes widen over the hour.
 val WidthClock = WidgetSpec(
-    "clock_type_width", "Width", TYPE, 492f,
+    "clock_type_width", "Width", TYPE, 492f, grows = false,
     own = listOf(
         toggle("widthFollowsHour", "Width follows the hour"),
         toggle("showPartOfDay", "Part of the day"),
@@ -70,7 +70,7 @@ val WidthClock = WidgetSpec(
         val extra = if (at.is24h) 0f else measure(at.meridiem, meridiem) + 16
         val wide = measure(at.hours, hours) + measure(":", colon) + measure(at.minutes, minutes)
         val size = floor(min(168f, 100 * (width - 44 - extra) / max(1f, wide)))
-        val base = height + (size * 0.16f).roundToInt() - hours.copy(size = size).height + hours.copy(size = size).ascent
+        val base = height + (size * 0.16f).roundToInt() / ease.ky - hours.copy(size = size).height + hours.copy(size = size).ascent
         var x = 20f
         x += baseline(at.hours, hours.copy(size = size), colors.text, x, base)
         x += baseline(":", colon.copy(size = size), colors.accent, x, base)
@@ -202,7 +202,7 @@ val GridCardClock = WidgetSpec("grid_card_clock", "Grid card", TYPE) {
 
 // ExpressiveCardClockWidget
 val ExpressiveCardClock = WidgetSpec(
-    "clock_expressive_card", "Expressive card", TYPE, needs = setOf(Need.WEATHER),
+    "clock_expressive_card", "Expressive card", TYPE, grows = false, needs = setOf(Need.WEATHER),
 ) {
     card()
     val margin = 14.4f

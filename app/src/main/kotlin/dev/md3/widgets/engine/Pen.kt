@@ -354,7 +354,23 @@ class Pen(
         }
     }
 
+    /**
+     * The share of its size that a round thing keeps, [half] wide around a point. Where the tile leaves
+     * less room than the design it would hang over the edge and be cut.
+     */
+    fun within(x: Float, y: Float, half: Float): Float {
+        if (ease.kx >= 1 && ease.ky >= 1) return 1f
+        val beside = minOf(x, width - x)
+        val above = minOf(y, height - y)
+        // What the design itself lets run over the edge is meant to.
+        if (half <= 0 || beside < half - 0.5f || above < half - 0.5f) return 1f
+        // Some of the air the design has around it stays.
+        val air = minOf(beside - half, above - half, 10f).coerceAtLeast(0f)
+        return minOf(1f, (beside - air) * ease.kx / half, (above - air) * ease.ky / half)
+    }
+
     fun circle(x: Float, y: Float, radius: Float, color: Int) {
+        val radius = radius * within(x, y, radius)
         val s = stroke(Stroke.CIRCLE, null, color, null, x, y, radius)
         even(s?.at?.get(0) ?: x, s?.at?.get(1) ?: y) { x, y -> canvas.drawCircle(x, y, (s?.at?.get(2) ?: radius).coerceAtLeast(0f), fill(s?.color ?: color)) }
     }
@@ -408,8 +424,9 @@ class Pen(
 
     fun placed(unit: Path, x: Float, y: Float, size: Float, rotation: Float = 0f) = Path().apply {
         val matrix = Matrix()
-        matrix.setScale(size, size)
-        matrix.postTranslate(-size / 2, -size / 2)
+        val shown = size * within(x + size / 2, y + size / 2, size / 2)
+        matrix.setScale(shown, shown)
+        matrix.postTranslate(-shown / 2, -shown / 2)
         if (rotation != 0f) matrix.postRotate(rotation)
         matrix.postScale(1 / ease.kx, 1 / ease.ky)
         matrix.postTranslate(x + size / 2, y + size / 2)
@@ -480,6 +497,14 @@ class Pen(
         canvas = target
         placement = whole
         return out
+    }
+
+    /** Runs [block] outside of the film: its picture does not take part in the movement between two states. */
+    fun <T> calmly(block: () -> T): T {
+        val (reel, now) = film to tween
+        film = null
+        tween = null
+        return block().also { film = reel; tween = now }
     }
 
     /** Lets go of the picture: [parts] keep the pen to draw with it later. */

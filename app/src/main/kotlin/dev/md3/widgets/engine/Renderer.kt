@@ -32,6 +32,8 @@ object Renderer {
         context: Context, spec: WidgetSpec, values: Values, at: Moment, dark: Boolean, maxWidth: Int, maxHeight: Int, placed: Boolean = false, lively: Boolean = false, fill: Boolean = placed,
         /** Collects the strokes, or moves them. [into] is an old picture of the same size to draw over. */
         film: Film? = null, tween: Tween? = null, into: Bitmap? = null,
+        /** More units around the picture, for the check that looks for drawing beyond its edge. */
+        air: Float = 0f,
     ): Picture {
         // A black face needs the light texts of the dark palette, whatever the phone's mode is.
         val black = spec.settings.any { it.key == "useBlackBg" } && values.bool("useBlackBg")
@@ -47,7 +49,7 @@ object Renderer {
         val drawn = spec.extent?.invoke(pen(Canvas(), 1f, design)) ?: design
         val missing = at.status.missing[spec.requires]
         val flow = if (missing != null) Flow.OWN else spec.flow
-        val room = maxOf(spec.bleed, if (values.bool("shadow")) 10f else 0f)
+        var room = maxOf(spec.bleed, if (values.bool("shadow")) 10f else 0f)
         val part = values.int("scale") / 100f
         var scale = min(maxWidth / (drawn.width + 2 * room), maxHeight / (drawn.height + 2 * room)) * part
         // The tile in design units: one side is as long as the design's, the other longer.
@@ -59,7 +61,7 @@ object Renderer {
         val across = tile.width / drawn.width
         val down = tile.height / drawn.height
         // Texts shorten themselves in a narrow tile, but would run into each other in a low one.
-        val grow = if (flow != Flow.SPREAD) 1f else if (down > across) down.pow(0.35f).coerceAtMost(1.3f) else across.pow(0.25f).coerceAtMost(1.1f)
+        val grow = if (flow != Flow.SPREAD || !spec.grows) 1f else if (down > across) down.pow(0.35f).coerceAtMost(1.3f) else across.pow(0.25f).coerceAtMost(1.1f)
         val size = if (flow == Flow.OWN) tile else drawn
         val ease = when (flow) {
             Flow.SPREAD -> Ease(tile.width / drawn.width / grow, tile.height / drawn.height / grow)
@@ -67,6 +69,7 @@ object Renderer {
             else -> Ease.NONE
         }
         scale *= grow
+        room += air
         val wide = tile.width / grow + 2 * room
         val tall = tile.height / grow + 2 * room
         val pixels = wide * scale * tall * scale

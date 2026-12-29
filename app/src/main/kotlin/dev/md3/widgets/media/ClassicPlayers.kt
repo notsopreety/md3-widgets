@@ -33,6 +33,7 @@ import dev.md3.widgets.engine.plain
 import dev.md3.widgets.engine.range
 import dev.md3.widgets.engine.soften
 import dev.md3.widgets.engine.toggle
+import dev.md3.widgets.engine.turning
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -50,7 +51,7 @@ private fun Pen.appIcon(track: Track, x: Float, y: Float, size: Float, color: In
 
 // CircularMediaWidget
 val WatchPlayer = media(
-    "circular_media", "Watch face", flow = Flow.WHOLE, own = listOf(albumColors(true), toggle("enableGlassReflection", "Glass reflection")), without = setOf("scheme"),
+    "circular_media", "Watch face", flow = Flow.WHOLE, own = listOf(albumColors(true), TURNS, toggle("enableGlassReflection", "Glass reflection")), without = setOf("scheme"),
 ) { track ->
     val m = colors.m3
     // The shell first brings the cover's colour to a fixed middle brightness.
@@ -91,10 +92,18 @@ val WatchPlayer = media(
     val size = 62.4f
     val line = 0.055f * size
     val edge = placed(Shapes.unit("Cookie9Sided"), cx - size / 2 + line / 2, y - size / 2 + line / 2, size - line)
-    stroke(edge, line, mix(Color.BLACK, accent, 0.7f))
-    dial(track, cx - size / 2, y - size / 2, size, size) { share -> if (share > 0) clipped(wedge(cx, y, size, share)) { stroke(edge, line, accent) } }
-    circle(cx, y, size * 0.42f, accent)
-    icon(track.symbol, 26.2f, onAccent, cx, y, 1)
+    if (placed && set.bool(TURNS.key)) {
+        // The edge turns, so the progress goes round on the key.
+        turning(track, "Cookie9Sided", cx - size / 2, y - size / 2, size) { stroke(edge, line, accent) }
+        circle(cx, y, size * 0.42f, accent)
+        ring(cx, y, size * 0.36f, 2.6f, onAccent.fade(0.25f))
+        dial(track, cx - size / 2, y - size / 2, size, size) { share -> if (share > 0) arc(cx, y, size * 0.36f, -90f, 360 * share, 2.6f, onAccent) }
+    } else {
+        stroke(edge, line, mix(Color.BLACK, accent, 0.7f))
+        dial(track, cx - size / 2, y - size / 2, size, size) { share -> if (share > 0) clipped(wedge(cx, y, size, share)) { stroke(edge, line, accent) } }
+        circle(cx, y, size * 0.42f, accent)
+    }
+    icon(track.symbol, if (placed && set.bool(TURNS.key)) 22f else 26.2f, onAccent, cx, y, 1)
     zone(cx - size / 2, y - size / 2, size, size, TOGGLE, track.verb)
 
     if (track.output.isNotEmpty()) {
@@ -120,7 +129,7 @@ private fun wedge(x: Float, y: Float, radius: Float, share: Float) = Path().appl
 val ShapePlayer = media(
     "media_circular", "Cover in a shape", flow = Flow.WHOLE, bleed = 38.4f, without = setOf("scheme"),
     own = listOf(
-        choice("backgroundShape", "Shape", "Cookie12Sided", *SHAPES), albumColors(true), toggle("buttons", "Buttons"),
+        choice("backgroundShape", "Shape", "Cookie12Sided", *SHAPES), albumColors(true), TURNS, toggle("buttons", "Buttons"),
         toggle("showPreviousToggle", "Previous button") { it.bool("buttons") }, toggle("tintArtCover", "Tinted cover", false),
         toggle("glow", "Glow"), range("glowBrightness", "Brightness of the glow", 10, 2, 16, 2) { it.bool("glow") },
     ),
@@ -136,30 +145,35 @@ val ShapePlayer = media(
         }
     }
     val outline = placed(Shapes.unit(name), 0f, 0f, 240f)
-    masked(outline) {
-        path(outline, tint(m.primaryContainer.argb))
-        if (track.art != null) {
-            if (set.bool("tintArtCover")) {
-                filtered(ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0.2f) })) { image(track.art, 0f, 0f, 240f, 240f) }
-                rect(0f, 0f, 240f, 240f, 0f, m.onPrimary.argb.alpha(0.1f))
-            } else image(track.art, 0f, 0f, 240f, 240f)
-        }
+    // The buttons lie on the cover and do not turn with it.
+    fun buttons() {
+        if (!set.bool("buttons")) return
+        button(
+            0f, 185f, 55f, 55f, track.symbol, "", album?.secondaryContainer ?: m.secondaryContainer.argb, album?.tertiary?.let { readableOn(it, album.secondaryContainer) } ?: m.tertiary.argb,
+            TOGGLE, track.verb, 30f, left = if (track.playing) Rounding.NORMAL else 27.5f,
+        )
+        val back = set.bool("showPreviousToggle")
+        val fill = album?.tertiaryContainer ?: m.tertiaryContainer.argb
+        val ink = album?.secondary?.let { readableOn(it, fill) } ?: m.secondary.argb
+        val left = if (back) 130f else 185f
+        rect(left, 0f, 240 - left, 55f, 27.5f, fill)
+        if (back) button(130f, 0f, 55f, 55f, Sym.skip_previous, "", 0, ink, PREVIOUS, "Previous", 30f)
+        button(185f, 0f, 55f, 55f, Sym.skip_next, "", 0, ink, NEXT, "Next", 30f)
     }
-    if (track.art == null) badge(
-        "Cookie12Sided", 70f, 70f, 100f, album?.onSecondaryContainer ?: m.onSecondaryContainer.argb, if (track.known) Sym.music_note else Sym.music_off, 60f, m.primaryContainer.argb,
-    )
-    if (!set.bool("buttons")) return@media
-    button(
-        0f, 185f, 55f, 55f, track.symbol, "", album?.secondaryContainer ?: m.secondaryContainer.argb, album?.tertiary?.let { readableOn(it, album.secondaryContainer) } ?: m.tertiary.argb,
-        TOGGLE, track.verb, 30f, left = if (track.playing) Rounding.NORMAL else 27.5f,
-    )
-    val back = set.bool("showPreviousToggle")
-    val fill = album?.tertiaryContainer ?: m.tertiaryContainer.argb
-    val ink = album?.secondary?.let { readableOn(it, fill) } ?: m.secondary.argb
-    val left = if (back) 130f else 185f
-    rect(left, 0f, 240 - left, 55f, 27.5f, fill)
-    if (back) button(130f, 0f, 55f, 55f, Sym.skip_previous, "", 0, ink, PREVIOUS, "Previous", 30f)
-    button(185f, 0f, 55f, 55f, Sym.skip_next, "", 0, ink, NEXT, "Next", 30f)
+    turning(track, name, 0f, 0f, 240f, ::buttons) {
+        masked(outline) {
+            path(outline, tint(m.primaryContainer.argb))
+            if (track.art != null) {
+                if (set.bool("tintArtCover")) {
+                    filtered(ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0.2f) })) { image(track.art, 0f, 0f, 240f, 240f) }
+                    rect(0f, 0f, 240f, 240f, 0f, m.onPrimary.argb.alpha(0.1f))
+                } else image(track.art, 0f, 0f, 240f, 240f)
+            }
+        }
+        if (track.art == null) badge(
+            "Cookie12Sided", 70f, 70f, 100f, album?.onSecondaryContainer ?: m.onSecondaryContainer.argb, if (track.known) Sym.music_note else Sym.music_off, 60f, m.primaryContainer.argb,
+        )
+    }
 }
 
 private fun readableOn(color: Int, fill: Int): Int {
@@ -271,7 +285,8 @@ val AndroidPlayer = media("media_android", "Android", 492f, own = listOf(albumCo
         sung(track, lyrics, 20f, 62f, room, high, row) { now ->
             for (step in -1..1) {
                 val line = lyrics.lines.getOrNull(now + step) ?: continue
-                val style = Type(if (step == 0) 22f else 19.8f, if (step == 0) 900 else 500, 100, 100)
+                // All alike but for their brightness, so the pictures before and after a step lie exactly on each other.
+                val style = Type(21f, 800, 100, 100)
                 val fitted = fitted(line, style, room, row, 13f, most = 2)
                 lines(fitted, look.text.fade(if (step == 0) 1f else 0.35f), 20f, 62 + high / 2 + row * step - fitted.first.height * fitted.second.size / 2)
             }

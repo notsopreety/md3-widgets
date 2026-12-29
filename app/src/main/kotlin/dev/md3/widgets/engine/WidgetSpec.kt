@@ -32,6 +32,8 @@ class WidgetSpec(
     val second: (Pen.() -> SecondHand?)? = null,
     /** What it does with a tile of another shape. */
     val flow: Flow = Flow.SPREAD,
+    /** Whether its texts get larger in a tile with room; not where they already take the full width. */
+    val grows: Boolean = true,
     /** Common settings that would change nothing on this widget. */
     without: Set<String> = emptySet(),
     val draw: Pen.() -> Unit,

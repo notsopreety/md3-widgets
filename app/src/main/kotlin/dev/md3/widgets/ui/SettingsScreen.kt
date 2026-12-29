@@ -44,6 +44,7 @@ import dev.md3.widgets.ThemeMode
 import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Setting
 import dev.md3.widgets.engine.Sym
+import dev.md3.widgets.engine.Wallpaper
 import dev.md3.widgets.engine.range
 import dev.md3.widgets.engine.toggle
 import dev.md3.widgets.widget.Config
@@ -63,6 +64,7 @@ fun SettingsScreen(granter: Granter, version: Int, onBack: () -> Unit) {
         }
         item { SectionHeader(stringResource(R.string.appearance)) }
         item { ThemeCard() }
+        item { SourceCard() }
         item {
             RowGroup {
                 GroupRow(
@@ -120,6 +122,21 @@ private fun ThemeCard() {
         ButtonRow(ThemeMode.entries.map { it to stringResource(it.label) }, selected) {
             selected = it
             ThemeMode.save(context, it)
+        }
+    }
+}
+
+@Composable
+private fun SourceCard() {
+    val context = LocalContext.current
+    var selected by remember { mutableStateOf(Config.colours(context)) }
+    ExpressiveCard {
+        Text(stringResource(R.string.colours_from), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.colours_from_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ButtonRow(Config.Colours.entries.map { it to stringResource(it.label) }, selected) {
+            selected = it
+            Wallpaper.choose(context, it)
+            Updater.refresh(context, moving = false)
         }
     }
 }

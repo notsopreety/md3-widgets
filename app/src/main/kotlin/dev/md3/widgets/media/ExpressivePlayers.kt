@@ -20,7 +20,9 @@ import dev.md3.widgets.engine.mono
 import dev.md3.widgets.engine.plain
 import dev.md3.widgets.engine.range
 import dev.md3.widgets.engine.soften
+import dev.md3.widgets.engine.snug
 import dev.md3.widgets.engine.toggle
+import dev.md3.widgets.engine.turning
 import kotlin.math.abs
 
 /* Ports of the shell's expressive music players (ii-p3drovfx, GPL-3.0). */
@@ -33,12 +35,14 @@ val PosterPlayer = media(
             "artShape", "Shape", "Puffy", "Puffy" to "Puffy", "Cookie12Sided" to "12-sided cookie", "Cookie9Sided" to "9-sided cookie", "Cookie4Sided" to "4-sided cookie",
             "Clover8Leaf" to "8-leaf clover", "SoftBurst" to "Soft burst", "Arch" to "Arch", "Circle" to "Circle", "Square" to "Square",
         ),
-        albumColors(), toggle("accentTitle", "Coloured title"), toggle("showPlayLabel", "Text on the play button"),
+        albumColors(), TURNS, toggle("accentTitle", "Coloured title"), toggle("showPlayLabel", "Text on the play button"),
     ),
 ) { track ->
     val look = Look(this, track)
     card(color = tint(look.card))
-    art(track, set.choice("artShape"), 14f, 14f, 212f, look.inner, look.text)
+    val shape = set.choice("artShape")
+    val cover = 212 * within(120f, 120f, 106f)
+    turning(track, shape, 120 - cover / 2, 120 - cover / 2, cover) { art(track, shape, 120 - cover / 2, 120 - cover / 2, cover, look.inner, look.text) }
     val transport = 478f - 124
     val title = fitted(track.title, Type(64f, 820, 52, 0, 144, -10), 212f, 84f, 22f, 0.9f)
     val high = title.first.height * 0.9f * title.second.size
@@ -91,8 +95,10 @@ val DeckPlayer = media("media_deck", "Deck", 492f, own = listOf(albumColors(), C
 val HaloPlayer = media("media_halo", "Halo", own = listOf(albumColors(), toggle("morphArt", "Shape while playing"), toggle("wavyRing", "Wavy ring"), TURNS)) { track ->
     val look = Look(this, track)
     card(color = tint(look.card))
-    dial(track, 10f, 10f, 164f, 164f) { progressRing(92f, 92f, 156f, it, 8f, 12, set.bool("wavyRing") && track.playing, look.accent, look.track) }
-    disc(track, 34f, 34f, 116f) { art(track, if (set.bool("morphArt") && track.playing) "Cookie12Sided" else "Circle", 34f, 34f, 116f, look.inner, look.text) }
+    dial(track, 10f, 10f, 164f, 164f) { progressRing(92f, 92f, snug(156f), it, 8f, 12, set.bool("wavyRing") && track.playing, look.accent, look.track) }
+    val cover = snug(116f)
+    val left = 92 - cover / 2
+    disc(track, left, left, cover) { art(track, if (set.bool("morphArt") && track.playing) "Cookie12Sided" else "Circle", left, left, cover, look.inner, look.text) }
     playKey(track, look, 180f, 14f, 46f, 96f, 28f)
     nextKey(track, look, 180f, 120f, 46f, 50f, 22f)
     val title = Type(19f, 740, 75, 100)
@@ -153,14 +159,13 @@ val LyricsPlayer = media(
     val row = 62f
     sung(track, lyrics, 0f, 0f, width, height, row) { now -> veiled(0f, 0f, 0f, height, 0f to 0f, 0.22f to 1f, 0.78f to 1f, 1f to 0f) {
         for (step in -2..2) {
-            val index = maxOf(now, 0) + step
+            val index = now + step
             val line = lyrics.lines.getOrNull(index) ?: continue
             val current = index == now
             val fitted = fitted(line, Type(23f, 700, 100, 100), 440f, row, 16f, 0.95f, 2)
             val step2 = fitted.first.height * 0.95f
-            // The shell lets the outer lines drift apart a little.
-            val far = step * row / 120f
-            val y = cy + step * row + far * far * far * 22 - step2 * fitted.second.size / 2
+            // Evenly spaced and all of one size: when the lines move on, the old picture lies exactly on the new one.
+            val y = cy + step * row - step2 * fitted.second.size / 2
             val tone = color.fade((if (current) 1f else 0.52f) * maxOf(0.24f, 1 - abs(step) * 0.34f))
             fitted.second.forEachIndexed { i, words -> text(words, fitted.first, tone, cx, y + i * step2, 0.5f) }
         }

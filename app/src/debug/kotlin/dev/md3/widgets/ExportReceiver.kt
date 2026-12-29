@@ -6,6 +6,9 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.util.Log
+import androidx.core.content.edit
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.toColorInt
 import dev.md3.widgets.engine.Film
 import dev.md3.widgets.engine.Moment
 import dev.md3.widgets.engine.Tween
@@ -39,6 +42,12 @@ open class ExportReceiver : BroadcastReceiver() {
             }
             return
         }
+        // --es pin media_bar asks the launcher to add it, while the app is open.
+        intent.getStringExtra("pin")?.let { return Unit.also { _ -> dev.md3.widgets.widget.Providers.requestPin(context, widgetSpec(it)!!) } }
+        // --es lyrics on turns them on for every widget that has them.
+        if (intent.hasExtra("lyrics")) context.getSharedPreferences("widgets", Context.MODE_PRIVATE).edit {
+            for (id in listOf("media_android", "media_lyrics")) putBoolean("$id/lyrics", intent.getStringExtra("lyrics") == "on")
+        }
         val size = intent.getIntExtra("size", 480)
         val dark = intent.getBooleanExtra("dark", false)
         // The tile to fill, in cells; without it, each widget has the shape of its design.
@@ -53,6 +62,16 @@ open class ExportReceiver : BroadcastReceiver() {
             LocalDateTime.of(2026, 9, 16, 10, 8, 36), true, Locale.UK,
             Samples.all(LocalDateTime.of(2026, 9, 16, 10, 8, 36)).let { if (intent.getBooleanExtra("idle", false)) it.with(Need.TRACK, Track.NONE) else it },
         )
+        if (intent.hasExtra("colours")) return Unit.also { _ ->
+            Log.i("Export", "wallpaper colours: " + android.app.WallpaperManager.getInstance(context).getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM))
+        }
+        // --es wallpaper '#cc3333' paints it in one colour, "" brings the system's own back.
+        intent.getStringExtra("wallpaper")?.let { color ->
+            val manager = android.app.WallpaperManager.getInstance(context)
+            if (color.isEmpty()) manager.clear() else manager.setBitmap(createBitmap(200, 400).apply { eraseColor(color.toColorInt()) })
+            return
+        }
+        if (intent.getBooleanExtra("edges", false)) return edges(context, at, chosen, intent.getStringExtra("tag") ?: "Export")
         if (intent.getBooleanExtra("check", false)) return check(context, at, chosen, intent.getStringExtra("tag") ?: "Export")
         val out = File(context.filesDir, "export").apply { mkdirs() }
         val pending = goAsync()
@@ -134,6 +153,36 @@ open class ExportReceiver : BroadcastReceiver() {
                 for ((w, h) in listOf(1 to 1, 40 to 600, 600 to 40, 300 to 150, 150 to 300, 200 to 200)) { draw(mapOf("shadow" to true), at, w, h); draw(emptyMap(), at, w, h, true) }
             }
             Log.i(tag, "$count pictures")
+            Log.i(tag, "done")
+            pending.finish()
+        }
+    }
+
+    /** Names every widget that draws beyond the edge of its picture, where it would be cut, in tiles of many shapes. */
+    private fun edges(context: Context, at: Moment, widgets: List<WidgetSpec>, tag: String) {
+        val pending = goAsync()
+        CoroutineScope(Updater.dispatcher).launch {
+            val tiles = listOf(null, 1 to 1, 2 to 1, 3 to 1, 4 to 1, 5 to 1, 1 to 2, 2 to 2, 3 to 2, 4 to 2, 5 to 2, 2 to 3, 3 to 3, 4 to 3, 2 to 4, 4 to 4, 1 to 4)
+            val idle = Moment(at.now, at.is24h, at.locale, at.status.with(Need.TRACK, Track.NONE))
+            for (raw in widgets) for (moment in if (Need.TRACK in raw.needs) listOf(at, idle) else listOf(at)) for (tile in tiles) try {
+                val values = Values(raw.settings) { if (it == "shadow") false else null }
+                val (w, h) = tile?.let { (across, down) -> across * 90 to down * 99 } ?: ((raw.width * 0.75f).toInt() to (raw.height * 0.75f).toInt())
+                val spec = if (tile == null) raw else raw.forTile(w, h, values)
+                val air = 40f
+                val picture = Renderer.draw(context, spec, values, moment, false, w, h, fill = tile != null, air = air)
+                val b = picture.bitmap
+                val edge = air * picture.scale
+                val pixels = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+                var left = 0f; var top = 0f; var right = 0f; var bottom = 0f
+                for (y in 0 until b.height) for (x in 0 until b.width) if (pixels[y * b.width + x] ushr 24 > 24) {
+                    left = maxOf(left, edge - x); right = maxOf(right, x + 1 - (b.width - edge))
+                    top = maxOf(top, edge - y); bottom = maxOf(bottom, y + 1 - (b.height - edge))
+                }
+                if (maxOf(left, top, right, bottom) > 1.6f) Log.w(tag, "CUT %s %s%s left %.0f top %.0f right %.0f bottom %.0f of %d×%d".format(
+                    raw.id, tile?.let { "${it.first}x${it.second}" } ?: "own", if (moment === idle) " idle" else "", left, top, right, bottom, w, h))
+            } catch (e: RuntimeException) {
+                Log.e(tag, "FAILED ${raw.id} $tile", e)
+            }
             Log.i(tag, "done")
             pending.finish()
         }

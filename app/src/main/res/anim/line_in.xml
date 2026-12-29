@@ -3,12 +3,12 @@
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:fillAfter="true">
     <translate
-        android:duration="600"
+        android:duration="700"
         android:fromYDelta="100%p"
-        android:interpolator="@interpolator/spatial"
+        android:interpolator="@interpolator/glide"
         android:toYDelta="0" />
     <alpha
-        android:duration="260"
+        android:duration="480"
         android:fromAlpha="0"
         android:interpolator="@android:anim/linear_interpolator"
         android:toAlpha="1" />

@@ -37,18 +37,23 @@ private fun Pen.symbol(launch: Launch, size: Float, color: Int, x: Float, y: Flo
 val AndroidSearchBar = bar(
     "android_search_bar", "Search bar", 340f, 60f,
     own = listOf(Launch.setting("action1", "First button", Launch.SONG), Launch.setting("action2", "Second button", Launch.ASSISTANT), Launch.setting("action3", "Round button", Launch.LENS)),
+    flow = Flow.OWN,
 ) {
-    card(30f)
-    rect(4f, 4f, width - 66, 52f, 26f, colors.inner)
-    logo(Logos.google, 24f, colors.onPillBg, 30f, 30f)
-    val edge = width - 62 - 6
-    listOf("action1" to edge - 66, "action2" to edge - 20).forEach { (key, x) ->
-        symbol(pick(key), 28f, colors.onPillBg, x, 30f)
-        launch(pick(key), x - 23, 6f, 46f, 48f)
+    // The bar and its button are as high as the tile; the button is at most so wide.
+    val high = height - 8
+    val key = minOf(high, 96f)
+    val big = (height / 60).coerceAtMost(1.5f)
+    card(minOf(height / 2, 48f))
+    val end = width - 4 - key - 6
+    rect(4f, 4f, end - 4, high, minOf(high / 2, 44f), colors.inner)
+    logo(Logos.google, 24f * big, colors.onPillBg, 4 + 26 * big, height / 2)
+    listOf("action1" to end - 74 * big, "action2" to end - 26 * big).forEach { (key, x) ->
+        symbol(pick(key), 28f * big, colors.onPillBg, x, height / 2)
+        launch(pick(key), x - 23 * big, 4f, 46f * big, high)
     }
-    circle(width - 30, 30f, 26f, colors.inner)
-    symbol(pick("action3"), 28f, colors.onPillBg, width - 30, 30f)
-    launch(pick("action3"), width - 56, 4f, 52f, 52f)
+    rect(width - 4 - key, 4f, key, high, key / 2, colors.inner)
+    symbol(pick("action3"), 28f * big, colors.onPillBg, width - 4 - key / 2, height / 2)
+    launch(pick("action3"), width - 4 - key, 4f, key, high)
 }
 
 // SearchPillWidget
@@ -76,21 +81,32 @@ val PixelSearchBar = tool(
         Setting.Input("hint", "Text in the bar", "This widget"),
     ),
     opens = Opens.SEARCH,
+    flow = Flow.OWN,
 ) {
     val fill = tint(colors.card)
+    // In a high tile the button gets a row of its own.
+    val stacked = height > 240
+    val high = if (stacked) (height - 8) / 2 else height
+    val key = if (stacked) width else minOf(high, 112f)
+    val bar = if (stacked) width else width - key - 8
+    val left = width - key
+    val top = height - high
+    val big = (high / 76).coerceAtMost(1.25f)
+    val middle = high / 2
     shadowed(shadows) {
-        rect(0f, 0f, 408f, 76f, 38f, fill)
-        circle(454f, 38f, 38f, colors.accent)
+        rect(0f, 0f, bar, high, minOf(high / 2, 64f), fill)
+        rect(left, top, key, high, minOf(key / 2, high / 2, 65f), colors.accent)
     }
-    if (set.choice("logo") == "google") logo(Logos.google, 30f, colors.accent, 38f, 38f) else icon(Sym.search, 30f, colors.accent, 38f, 38f)
-    val style = Type(19f, 500, 100, 100)
-    text(elide(set.text("hint").ifEmpty { "Search" }, style, 212f), style, colors.subtext, 68f, 38f, 0f, 0.5f)
-    listOf("action1" to 288f, "action2" to 344f).forEach { (key, x) ->
-        icon(pick(key).symbol, 26f, colors.text, x + 26, 38f)
-        launch(pick(key), x, 12f, 52f, 52f)
+    if (set.choice("logo") == "google") logo(Logos.google, 30f * big, colors.accent, 38f * big, middle) else icon(Sym.search, 30f * big, colors.accent, 38f * big, middle)
+    val style = Type(19f * big, 500, 100, 100)
+    val first = bar - 94 * big
+    text(elide(set.text("hint").ifEmpty { "Search" }, style, first - 26 * big - 66 * big), style, colors.subtext, 66f * big, middle, 0f, 0.5f)
+    listOf("action1" to first, "action2" to bar - 38 * big).forEach { (key, x) ->
+        icon(pick(key).symbol, 26f * big, colors.text, x, middle)
+        launch(pick(key), x - 27 * big, 0f, 54f * big, high)
     }
-    icon(pick("action3").symbol, 30f, colors.onAccent, 454f, 38f, 1)
-    launch(pick("action3"), 416f, 0f, 76f, 76f)
+    icon(pick("action3").symbol, 30f * big, colors.onAccent, left + key / 2, top + middle, 1)
+    launch(pick("action3"), left, top, key, high)
 }
 
 // SearchShortcutsWidget

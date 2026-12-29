@@ -14,13 +14,13 @@ import kotlin.math.sin
 /** The moving parts of one widget; what is null does not move there. */
 class Parts {
     var bar: Bar? = null
-    var disc: Disc? = null
+    val discs = mutableListOf<Disc>()
     var dial: Dial? = null
     var count: Count? = null
     var words: Words? = null
     var bars: Bars? = null
 
-    val none get() = bar == null && disc == null && dial == null && count == null && words == null && bars == null
+    val none get() = bar == null && discs.isEmpty() && dial == null && count == null && words == null && bars == null
 }
 
 /**
@@ -33,8 +33,8 @@ class Bar(
     val start: Float, val room: Float,
 )
 
-/** A round picture that turns; it is cut off above [y] = 0. [frame] draws it at an angle. */
-class Disc(val x: Float, val y: Float, val size: Float, val frame: (Float) -> Bitmap)
+/** A round picture that turns; it is cut off above [y] = 0. [frame] draws it at an angle, [top] lies still on it. */
+class Disc(val x: Float, val y: Float, val size: Float, val top: Bitmap?, val frame: (Float) -> Bitmap)
 
 /** Progress that cannot slide, such as a ring: drawn anew for each [frame], at a share of the song. */
 class Dial(val x: Float, val y: Float, val w: Float, val h: Float, val frame: (Float) -> Bitmap)
@@ -95,18 +95,32 @@ fun Pen.slide(x: Float, y: Float, w: Float, start: Float, room: Float, color: In
 
 /**
  * Draws a round thing with [draw] that turns like a record while [track] plays. Where it is follows
- * from the position in the song, so it stops and goes on without a jump.
+ * from the position in the song, so it stops and goes on without a jump. What [top] draws stays
+ * upright. A layout has room for two; [on] says whether this one turns at all.
  */
-fun Pen.disc(track: Track, x: Float, y: Float, size: Float, draw: () -> Unit) {
-    val turns = placed && set.bool(TURNS.key)
+fun Pen.disc(track: Track, x: Float, y: Float, size: Float, on: Boolean = true, top: (() -> Unit)? = null, draw: () -> Unit) {
+    val turns = on && placed && set.bool(TURNS.key)
     val angle = if (turns) track.millis % TURN * 360f / TURN else 0f
     fun turned(angle: Float) = turned(angle, x + size / 2, y + size / 2) { draw() }
     if (turns && lively && moves(track)) still(x + size / 2, y + size / 2) {
-        parts.disc = Disc(ease.x(x), ease.y(y), size, eased { layer(x, y, size, size) { turned(it) } })
-    } else turned(angle)
+        val still = top?.let { calmly { layer(x, y, size, size, it) } }
+        parts.discs += Disc(ease.x(x), ease.y(y), size, still, eased { layer(x, y, size, size) { turned(it) } })
+    } else {
+        turned(angle)
+        top?.invoke()
+    }
 }
 
-val TURNS: Setting.Toggle = toggle("turns", "Turning cover")
+/** A cookie or the like called [name] that turns, whatever [draw] fills it with. Its corners need more room than it has upright. */
+fun Pen.turning(track: Track, name: String, x: Float, y: Float, size: Float, top: (() -> Unit)? = null, draw: () -> Unit) {
+    val more = size * (Shapes.reach(name) - 0.5f).coerceAtLeast(0f)
+    disc(track, x - more, y - more, size + 2 * more, name in ROUND, top, draw)
+}
+
+/** The shapes that look right at any angle. */
+private val ROUND = setOf("Cookie12Sided", "Cookie9Sided", "Cookie7Sided", "Cookie6Sided", "Cookie4Sided", "Clover8Leaf", "Clover4Leaf", "Sunny", "VerySunny", "SoftBurst", "Puffy")
+
+val TURNS: Setting.Toggle = toggle("turns", "Turns with the music")
 
 /** Draws [frame] for the progress of [track] and lets it follow the song. */
 fun Pen.dial(track: Track, x: Float, y: Float, w: Float, h: Float, frame: (Float) -> Unit) {

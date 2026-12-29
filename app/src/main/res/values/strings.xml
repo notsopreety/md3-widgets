@@ -290,4 +290,11 @@
     <string name="privacy_hint">No ads, no tracking, no account. What widgets see stays on your phone</string>
     <string name="licence">Licence</string>
     <string name="licence_hint">GNU GPL 3.0. Free to use, study, share and improve</string>
+
+    <!-- Where the colours come from -->
+    <string name="colours_from">Colours from</string>
+    <string name="colours_from_hint">Automatic follows your phone, and your wallpaper if the phone only gives greys</string>
+    <string name="colours_auto">Automatic</string>
+    <string name="colours_wallpaper">Wallpaper</string>
+    <string name="colours_phone">Phone</string>
 </resources>

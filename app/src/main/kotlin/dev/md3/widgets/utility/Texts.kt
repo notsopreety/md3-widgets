@@ -51,10 +51,10 @@ private fun <T> Pen.pick(all: List<T>): T {
 
 val Facts = tool("facts", "Did you know", 492f, own = listOf(hidden("step"))) {
     card(Rounding.VERY_LARGE)
-    shape("Sunny", 372f, -18f, 150f, colors.pillFill)
-    icon(Sym.lightbulb, 62f, colors.onPillFill, 442f, 56f, 1)
+    shape("Sunny", 350f, 14f, 128f, colors.pillFill)
+    icon(Sym.lightbulb, 56f, colors.onPillFill, 414f, 78f, 1)
     text("Did you know?", Type(18f, 650, 100, 100), colors.accent, 26f, 22f)
-    lines(fitted(pick(FACTS), Type(34f, 700, 95, 100), 340f, 160f, 16f, 1.02f), colors.text, 26f, 58f, 1.02f)
+    lines(fitted(pick(FACTS), Type(34f, 700, 95, 100), minOf(316f, 380 - 64 / ease.kx), 160f, 16f, 1.02f), colors.text, 26f, 58f, 1.02f)
 }
 
 val Proverb = tool("proverb", "Proverb", own = listOf(hidden("step"))) {

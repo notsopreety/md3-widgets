@@ -1,6 +1,7 @@
 package dev.md3.widgets.ui
 
 import dev.md3.widgets.engine.WidgetSpec
+import dev.md3.widgets.engine.Wallpaper
 import dev.md3.widgets.engine.Tween
 import dev.md3.widgets.engine.Film
 import androidx.compose.ui.graphics.ImageBitmap
@@ -97,6 +98,7 @@ fun WidgetPreview(scope: WidgetStore.Scope, version: Int, minute: Long, modifier
     val context = LocalContext.current
     val dark = isSystemInDarkTheme()
     val configuration = LocalConfiguration.current
+    val colours = Wallpaper.own(context)
     val name = "${scope.spec.id}/${scope.widgetId}"
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val width = constraints.maxWidth
@@ -106,7 +108,7 @@ fun WidgetPreview(scope: WidgetStore.Scope, version: Int, minute: Long, modifier
         val moment = remember(name) { mutableStateOf<ImageBitmap?>(null) }
         val before = remember(name) { arrayOfNulls<Before>(1) }
         val appear = remember(name) { Animatable(if (picture == null) 0f else 1f) }
-        LaunchedEffect(name, version, minute, dark, configuration, width, height) {
+        LaunchedEffect(name, version, minute, dark, colours, configuration, width, height) {
             var move: ((Long, Bitmap?) -> Bitmap)? = null
             val next = withContext(Updater.dispatcher) {
                 val values = WidgetStore.values(context, scope)
@@ -132,7 +134,7 @@ fun WidgetPreview(scope: WidgetStore.Scope, version: Int, minute: Long, modifier
                 } else {
                     val key = listOf(
                         scope.spec.id, values.signature(), status, at.now.toLocalDate(),
-                        (at.hour24 * 60 + at.minute) / scope.spec.pace.minutes, dark, configuration.hashCode(), wide, tall, box != null,
+                        (at.hour24 * 60 + at.minute) / scope.spec.pace.minutes, dark, colours, configuration.hashCode(), wide, tall, box != null,
                     )
                     pictures[key] ?: draw(null, null, null).also { pictures.put(key, it) }
                 }

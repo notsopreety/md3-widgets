@@ -3,8 +3,6 @@ package dev.md3.widgets.engine
 import android.content.Context
 import android.graphics.Color
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import kotlin.math.abs
@@ -86,7 +84,7 @@ object Palettes {
     )
 
     fun of(context: Context, scheme: String, dark: Boolean): WidgetColors =
-        of(if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context), scheme, dark)
+        of(Wallpaper.scheme(context, dark), scheme, dark)
 
     fun of(m: ColorScheme, scheme: String, dark: Boolean): WidgetColors {
         val primary = m.primary.toArgb()

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Only in debug builds: draws widgets to files, and a silent player to test with. Only adb may call them. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
     <application>
         <receiver
             android:name="dev.md3.widgets.ExportReceiver"

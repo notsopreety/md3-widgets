@@ -85,12 +85,15 @@ class Beat(private val picture: Picture, val track: Track, val lively: Boolean) 
         setViewLayoutWidth(R.id.parts, whole.width.toFloat(), TypedValue.COMPLEX_UNIT_PX)
         setViewLayoutHeight(R.id.parts, whole.height.toFloat(), TypedValue.COMPLEX_UNIT_PX)
         clear(this) // What moves is made visible again as it is placed.
-        parts.disc?.let {
+        parts.discs.zip(DISCS).forEach { (it, ids) ->
             // The box ends where the widget does, so a disc that hangs over its edge is cut off there.
             val hidden = maxOf(0f, -it.y)
-            place(R.id.disc_box, it.x, it.y + hidden, it.size, it.size - hidden)
-            size(R.id.disc, it.size, it.size)
-            top(R.id.disc, -hidden)
+            place(ids.box, it.x, it.y + hidden, it.size, it.size - hidden)
+            size(ids.disc, it.size, it.size)
+            top(ids.disc, -hidden)
+            size(ids.top, it.size, it.size)
+            top(ids.top, -hidden)
+            setImageViewBitmap(ids.top, it.top ?: NOTHING)
         }
         parts.bar?.let {
             place(R.id.bar, it.x, it.y, it.w, it.h)
@@ -131,9 +134,9 @@ class Beat(private val picture: Picture, val track: Track, val lively: Boolean) 
      */
     fun step(views: RemoteViews, millis: Long, first: Boolean = false, before: Bitmap? = null) = views.run {
         plan(millis, first)
-        parts.disc?.let {
-            setImageViewBitmap(R.id.disc_picture, it.frame(millis % TURN * 360f / TURN))
-            start(R.id.disc)
+        parts.discs.zip(DISCS).forEach { (it, ids) ->
+            setImageViewBitmap(ids.picture, it.frame(millis % TURN * 360f / TURN))
+            start(ids.disc)
         }
         parts.words?.let {
             // Nothing may be set twice in one update: Android would keep both, and more with every beat.
@@ -186,16 +189,23 @@ class Beat(private val picture: Picture, val track: Track, val lively: Boolean) 
         /** Always given as a bitmap: Android would keep a resource next to the bitmap it should replace. */
         val NOTHING = createBitmap(1, 1)
 
+        private class DiscIds(val box: Int, val disc: Int, val picture: Int, val top: Int)
+
+        private val DISCS = listOf(
+            DiscIds(R.id.disc_box, R.id.disc, R.id.disc_picture, R.id.disc_top),
+            DiscIds(R.id.disc_box_2, R.id.disc_2, R.id.disc_picture_2, R.id.disc_top_2),
+        )
+
         /** Hides all that moves. */
         fun clear(views: RemoteViews) = PARTS.forEach { views.setViewVisibility(it, View.GONE) }
 
-        private val PARTS = listOf(R.id.bar, R.id.disc_box, R.id.dial, R.id.count_box, R.id.words, R.id.bars)
+        private val PARTS = listOf(R.id.bar, R.id.disc_box, R.id.disc_box_2, R.id.dial, R.id.count_box, R.id.words, R.id.bars)
 
         fun layout(lively: Boolean) = if (lively) R.layout.widget_media else R.layout.widget_media_calm
 
         /** As long as the animation in res/anim/slide.xml. */
         /** The longest single movement on a widget. */
-        private const val SETTLE = 650L
+        private const val SETTLE = 750L
         private const val GLIDE = 10_000L
         private const val RING = 1_000L
         private const val CALM = 5_000L

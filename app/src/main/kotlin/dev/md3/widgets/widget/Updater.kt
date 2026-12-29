@@ -251,7 +251,7 @@ object Updater {
         val values = WidgetStore.values(context, WidgetStore.Scope(spec, id))
         val media = Need.TRACK in spec.needs
         // Only a widget with a single layout can be corrected later, so a player gets that of the way the phone is held.
-        val sizes = sizes(options, spec).let { all ->
+        val sizes = sizes(context, options, spec).let { all ->
             val upright = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
             if (media && all.size > 1) listOf(if (upright) all.maxBy { it.height } else all.minBy { it.height }) else all
         }
@@ -361,12 +361,15 @@ object Updater {
         val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
         if (options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) <= 0) return null
         val upright = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
-        return sizes(options, spec).run { if (upright) maxBy { it.height } else minBy { it.height } }
+        return sizes(context, options, spec).run { if (upright) maxBy { it.height } else minBy { it.height } }
     }
 
     /** The sizes the launcher shows the widget at, largest first. */
+    private fun sizes(context: Context, options: Bundle, spec: WidgetSpec): List<SizeF> =
+        told(options, spec).let { all -> if (Launchers.understates(context)) all.map(Launchers::real) else all }
+
     @Suppress("DEPRECATION")
-    private fun sizes(options: Bundle, spec: WidgetSpec): List<SizeF> {
+    private fun told(options: Bundle, spec: WidgetSpec): List<SizeF> {
         val told = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty()
             .filter { it.width > 0 && it.height > 0 }.distinct()
         if (told.isNotEmpty()) {

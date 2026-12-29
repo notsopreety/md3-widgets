@@ -44,6 +44,17 @@ and stops when the music does or the screen goes off. Android sends the launcher
 time and starts all its animations again, so each of these beats has to go on from exactly where things
 are, and may set nothing twice. Under *Settings > Motion and time* it can be turned off; left to
 itself the app does so on weak phones and in battery saver.
+Cookies and round covers turn with `Pen.turning`; what lies on them, like the symbol of a button, is a
+picture of its own that stays upright. A layout has room for two. The lines of lyrics are all drawn at one
+size and differ only in brightness, so that the old and the new picture cover each other while they move.
+
+**Colours.** They come from Android's palette. Some phones hand out a grey or fixed one instead; then
+`engine/Wallpaper.kt` takes the wallpaper's colours and makes the palette itself. *Settings > Colours
+from* chooses between the two.
+
+**Nothing is cut.** In a tile narrower or lower than the design, `Pen.within` keeps round things inside.
+The debug build checks every widget in many tile shapes: `am broadcast -n <app>/dev.md3.widgets.ExportReceiver
+--ez edges true` logs each one that draws over its edge.
 
 **Movement after a tap.** While a widget is drawn, `engine/Tween.kt` keeps a list of its strokes. When it
 changes, the old and the new list are matched and every box, bar, arc and text travels to its new place on
