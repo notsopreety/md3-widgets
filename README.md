@@ -14,7 +14,10 @@ Needs JDK 21 and Android SDK Platform 37.2.
 
     ./gradlew installDebug       # app on a connected device
     ./gradlew lintDebug          # checks
-    ./gradlew assembleRelease    # minified, unsigned
+    ./gradlew assembleRelease    # minified; app/build/outputs/apk/release/app-release.apk
+
+The release build is signed if `keystore.properties` names a key (`storeFile`, `keyAlias`, `password`);
+otherwise it is unsigned, and Android refuses to install it. Neither file belongs in git.
 
 ## How it works
 
