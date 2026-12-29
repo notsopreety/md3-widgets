@@ -1,6 +1,5 @@
 package dev.md3.widgets.widget
 
-import dev.md3.widgets.photo.Photos
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -12,6 +11,7 @@ import dev.md3.widgets.engine.WidgetSpec
 abstract class WidgetProvider(private val spec: WidgetSpec) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         Updater.placed(context).putAll(ids.associateWith { spec })
+        Updater.changes.value++
         draw(context, ids)
         Sources.plan(context)
     }
@@ -20,11 +20,8 @@ abstract class WidgetProvider(private val spec: WidgetSpec) : AppWidgetProvider(
         draw(context, intArrayOf(id))
 
     override fun onDeleted(context: Context, ids: IntArray) {
-        ids.forEach(Updater.placed(context)::remove)
-        WidgetStore.delete(context, ids)
-        Photos.clean(context)
-        draw(context, IntArray(0))
-        Sources.plan(context)
+        val pending = goAsync()
+        Updater.forget(context, ids) { pending?.finish() }
     }
 
     override fun onRestored(context: Context, oldIds: IntArray, newIds: IntArray) = WidgetStore.move(context, oldIds, newIds)
@@ -37,6 +34,9 @@ abstract class WidgetProvider(private val spec: WidgetSpec) : AppWidgetProvider(
 
 object Providers {
     val all: Map<WidgetSpec, Class<out WidgetProvider>> get() = Kinds
+
+    /** How many widgets of the kind [spec] are on the home screen. */
+    fun count(context: Context, spec: WidgetSpec) = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, all.getValue(spec))).size
 
     /** Asks the launcher to place [spec]. False if this launcher cannot do that. */
     fun requestPin(context: Context, spec: WidgetSpec): Boolean {

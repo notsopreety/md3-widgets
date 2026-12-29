@@ -17,6 +17,8 @@ import android.os.SystemClock
 import android.graphics.Bitmap
 import android.os.PowerManager
 import android.util.LruCache
+import dev.md3.widgets.engine.Film
+import dev.md3.widgets.engine.Tween
 import android.util.Log
 import android.util.SizeF
 import android.util.TypedValue
@@ -24,6 +26,7 @@ import android.view.View
 import android.widget.RemoteViews
 import dev.md3.widgets.R
 import dev.md3.widgets.forTile
+import dev.md3.widgets.photo.Photos
 import dev.md3.widgets.spoken
 import dev.md3.widgets.ThemeMode
 import dev.md3.widgets.engine.Action
@@ -38,9 +41,12 @@ import dev.md3.widgets.engine.Zone
 import java.time.LocalDateTime
 import java.util.TimeZone
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Keeps the placed widgets current. One alarm serves them all, as often as the busiest of them
@@ -51,9 +57,13 @@ object Updater {
     private const val TAG = "Updater"
     private const val DAY = 24 * 60L
 
-    /** The largest picture that is kept to fade it away, in bytes. */
-    private const val FADE = 2_000_000
-    private val worker = Executors.newSingleThreadExecutor { Thread(it, "widgets").apply { priority = Thread.NORM_PRIORITY - 1 } }
+    /** The largest picture that is worth moving, in pixels, and how many widgets may move at once. */
+    private const val MOVABLE = 900_000
+    private const val MOVING = 4
+
+    /** Milliseconds from one picture of a movement to the next, at least. */
+    private const val FRAME = 16L
+    private val worker = ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, LinkedBlockingQueue()) { Thread(it, "widgets").apply { priority = Thread.NORM_PRIORITY - 1 } }
 
     /** The one thread that draws widgets, for previews too: fonts and shapes are cached without locks. */
     val dispatcher = worker.asCoroutineDispatcher()
@@ -77,9 +87,14 @@ object Updater {
     /** The music widgets that move by themselves. */
     private val beats = ConcurrentHashMap<Int, Beat>()
 
-    /** What each widget looked like last, to fade it into its new look. */
-    private val looks = object : LruCache<Int, Bitmap>(16_000_000) {
-        override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
+    /** How each widget was drawn last, to move it into its new look. */
+    private class Look(val film: Film, val width: Int, val height: Int, val design: WidgetSpec, val dark: Boolean)
+
+    private val looks = LruCache<Int, Look>(40)
+
+    /** A widget on its way to a new look: [draw] paints one moment of it over an old picture. */
+    private class Move(val id: Int, val layout: Int, val tween: Tween, val last: Bitmap, val settle: RemoteViews?, val draw: (Bitmap?) -> Bitmap) {
+        var spare: Bitmap? = null
     }
 
     private fun localMinute() = System.currentTimeMillis().let { (it + TimeZone.getDefault().getOffset(it)) / 60_000 }
@@ -87,15 +102,18 @@ object Updater {
     /** Redraws the widgets whose time has come. */
     fun tick(context: Context, done: () -> Unit) {
         val now = localMinute()
-        refresh(context, { id, spec -> drawn[id]?.let { it / spec.pace.minutes != now / spec.pace.minutes } ?: true }, true, done)
+        refresh(context, { id, spec -> drawn[id]?.let { it / spec.pace.minutes != now / spec.pace.minutes } ?: true }, true, moving = false, done = done)
     }
 
     /** Draws the widgets that show any of [needs] again, if something about it did change. */
     fun news(context: Context, vararg needs: Need<*>, done: () -> Unit = {}) =
-        refresh(context, { _, spec -> needs.any { it in spec.needs } }, true, done)
+        refresh(context, { _, spec -> needs.any { it in spec.needs } }, true, done = done)
 
-    /** Redraws all placed widgets, or those [which] picks, then runs [done]. [lazy] leaves out those that would look the same. */
-    fun refresh(context: Context, which: (Int, WidgetSpec) -> Boolean = { _, _ -> true }, lazy: Boolean = false, done: () -> Unit = {}) {
+    /**
+     * Redraws all placed widgets, or those [which] picks, then runs [done]. [lazy] leaves out those that would look the same.
+     * With [moving] they glide into their new look, unless the minute has just passed for all clocks at once.
+     */
+    fun refresh(context: Context, which: (Int, WidgetSpec) -> Boolean = { _, _ -> true }, lazy: Boolean = false, moving: Boolean = true, done: () -> Unit = {}) {
         val app = context.applicationContext
         worker.execute {
             try {
@@ -109,6 +127,7 @@ object Updater {
                     val minute = localMinute()
                     val lively = Config.lively(app)
                     val watched = app.getSystemService(PowerManager::class.java).isInteractive
+                    val moves = mutableListOf<Move>()
                     for ((id, spec) in chosen) {
                         val facts = at.status.only(spec.needs).still()
                         val same = lazy && spec.pace == Pace.NEWS && shown[id] == facts && drawn[id]?.div(DAY) == minute / DAY
@@ -124,7 +143,7 @@ object Updater {
                             continue
                         }
                         try {
-                            manager.updateAppWidget(id, views(app, spec, id, at, dark, manager.getAppWidgetOptions(id), lively, lively && watched))
+                            manager.updateAppWidget(id, views(app, spec, id, at, dark, manager.getAppWidgetOptions(id), lively, if (moving && lively && watched && moves.size < MOVING) moves else null))
                             drawn[id] = minute
                             shown[id] = facts
                         } catch (e: RuntimeException) {
@@ -132,12 +151,51 @@ object Updater {
                             Log.w(TAG, "Could not update ${spec.id}", e)
                         }
                     }
+                    if (moves.isNotEmpty()) play(app, manager, moves)
                 }
             } finally {
                 done()
             }
         }
     }
+
+    /**
+     * Shows the movements of all [moves] side by side. The clock decides how far they are, so a slow
+     * phone shows fewer pictures of them rather than taking longer. Whatever else has to be drawn,
+     * such as the next tap, ends them early.
+     */
+    private fun play(context: Context, manager: AppWidgetManager, moves: List<Move>) {
+        fun show(move: Move, picture: Bitmap) =
+            manager.partiallyUpdateAppWidget(move.id, RemoteViews(context.packageName, move.layout).apply { setImageViewBitmap(R.id.picture, picture) })
+        val start = SystemClock.uptimeMillis()
+        try {
+            while (worker.queue.isEmpty()) {
+                val now = SystemClock.uptimeMillis()
+                if (now - start >= Tween.MILLIS) break
+                for (move in moves) {
+                    move.tween.seek(now - start)
+                    move.spare = move.draw(move.spare).also { show(move, it) }
+                }
+                SystemClock.sleep((FRAME - (SystemClock.uptimeMillis() - now)).coerceAtLeast(0))
+            }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Could not move", e)
+        }
+        for (move in moves) if (move.settle != null) manager.updateAppWidget(move.id, move.settle) else show(move, move.last)
+    }
+
+    /** Cleans up after widgets that are gone. */
+    fun forget(context: Context, ids: IntArray, done: () -> Unit = {}) {
+        ids.forEach { placed(context).remove(it); looks.remove(it) }
+        changes.value++
+        WidgetStore.delete(context, ids)
+        Photos.clean(context)
+        refresh(context, { _, _ -> false }, done = done)
+        Sources.plan(context)
+    }
+
+    /** Counts up whenever a widget is placed or removed. */
+    val changes = MutableStateFlow(0)
 
     /** Milliseconds until the first of the moving widgets wants a [beat], or null if none moves. */
     fun nextBeat() = beats.values.minOfOrNull { it.due }?.let { it - SystemClock.elapsedRealtime() }
@@ -168,13 +226,10 @@ object Updater {
     }
 
     private fun step(context: Context, manager: AppWidgetManager, id: Int, beat: Beat, millis: Long) =
-        manager.partiallyUpdateAppWidget(id, RemoteViews(context.packageName, beat.layout).also { beat.step(it.still(), millis) })
-
-    /** A look that has faded away is not to do so again. */
-    private fun RemoteViews.still() = apply { setImageViewBitmap(R.id.ghost_picture, Beat.NOTHING) }
+        manager.partiallyUpdateAppWidget(id, RemoteViews(context.packageName, beat.layout).also { beat.step(it, millis) })
 
     private fun sing(context: Context, manager: AppWidgetManager, id: Int, beat: Beat, now: Int, millis: Long) {
-        val views = RemoteViews(context.packageName, beat.layout).still()
+        val views = RemoteViews(context.packageName, beat.layout)
         if (beat.sing(views, now, millis)) manager.partiallyUpdateAppWidget(id, views)
     }
 
@@ -192,7 +247,7 @@ object Updater {
         }
     }
 
-    private fun views(context: Context, spec: WidgetSpec, id: Int, at: Moment, dark: Boolean, options: Bundle, lively: Boolean, fade: Boolean): RemoteViews {
+    private fun views(context: Context, spec: WidgetSpec, id: Int, at: Moment, dark: Boolean, options: Bundle, lively: Boolean, moves: MutableList<Move>?): RemoteViews {
         val values = WidgetStore.values(context, WidgetStore.Scope(spec, id))
         val media = Need.TRACK in spec.needs
         // Only a widget with a single layout can be corrected later, so a player gets that of the way the phone is held.
@@ -201,23 +256,30 @@ object Updater {
             if (media && all.size > 1) listOf(if (upright) all.maxBy { it.height } else all.minBy { it.height }) else all
         }
         beats.remove(id)
-        val before = looks.remove(id).takeIf { fade }
+        val before = looks.remove(id)
+        // The one the launcher shows now.
+        val upright = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        val front = if (upright) sizes.maxBy { it.height } else sizes.minBy { it.height }
+        var move: Move? = null
         var exact = spec.second != null
-        fun build(size: SizeF): RemoteViews {
+        /** The picture and everything on top of it, still without the picture itself. */
+        fun build(size: SizeF): Pair<RemoteViews, Bitmap> {
             val density = context.resources.displayMetrics.density
             val width = (size.width * density).toInt().coerceAtLeast(1)
             val height = (size.height * density).toInt().coerceAtLeast(1)
-            val picture = Renderer.draw(context, spec.forTile(width, height, values), values, at, dark, width, height, placed = true, lively)
-            return RemoteViews(context.packageName, if (media) Beat.layout(lively) else R.layout.widget).apply {
-                setImageViewBitmap(R.id.picture, picture.bitmap)
-                if (lively && size == sizes.first()) looks.put(id, picture.bitmap)
-                // Both pictures must fit into what the system allows a widget.
-                if (before != null && before.width == picture.bitmap.width && before.height == picture.bitmap.height && before.byteCount < FADE) {
-                    setImageViewBitmap(R.id.ghost_picture, before)
-                    setDisplayedChild(R.id.ghost, 0)
-                } else {
-                    setImageViewBitmap(R.id.ghost_picture, Beat.NOTHING)
+            val design = spec.forTile(width, height, values)
+            val film = if (lively && size == front) Film() else null
+            val picture = Renderer.draw(context, design, values, at, dark, width, height, placed = true, lively, film = film)
+            if (film != null && picture.bitmap.run { this.width * this.height } <= MOVABLE) {
+                looks.put(id, Look(film, picture.bitmap.width, picture.bitmap.height, design, dark))
+                if (moves != null && before != null && before.width == picture.bitmap.width && before.height == picture.bitmap.height && before.design === design) {
+                    val tween = Tween(before.film, film)
+                    if (tween.possible && tween.moves) move = Move(id, if (media) Beat.layout(lively) else R.layout.widget, tween, picture.bitmap, null) { old ->
+                        Renderer.draw(context, design, values, at, dark, width, height, placed = true, lively, tween = tween, into = old).bitmap
+                    }
                 }
+            }
+            val views = RemoteViews(context.packageName, if (media) Beat.layout(lively) else R.layout.widget).apply {
                 if (media) {
                     val beat = at.status[Need.TRACK]?.let { Beat(picture, it, lively) }
                     if (beat?.moves == true) {
@@ -252,11 +314,19 @@ object Updater {
                     exact = true
                 }
             }
+            return views to picture.bitmap
         }
+        fun RemoteViews.with(picture: Bitmap) = RemoteViews(this).apply { setImageViewBitmap(R.id.picture, picture) }
         // Only what lies on top of the picture, a second hand or buttons, needs the exact size of
         // each orientation; other pictures are drawn once and shrunk by the launcher.
-        val largest = build(sizes.first())
-        return if (exact && sizes.size > 1) RemoteViews(mapOf(sizes[0] to largest, sizes[1] to build(sizes[1]))) else largest
+        val (shown, picture) = build(front)
+        val other = sizes.firstOrNull { it != front }?.takeIf { exact }
+        val both = other?.let { size -> build(size).let { (views, turned) -> RemoteViews(mapOf(front to shown.with(picture), size to views.with(turned))) } }
+        val moving = move ?: return both ?: shown.with(picture)
+        // It starts out as it was. Android can only correct a widget with a single layout, so that for the other way to hold the phone waits.
+        moves?.add(Move(id, moving.layout, moving.tween, picture, both, moving.draw))
+        moving.tween.seek(0)
+        return shown.with(moving.draw(null))
     }
 
     /** Puts a counter where the drawing left room for it. */
@@ -280,6 +350,8 @@ object Updater {
             setViewLayoutHeight(R.id.zone, zone.height, TypedValue.COMPLEX_UNIT_PX)
             setViewLayoutMargin(R.id.zone, RemoteViews.MARGIN_LEFT, zone.x, TypedValue.COMPLEX_UNIT_PX)
             setViewLayoutMargin(R.id.zone, RemoteViews.MARGIN_TOP, zone.y, TypedValue.COMPLEX_UNIT_PX)
+            // The ripple stays within a round button, whatever the size of the widget.
+            setViewOutlinePreferredRadius(R.id.zone, minOf(zone.width, zone.height, 28 * 2 * context.resources.displayMetrics.density) / 2, TypedValue.COMPLEX_UNIT_PX)
             setContentDescription(R.id.zone, zone.label)
             setOnClickPendingIntent(R.id.zone, tap)
         }

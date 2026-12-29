@@ -33,6 +33,6 @@ class SettingsActivity : ComponentActivity() {
     /** The home screen follows once the user leaves, not with every step of a slider. */
     override fun onStop() {
         super.onStop()
-        Updater.refresh(this)
+        Updater.refresh(this, moving = false)
     }
 }

@@ -48,6 +48,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.remember
@@ -81,6 +83,7 @@ fun Screen(content: LazyListScope.() -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,
             )
+            StatusShade()
         }
     }
 }
@@ -183,9 +186,20 @@ fun SwitchLine(title: String, hint: String, on: Boolean, put: (Boolean) -> Unit)
 }
 
 @Composable
-fun symbolFont(): FontFamily {
+fun symbolFont(filled: Boolean = false): FontFamily {
     val assets = LocalContext.current.assets
-    return remember { FontFamily(Font("fonts/material_symbols.ttf", assets)) }
+    return symbols.getOrPut(filled) {
+        FontFamily(Font("fonts/material_symbols.ttf", assets, variationSettings = FontVariation.Settings(FontVariation.Setting("FILL", if (filled) 1f else 0f))))
+    }
+}
+
+private val symbols = HashMap<Boolean, FontFamily>()
+
+/** The top of a page: the way back, and its name. */
+@Composable
+fun PageTitle(text: String, onBack: () -> Unit) = Column {
+    HeaderButton(R.drawable.rounded_arrow_back, stringResource(R.string.back), onBack)
+    Text(text, Modifier.padding(start = 8.dp, top = 24.dp).semantics { heading() }, style = MaterialTheme.typography.displaySmall)
 }
 
 @Composable

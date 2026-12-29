@@ -10,5 +10,20 @@
             android:name="dev.md3.widgets.PlayReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />
+        <receiver
+            android:name="dev.md3.widgets.ExportReceiver2"
+            android:process=":check2"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
+            android:name="dev.md3.widgets.ExportReceiver3"
+            android:process=":check3"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
+            android:name="dev.md3.widgets.ExportReceiver4"
+            android:process=":check4"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
     </application>
 </manifest>

@@ -64,6 +64,7 @@ import dev.md3.widgets.R
 import dev.md3.widgets.apps.Apps
 import dev.md3.widgets.engine.Contact
 import dev.md3.widgets.engine.Setting
+import dev.md3.widgets.engine.Sym
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import dev.md3.widgets.engine.Values
@@ -75,6 +76,8 @@ import kotlin.math.roundToInt
 class WidgetActions(
     val back: () -> Unit,
     val add: () -> Unit,
+    /** Takes it off the home screen. */
+    val remove: () -> Unit,
     val reset: () -> Unit,
     val put: (Setting, Any) -> Unit,
     /** Lets the user choose a picture or a contact for a setting. */
@@ -84,15 +87,15 @@ class WidgetActions(
     val grant: (Setup) -> Unit,
 )
 
-/** The settings of one widget, built from its schema, under a preview that stays in view. */
+/** The settings of one widget, built from its schema, under a preview that stays in view. [modifier] is for the preview. */
 @Composable
-fun WidgetScreen(scope: WidgetStore.Scope, values: Values, version: Int, changed: Boolean, actions: WidgetActions) {
+fun WidgetScreen(scope: WidgetStore.Scope, values: Values, version: Int, changed: Boolean, actions: WidgetActions, modifier: Modifier = Modifier) {
     val minute by rememberMinute()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-            val preview = @Composable { modifier: Modifier ->
-                Surface(modifier, shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer) {
-                    WidgetPreview(scope, version, minute, Modifier.padding(20.dp).fillMaxSize(), seconds = true)
+            val preview = @Composable { place: Modifier ->
+                Surface(place.then(modifier), shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    WidgetPreview(scope, version, minute, Modifier.padding(20.dp).fillMaxSize(), tile = true, seconds = true)
                 }
             }
             if (maxWidth > maxHeight) {
@@ -147,6 +150,15 @@ private fun Options(scope: WidgetStore.Scope, values: Values, changed: Boolean, 
             item(key = "setup/${setup.title}") { Hint(setup) { actions.grant(setup) } }
         }
         groups.forEach { (name, settings) -> group(name, settings, values, actions) }
+        if (scope.widgetId != null) item(key = "remove") {
+            FilledTonalButton(
+                actions.remove, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 56.dp).animateItem(), shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.filledTonalButtonColors(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer),
+            ) {
+                Symbol(Sym.delete)
+                Text(stringResource(R.string.remove_from_home), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
+            }
+        }
         if (changed) item(key = "reset") {
             TextButton(actions.reset, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 12.dp).animateItem()) {
                 Text(stringResource(R.string.reset))

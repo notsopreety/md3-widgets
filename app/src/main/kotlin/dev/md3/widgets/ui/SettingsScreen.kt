@@ -4,7 +4,6 @@ package dev.md3.widgets.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,15 +27,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import dev.md3.widgets.AboutActivity
 import dev.md3.widgets.BuildConfig
+import dev.md3.widgets.UpdateActivity
+import dev.md3.widgets.update.AppUpdate
 import dev.md3.widgets.DeskActivity
 import dev.md3.widgets.Granter
 import dev.md3.widgets.R
@@ -59,12 +59,7 @@ fun SettingsScreen(granter: Granter, version: Int, onBack: () -> Unit) {
     val context = LocalContext.current
     Screen {
         item {
-            HeaderButton(R.drawable.rounded_arrow_back, stringResource(R.string.back), onBack)
-            Text(
-                stringResource(R.string.settings),
-                style = MaterialTheme.typography.displaySmall,
-                modifier = Modifier.padding(start = 8.dp, top = 24.dp).semantics { heading() },
-            )
+            PageTitle(stringResource(R.string.settings), onBack)
         }
         item { SectionHeader(stringResource(R.string.appearance)) }
         item { ThemeCard() }
@@ -103,18 +98,14 @@ fun SettingsScreen(granter: Granter, version: Int, onBack: () -> Unit) {
         item { SectionHeader(stringResource(R.string.about)) }
         item {
             RowGroup {
+                val news = AppUpdate.latest
                 GroupRow(
-                    R.drawable.rounded_info,
-                    stringResource(R.string.version),
-                    BuildConfig.VERSION_NAME,
-                    MaterialShapes.Clover4Leaf,
-                )
-                GroupRow(
-                    R.drawable.rounded_phone_android,
-                    stringResource(R.string.android_version),
-                    stringResource(R.string.android_version_value, Build.VERSION.RELEASE, Build.VERSION.SDK_INT),
-                    MaterialShapes.Cookie7Sided,
-                )
+                    Sym.system_update, stringResource(R.string.updates),
+                    if (news == null) stringResource(R.string.version_is, BuildConfig.VERSION_NAME) else stringResource(R.string.update_to, news.number), MaterialShapes.Cookie9Sided,
+                ) { context.startActivity(Intent(context, UpdateActivity::class.java)) }
+                GroupRow(Sym.info, stringResource(R.string.about), stringResource(R.string.about_hint), MaterialShapes.Clover4Leaf) {
+                    context.startActivity(Intent(context, AboutActivity::class.java))
+                }
             }
         }
     }

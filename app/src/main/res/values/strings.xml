@@ -8,8 +8,6 @@
     <string name="add_to_home">Add to home screen</string>
     <string name="pin_unsupported">Your launcher can\'t add widgets from apps. Long-press the home screen instead.</string>
 
-    <string name="on_home">On your home screen</string>
-    <string name="library">Library (%1$d)</string>
     <string name="all">All</string>
     <string name="customise">Customise</string>
     <string name="scope_kind">For every widget of this kind</string>
@@ -38,7 +36,6 @@
     <string name="wallpaper">Wallpaper</string>
     <string name="wallpaper_description">Change it to change the colours</string>
     <string name="about">About</string>
-    <string name="version">Version</string>
     <string name="android_version">Android</string>
     <string name="android_version_value">%1$s (API %2$d)</string>
     <string name="need_network">No recent weather. Tap to try again</string>
@@ -195,4 +192,102 @@
     <string name="start">Get started</string>
     <string name="next">Next</string>
     <string name="finish">Choose widgets</string>
+
+    <!-- The main screen -->
+    <string name="discover">Discover</string>
+    <string name="library_tab">Library</string>
+    <string name="placed_tab">My widgets</string>
+    <string name="search_widgets">Search all %1$d</string>
+    <string name="clear">Clear</string>
+    <string name="new_in">New in %1$s</string>
+    <string name="see_all">See all</string>
+    <string name="pick">Widget of the day</string>
+    <string name="browse">Browse</string>
+    <string name="updated">Recently updated</string>
+    <string name="updated_hint">Tap them on your home screen: they move now</string>
+    <string name="others">Everything else</string>
+    <string name="tag_new">New</string>
+    <string name="tag_updated">Updated</string>
+    <string name="format_square">Square</string>
+    <string name="format_wide">Wide</string>
+    <string name="format_bar">Bar</string>
+    <string name="format_tall">Tall</string>
+    <string name="sort_category">By category</string>
+    <string name="sort_latest">Latest first</string>
+    <string name="sort_updated">Recently updated</string>
+    <string name="sort_name">By name</string>
+    <string name="nothing_found">Nothing found</string>
+    <string name="nothing_found_hint">Try another word or fewer filters</string>
+    <string name="show_all">Show all</string>
+    <string name="on_home_hint">Tap one to customise it, or remove it right here</string>
+    <string name="none_placed">No widgets yet</string>
+    <string name="none_placed_hint">Pick one you like and add it to your home screen</string>
+    <string name="browse_widgets">Browse widgets</string>
+    <plurals name="widgets">
+        <item quantity="one">%1$d widget</item>
+        <item quantity="other">%1$d widgets</item>
+    </plurals>
+    <string name="remove_widget">Remove %1$s</string>
+    <string name="remove_from_home">Remove from home screen</string>
+    <string name="remove_title">Remove %1$s?</string>
+    <string name="remove_hint">It leaves your home screen together with its own settings. This takes a few seconds</string>
+    <string name="remove_all">Remove all %1$d</string>
+    <plurals name="remove_many">
+        <item quantity="one">You have %1$d of these</item>
+        <item quantity="other">You have %1$d of these, and Android can only remove them all together. To remove just one, drag it away on the home screen</item>
+    </plurals>
+    <string name="removed">%1$s removed</string>
+    <string name="remove_failed">Your launcher kept the widget. Drag it away on the home screen</string>
+
+    <!-- Updates -->
+    <string name="updates">Updates</string>
+    <string name="updates_hint">Look for a newer version</string>
+    <string name="up_to_date">Up to date</string>
+    <string name="version_is">Version %1$s</string>
+    <string name="update_checked">Checked %1$s</string>
+    <string name="update_checked_now">Checked just now</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_ready">New version available</string>
+    <string name="update_to">Version %1$s is available</string>
+    <string name="update_from">You have %1$s</string>
+    <string name="update_install">Update now</string>
+    <string name="update_downloading">Downloading, %1$d%%</string>
+    <string name="update_installing">Android is installing it</string>
+    <string name="update_permission">Allow this app to install its updates, then tap again</string>
+    <string name="update_automatic">Look by itself</string>
+    <string name="update_automatic_hint">Asks GitHub at most twice a day, when you open the app</string>
+    <string name="update_failed">That did not work</string>
+    <string name="update_offline">No connection to GitHub</string>
+    <string name="update_busy">GitHub is busy. Try again in an hour</string>
+    <string name="update_broken">GitHub gave an answer the app does not understand</string>
+    <string name="update_damaged">The download was damaged and has been deleted. Try again</string>
+    <string name="update_refused">Android did not install it. If you built this app yourself, install the new version by hand</string>
+    <string name="later">Later</string>
+
+    <!-- About -->
+    <string name="about_hint">The developer, the source and thanks</string>
+    <string name="figure_widgets">widgets</string>
+    <string name="figure_categories">categories</string>
+    <string name="figure_ads">ads</string>
+    <string name="developer">Developer</string>
+    <string name="developer_role">Made MD3 Widgets</string>
+    <string name="website">Website</string>
+    <string name="project">Project</string>
+    <string name="source">Source code</string>
+    <string name="source_hint">github.com/notsopreety/md3-widgets</string>
+    <string name="star">Leave a star</string>
+    <string name="star_hint">If you like the app, on GitHub</string>
+    <string name="report">Report a problem</string>
+    <string name="report_hint">Or suggest a widget</string>
+    <string name="all_widgets">All widgets</string>
+    <string name="all_widgets_hint">The whole list with pictures</string>
+    <string name="thanks">Thanks to</string>
+    <string name="thanks_material">Google\'s design system, shapes, icons and Google Sans Flex</string>
+    <string name="thanks_weather">Weather for everyone, without an account</string>
+    <string name="thanks_services">Lyrics and translations, only if you use them</string>
+    <string name="fine_print">Fine print</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_hint">No ads, no tracking, no account. What widgets see stays on your phone</string>
+    <string name="licence">Licence</string>
+    <string name="licence_hint">GNU GPL 3.0. Free to use, study, share and improve</string>
 </resources>

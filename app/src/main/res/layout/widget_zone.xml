@@ -6,5 +6,6 @@
     android:layout_width="0dp"
     android:layout_height="0dp"
     android:layout_gravity="left|top"
-    android:background="?android:attr/selectableItemBackgroundBorderless"
-    tools:ignore="Overdraw,RtlHardcoded" />
+    android:background="?android:attr/selectableItemBackground"
+    android:clipToOutline="true"
+    tools:ignore="Overdraw,UnusedAttribute,RtlHardcoded" />

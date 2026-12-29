@@ -154,4 +154,7 @@ a tap does, for all of its kind or just the one on your home screen. Many have m
 {chr(10).join(contents)}
 
 """ + "\n".join(parts))
+releases = (KOTLIN / "Releases.kt").read_text()
+for key in sorted(set(re.findall(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)*\b", " ".join(re.findall(r'"""(.*?)"""', releases, re.S)))) - {w["key"] for _, _, w in widgets}):
+    print("In Releases.kt, but gone:", key)
 print(len(widgets), "widgets")

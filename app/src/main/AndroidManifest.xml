@@ -41,6 +41,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- To hand an update of this app to Android's installer, which asks the user. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- To name other apps and show their icons: players, and those that screen time was spent on. -->
     <queries>
         <intent>
@@ -89,6 +92,22 @@
             android:exported="false"
             android:label="@string/settings"
             android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".AboutActivity"
+            android:exported="false"
+            android:label="@string/about"
+            android:parentActivityName=".SettingsActivity" />
+
+        <activity
+            android:name=".UpdateActivity"
+            android:exported="false"
+            android:label="@string/updates"
+            android:parentActivityName=".MainActivity" />
+
+        <receiver
+            android:name=".update.InstallReceiver"
+            android:exported="false" />
 
         <!-- A widget's settings. Launchers open it from a long press on the widget. -->
         <activity

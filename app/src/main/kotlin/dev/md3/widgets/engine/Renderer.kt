@@ -28,7 +28,11 @@ object Renderer {
     private const val WIDEST = 7f
 
     /** Draws [spec] as large as it fits into [maxWidth] × [maxHeight] pixels; with [fill], in the shape of that box. */
-    fun draw(context: Context, spec: WidgetSpec, values: Values, at: Moment, dark: Boolean, maxWidth: Int, maxHeight: Int, placed: Boolean = false, lively: Boolean = false, fill: Boolean = placed): Picture {
+    fun draw(
+        context: Context, spec: WidgetSpec, values: Values, at: Moment, dark: Boolean, maxWidth: Int, maxHeight: Int, placed: Boolean = false, lively: Boolean = false, fill: Boolean = placed,
+        /** Collects the strokes, or moves them. [into] is an old picture of the same size to draw over. */
+        film: Film? = null, tween: Tween? = null, into: Bitmap? = null,
+    ): Picture {
         // A black face needs the light texts of the dark palette, whatever the phone's mode is.
         val black = spec.settings.any { it.key == "useBlackBg" } && values.bool("useBlackBg")
         val night = black || when (values.choice("theme")) {
@@ -70,7 +74,9 @@ object Renderer {
         if (pixels > most) scale *= sqrt(most / pixels)
 
         val density = context.resources.displayMetrics.densityDpi
-        val bitmap = createBitmap(ceil(wide * scale).toInt().coerceAtLeast(1), ceil(tall * scale).toInt().coerceAtLeast(1))
+        val columns = ceil(wide * scale).toInt().coerceAtLeast(1)
+        val rows = ceil(tall * scale).toInt().coerceAtLeast(1)
+        val bitmap = into?.takeIf { it.width == columns && it.height == rows }?.apply { eraseColor(0) } ?: createBitmap(columns, rows)
         bitmap.density = density
         val canvas = Canvas(bitmap)
         val placement = Matrix().apply {
@@ -85,6 +91,8 @@ object Renderer {
         pen.tile = Extent(tile.width / grow, tile.height / grow)
         pen.placed = placed
         pen.lively = lively
+        pen.film = film
+        pen.tween = tween
         if (missing == null) spec.draw(pen) else pen.notice(missing)
         pen.lift()
 

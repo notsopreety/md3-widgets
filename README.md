@@ -30,7 +30,8 @@ use that one function, so they always look the same.
       engine/      drawing (Pen, Parts, Shapes, Type), colour schemes (Colors), settings, samples
       clocks/ weather/ dates/ media/ photo/ phone/ apps/ utility/ wellbeing/ people/    the widgets
       widget/      updating, taps, and one Source for each kind of information
-      ui/          the app's screens
+      ui/          the app's screens: Discover, Library, My widgets, a widget's page, settings, updates, about
+      update/      looks for a new version on GitHub and installs it
 
 **Light on the system.** One process draws for all widgets, on one background thread. It never
 wakes a sleeping phone, reads only what the placed widgets need, and redraws a widget only when
@@ -43,6 +44,19 @@ and stops when the music does or the screen goes off. Android sends the launcher
 time and starts all its animations again, so each of these beats has to go on from exactly where things
 are, and may set nothing twice. Under *Settings > Motion and time* it can be turned off; left to
 itself the app does so on weak phones and in battery saver.
+
+**Movement after a tap.** While a widget is drawn, `engine/Tween.kt` keeps a list of its strokes. When it
+changes, the old and the new list are matched and every box, bar, arc and text travels to its new place on
+a spring; numbers roll. No widget has to do anything for it. Changes that come with the minute are not
+moved, to save power. The same movement shows on a widget's page when a setting changes.
+
+**Removing.** Android has no way for an app to take a widget off the home screen. `widget/Removal.kt`
+switches the widget's kind off for a moment, and the launcher drops all widgets of that kind.
+
+**Updates.** `update/AppUpdate.kt` reads this repository's releases when the app is opened, at most twice a
+day. It takes the first `.apk` of the newest release that is no draft or pre-release, checks its size and
+SHA-256, and hands it to Android's installer. For that the tag has to be `v` and the version, and
+`versionCode` has to rise with each release.
 
 **Settings.** A setting is looked up on the placed widget, then on its kind, then among those for all
 widgets (`WidgetStore`). `Config` holds what is no widget's setting: units, clock, motion, name.
@@ -70,7 +84,8 @@ shows the result.
        }
 
 2. Add it to its category in `Library.kt`.
-3. Run `tools/previews.sh hello` with the debug build on a connected device. It draws the preview and
+3. Add its id to the coming version in `Releases.kt`, so that the app shows it as new.
+4. Run `tools/previews.sh hello` with the debug build on a connected device. It draws the preview and
    writes the provider, manifest and picker entries. (`tools/widgets.py` alone does only the latter.)
 
 New information takes a line in `engine/Need.kt` and a `Source` in `widget/`.
@@ -98,6 +113,7 @@ Nothing, except what these widgets ask for:
 | Song lyrics (off by default) | lrclib.net | title and artist of the song |
 | Translator | mymemory.translated.net | the text typed there |
 | GitHub activity | github.com | the user name chosen |
+| Looking for updates (can be turned off) | github.com | nothing about you or your phone |
 | Home devices | your own Home Assistant | your access token |
 
 ## Credits and licences

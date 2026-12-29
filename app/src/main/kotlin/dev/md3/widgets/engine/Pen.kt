@@ -62,6 +62,24 @@ class Pen(
     private val type = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG)
     private val box = RectF()
 
+    /** Remembers the strokes, to move them to where the next picture has them. */
+    var film: Film? = null
+
+    /** The movement this picture is a moment of. */
+    var tween: Tween? = null
+
+    /**
+     * Every stroke goes through here. What comes back is where it is at this moment of the
+     * [tween]; one without a counterpart fades in where it belongs.
+     */
+    private fun stroke(kind: Int, key: Any?, color: Int, path: Path?, vararg at: Float, style: Type? = null): Stroke? {
+        film?.let { it.strokes += Stroke(kind, key, style, color, path?.let(::Path), at) }
+        val tween = tween ?: return null
+        val old = tween.old()
+        if (old == null) return Stroke(kind, key, style, if (kind == Stroke.CUT) color else color.fade(tween.tint), path, at)
+        return Stroke(kind, key, style, tween.color(old.color, color), path?.let { tween.path(old.path, it) }, tween.mix(old.at, at))
+    }
+
     /** How far apart things are on a tile of another shape than the design. See Flow.kt. */
     var ease = Ease.NONE
 
@@ -116,10 +134,37 @@ class Pen(
     ): Float {
         if (text.isEmpty()) return 0f
         val width = measure(text, style)
-        type.color = if (alpha == 1f) color else color.fade(alpha)
-        val grow = if (style.bold) style.size / 48 else 0f
-        even(x - width * ax, y) { left, y -> letters(text, style, left, y, grow) }
+        val ink = if (alpha == 1f) color else color.fade(alpha)
+        film?.let { it.strokes += Stroke(Stroke.TEXT, text, style, ink, null, floatArrayOf(x - width * ax, y)) }
+        val now = tween
+        val old = now?.old()
+        if (now == null) {
+            letter(text, style, ink, x - width * ax, y)
+        } else if (old == null) {
+            letter(text, style, ink.fade(now.tint), x - width * ax, y)
+        } else {
+            val left = now.mix(old.at[0], x - width * ax)
+            val base = now.mix(old.at[1], y)
+            val was = old.style ?: style
+            if (old.key == text && was.family == style.family) {
+                val size = now.mix(was.size, style.size).coerceAtLeast(1f)
+                letter(text, if (size == style.size) style else style.copy(size = size), now.color(old.color, ink), left, base)
+            } else {
+                // One leaves before the other arrives, so they are never read on top of each other.
+                val out = 1 - now.tint * 2.4f
+                val into = (now.tint - 0.4f) / 0.6f
+                val way = minOf(style.size * 0.4f, 12f) / ease.ky
+                if (out > 0) letter(old.key as String, was, old.color.fade(out), old.at[0], old.at[1] - way * (1 - out))
+                if (into > 0) letter(text, style, ink.fade(into), x - width * ax, y + way * (1 - now.share.coerceAtMost(1.04f)) * 1.4f)
+            }
+        }
         return width
+    }
+
+    private fun letter(text: String, style: Type, color: Int, left: Float, y: Float) {
+        prepare(style)
+        type.color = color
+        even(left, y) { x, base -> letters(text, style, x, base, if (style.bold) style.size / 48 else 0f) }
     }
 
     private fun letters(text: String, style: Type, left: Float, y: Float, grow: Float) {
@@ -249,7 +294,8 @@ class Pen(
     }
 
     fun rect(x: Float, y: Float, w: Float, h: Float, radius: Float, color: Int) {
-        boxed(x, y, w, h, radius) { r -> canvas.drawRoundRect(box, r, r, fill(color)) }
+        val s = stroke(Stroke.BOX, null, color, null, x, y, w, h, radius) ?: return boxed(x, y, w, h, radius) { r -> canvas.drawRoundRect(box, r, r, fill(color)) }
+        boxed(s.at[0], s.at[1], s.at[2].coerceAtLeast(0f), s.at[3].coerceAtLeast(0f), s.at[4].coerceAtLeast(0f)) { r -> canvas.drawRoundRect(box, r, r, fill(s.color)) }
     }
 
     /**
@@ -299,33 +345,56 @@ class Pen(
     }
 
     fun border(x: Float, y: Float, w: Float, h: Float, radius: Float, thickness: Float, color: Int) {
-        val inset = thickness / 2
-        boxed(x, y, w, h, radius) { r ->
+        val s = stroke(Stroke.BORDER, null, color, null, x, y, w, h, radius, thickness)
+        val at = s?.at ?: floatArrayOf(x, y, w, h, radius, thickness)
+        val inset = at[5] / 2
+        boxed(at[0], at[1], at[2], at[3], at[4]) { r ->
             box.inset(inset, inset)
-            canvas.drawRoundRect(box, r - inset, r - inset, line(color, thickness, false))
+            canvas.drawRoundRect(box, r - inset, r - inset, line(s?.color ?: color, at[5], false))
         }
     }
 
-    fun circle(x: Float, y: Float, radius: Float, color: Int) = even(x, y) { x, y -> canvas.drawCircle(x, y, radius, fill(color)) }
+    fun circle(x: Float, y: Float, radius: Float, color: Int) {
+        val s = stroke(Stroke.CIRCLE, null, color, null, x, y, radius)
+        even(s?.at?.get(0) ?: x, s?.at?.get(1) ?: y) { x, y -> canvas.drawCircle(x, y, (s?.at?.get(2) ?: radius).coerceAtLeast(0f), fill(s?.color ?: color)) }
+    }
 
-    fun ring(x: Float, y: Float, radius: Float, thickness: Float, color: Int) =
-        even(x, y) { x, y -> canvas.drawCircle(x, y, radius, line(color, thickness, false)) }
+    fun ring(x: Float, y: Float, radius: Float, thickness: Float, color: Int) {
+        val s = stroke(Stroke.RING, null, color, null, x, y, radius, thickness)
+        val at = s?.at ?: floatArrayOf(x, y, radius, thickness)
+        even(at[0], at[1]) { x, y -> canvas.drawCircle(x, y, at[2].coerceAtLeast(0f), line(s?.color ?: color, at[3].coerceAtLeast(0f), false)) }
+    }
 
-    fun line(x1: Float, y1: Float, x2: Float, y2: Float, thickness: Float, color: Int, round: Boolean = true) =
-        even(x1, y1) { x, y -> canvas.drawLine(x, y, x2 * ease.kx, y2 * ease.ky, line(color, thickness, round)) }
+    fun line(x1: Float, y1: Float, x2: Float, y2: Float, thickness: Float, color: Int, round: Boolean = true) {
+        val s = stroke(Stroke.LINE, null, color, null, x1, y1, x2, y2, thickness)
+        val at = s?.at ?: floatArrayOf(x1, y1, x2, y2, thickness)
+        even(at[0], at[1]) { x, y -> canvas.drawLine(x, y, at[2] * ease.kx, at[3] * ease.ky, line(s?.color ?: color, at[4].coerceAtLeast(0f), round)) }
+    }
 
     /** Angles in degrees; 0 points right and they grow clockwise. */
     fun arc(
         x: Float, y: Float, radius: Float, start: Float, sweep: Float, thickness: Float, color: Int,
         round: Boolean = true,
-    ) = even(x, y) { x, y ->
-        box.set(x - radius, y - radius, x + radius, y + radius)
-        canvas.drawArc(box, start, sweep, false, line(color, thickness, round))
+    ) {
+        val s = stroke(Stroke.ARC, null, color, null, x, y, radius, start, sweep, thickness)
+        val at = s?.at ?: floatArrayOf(x, y, radius, start, sweep, thickness)
+        even(at[0], at[1]) { x, y ->
+            box.set(x - at[2], y - at[2], x + at[2], y + at[2])
+            canvas.drawArc(box, at[3], at[4], false, line(s?.color ?: color, at[5].coerceAtLeast(0f), round))
+        }
     }
 
-    fun path(path: Path, color: Int) = canvas.drawPath(path, fill(color))
+    fun path(path: Path, color: Int) {
+        val s = stroke(Stroke.PATH, null, color, path)
+        canvas.drawPath(s?.path ?: path, fill(s?.color ?: color))
+    }
 
-    fun stroke(path: Path, thickness: Float, color: Int, round: Boolean = true) = even(0f, 0f) { _, _ ->
+    fun stroke(path: Path, thickness: Float, color: Int, round: Boolean = true) {
+        val s = stroke(Stroke.OUTLINE, null, color, path, thickness)
+        trace(s?.path ?: path, s?.at?.get(0)?.coerceAtLeast(0f) ?: thickness, s?.color ?: color, round)
+    }
+
+    private fun trace(path: Path, thickness: Float, color: Int, round: Boolean) = even(0f, 0f) { _, _ ->
         val eased = if (ease.flat) path else Path().also { path.transform(Matrix().apply { setScale(ease.kx, ease.ky) }, it) }
         canvas.drawPath(eased, line(color, thickness, round))
     }
@@ -365,14 +434,26 @@ class Pen(
     inline fun turned(angle: Float, x: Float = cx, y: Float = cy, block: () -> Unit) =
         still(x, y) {
             canvas.withSave {
-                canvas.rotate(angle, x, y)
+                canvas.rotate(turn(angle), x, y)
                 block()
             }
         }
 
+    /** The angle at this moment, the short way round. */
+    fun turn(angle: Float): Float {
+        film?.let { it.strokes += Stroke(Stroke.TURN, null, null, 0, null, floatArrayOf(angle)) }
+        val tween = tween ?: return angle
+        val from = tween.old()?.at?.get(0) ?: return angle
+        val way = ((angle - from) % 360 + 540) % 360 - 180
+        return tween.mix(angle - way, angle)
+    }
+
+    /** The outline to cut with at this moment. */
+    fun cut(path: Path): Path = stroke(Stroke.CUT, null, 0, path)?.path ?: path
+
     inline fun clipped(path: Path, block: () -> Unit) =
         canvas.withSave {
-            canvas.clipPath(path)
+            canvas.clipPath(cut(path))
             block()
         }
 
@@ -404,6 +485,8 @@ class Pen(
     /** Lets go of the picture: [parts] keep the pen to draw with it later. */
     fun lift() {
         canvas = Canvas()
+        film = null
+        tween = null
     }
 
     // Shadows and light
@@ -509,8 +592,9 @@ class Pen(
     /** Leaves only what lies inside [outline] of everything [block] draws, with a smooth edge. */
     fun masked(outline: Path, block: () -> Unit) {
         val saved = canvas.saveLayer(null, null)
+        val shape = cut(outline)
         block()
-        val mask = Path(outline).apply { fillType = Path.FillType.INVERSE_WINDING }
+        val mask = Path(shape).apply { fillType = Path.FillType.INVERSE_WINDING }
         canvas.drawPath(mask, fill(Color.BLACK).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
         canvas.restoreToCount(saved)
     }
@@ -624,6 +708,18 @@ class Pen(
         still(x + w / 2, y + h / 2) { stretched(bitmap, x, y, w, h, alpha) }
 
     fun stretched(bitmap: Bitmap, x: Float, y: Float, w: Float, h: Float, alpha: Float = 1f) {
+        film?.let { it.strokes += Stroke(Stroke.IMAGE, bitmap, null, Color.BLACK.alpha(alpha), null, floatArrayOf(x, y, w, h)) }
+        val now = tween ?: return image(bitmap, x, y, w, h, alpha)
+        val old = now.old() ?: return image(bitmap, x, y, w, h, alpha * now.tint)
+        val at = now.mix(old.at, floatArrayOf(x, y, w, h))
+        val was = old.key as Bitmap
+        if (was !== bitmap && !was.isRecycled && now.tint < 1) {
+            image(was, at[0], at[1], at[2], at[3], Color.alpha(old.color) / 255f)
+            image(bitmap, at[0], at[1], at[2], at[3], alpha * now.tint)
+        } else image(bitmap, at[0], at[1], at[2], at[3], now.mix(Color.alpha(old.color) / 255f, alpha).coerceIn(0f, 1f))
+    }
+
+    private fun image(bitmap: Bitmap, x: Float, y: Float, w: Float, h: Float, alpha: Float) {
         box.set(x, y, x + w, y + h)
         canvas.drawBitmap(bitmap, null, box, fill(Color.BLACK.alpha(alpha)).apply { isFilterBitmap = true })
     }
