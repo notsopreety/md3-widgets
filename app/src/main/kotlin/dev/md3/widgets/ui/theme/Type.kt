@@ -2,7 +2,6 @@ package dev.md3.widgets.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -59,8 +58,3 @@ val CaptionStyle = TextStyle(
     letterSpacing = 0.05.em,
 )
 
-/** The system font the widgets use (see res/layout/widget_stack_clock.xml), for their previews. */
-val WidgetFontFamily = FontFamily(
-    Font(DeviceFontFamilyName("google-sans"), weight = FontWeight.SemiBold),
-    Font(DeviceFontFamilyName("google-sans"), weight = FontWeight.ExtraBold),
-)

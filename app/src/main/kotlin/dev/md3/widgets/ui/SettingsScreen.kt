@@ -5,36 +5,42 @@ package dev.md3.widgets.ui
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import dev.md3.widgets.BuildConfig
 import dev.md3.widgets.R
 import dev.md3.widgets.ThemeMode
+import dev.md3.widgets.widget.Updater
+import dev.md3.widgets.widget.WeatherStore
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONException
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
@@ -66,6 +72,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
+        item { SectionHeader(stringResource(R.string.weather)) }
+        item { WeatherCard() }
         item { SectionHeader(stringResource(R.string.about)) }
         item {
             RowGroup {
@@ -92,31 +100,57 @@ private fun ThemeCard() {
     var selected by remember { mutableStateOf(ThemeMode.saved(context)) }
     ExpressiveCard {
         Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleMedium)
-        Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp).selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ThemeMode.entries.forEachIndexed { index, mode ->
-                ToggleButton(
-                    checked = selected == mode,
-                    onCheckedChange = {
-                        selected = mode
-                        ThemeMode.save(context, mode)
-                    },
-                    shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        ThemeMode.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                    colors = ToggleButtonDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    ),
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { role = Role.RadioButton },
-                ) {
-                    Text(stringResource(mode.label), maxLines = 1)
+        ButtonRow(ThemeMode.entries.map { it to stringResource(it.label) }, selected) {
+            selected = it
+            ThemeMode.save(context, it)
+        }
+    }
+}
+
+/** The city for the clocks that show the weather. Nothing goes online while it is empty. */
+@Composable
+private fun WeatherCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val unknown = stringResource(R.string.city_unknown)
+    val offline = stringResource(R.string.weather_offline)
+    var city by remember { mutableStateOf(WeatherStore.city(context)) }
+    var result by remember { mutableStateOf(WeatherStore.latest(context)?.let { "${it.city}, ${it.temperature}°" }) }
+    var busy by remember { mutableStateOf(false) }
+    fun save() {
+        if (busy) return
+        WeatherStore.setCity(context, city)
+        result = null
+        if (city.isBlank()) return Updater.refresh(context, { _, spec -> spec.usesWeather })
+        busy = true
+        scope.launch {
+            result = withContext(Dispatchers.IO) {
+                try {
+                    if (WeatherStore.fetch(context)) {
+                        WeatherStore.latest(context)?.let { "${it.city}, ${it.temperature}°" }
+                    } else {
+                        unknown
+                    }
+                } catch (_: IOException) {
+                    offline
+                } catch (_: JSONException) {
+                    offline
                 }
             }
+            Updater.refresh(context, { _, spec -> spec.usesWeather })
+            busy = false
         }
+    }
+    ExpressiveCard {
+        OutlinedTextField(
+            city, { city = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.city)) },
+            singleLine = true, shape = RoundedCornerShape(16.dp),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions { save() },
+            supportingText = { Text(result ?: stringResource(R.string.city_hint)) },
+        )
+        FilledTonalButton(
+            onClick = ::save, enabled = !busy, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 8.dp),
+        ) { Text(stringResource(R.string.save)) }
     }
 }

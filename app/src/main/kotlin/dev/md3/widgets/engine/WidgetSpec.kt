@@ -27,11 +27,16 @@ class WidgetSpec(
     /** For widgets whose size follows their content or settings. */
     val extent: (Pen.() -> Extent)? = null,
     val second: (Pen.() -> SecondHand?)? = null,
+    /** Common settings that would change nothing on this widget. */
+    without: Set<String> = emptySet(),
     val draw: Pen.() -> Unit,
 ) {
-    val settings: List<Setting> = own + Common
+    val settings: List<Setting> = own + Common.filter { it.key !in without }
 
     companion object {
+        /** For clocks that are only text on the wallpaper. */
+        val BACKGROUND = setOf("tint", "tintOpacity")
+
         /** What every widget has, as in the shell. */
         val Common = listOf(
             Setting.Choice("scheme", "Colours", "default", Palettes.schemes, "Appearance"),

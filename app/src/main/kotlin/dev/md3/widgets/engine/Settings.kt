@@ -53,16 +53,20 @@ sealed interface Setting {
 class Values(settings: List<Setting>, private val read: (String) -> Any?) {
     private val byKey = settings.associateBy { it.key }
 
-    fun bool(key: String): Boolean =
-        read(key) as? Boolean ?: (byKey.getValue(key) as Setting.Toggle).default
+    /** Off for a setting the widget does not have. */
+    fun bool(key: String): Boolean {
+        val setting = byKey[key] as? Setting.Toggle ?: return false
+        return read(key) as? Boolean ?: setting.default
+    }
 
     fun int(key: String): Int {
         val setting = byKey.getValue(key) as Setting.Range
         return (read(key) as? Int ?: setting.default).coerceIn(setting.min, setting.max)
     }
 
+    /** "default" for a setting the widget does not have. */
     fun choice(key: String): String {
-        val setting = byKey.getValue(key) as Setting.Choice
+        val setting = byKey[key] as? Setting.Choice ?: return "default"
         return (read(key) as? String)?.takeIf { saved -> setting.options.any { it.first == saved } } ?: setting.default
     }
 

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The picture is drawn by the app. A second hand is an AnalogClock of which only that hand is
+     visible: the launcher turns it, so the app does nothing between two minutes. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/picture"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="yes"
+        android:scaleType="centerInside"
+        tools:ignore="ContentDescription" />
+
+    <FrameLayout
+        android:id="@+id/second_box"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <AnalogClock
+            android:id="@+id/second"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:dial="@drawable/nothing"
+            android:hand_hour="@drawable/nothing"
+            android:hand_minute="@drawable/nothing"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+</FrameLayout>

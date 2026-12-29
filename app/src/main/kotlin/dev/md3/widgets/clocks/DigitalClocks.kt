@@ -51,6 +51,7 @@ val DigitalClock = WidgetSpec(
         range("roundness", "Roundness", 0, 0, 100, 5, "%", "Font"),
     ) + QUOTE,
     extent = { DigitalLayout(this).extent },
+    without = WidgetSpec.BACKGROUND + "shadow",
 ) {
     val layout = DigitalLayout(this)
     val side = when (set.choice("alignment")) { "left" -> 0f; "right" -> 1f; else -> 0.5f }
@@ -88,6 +89,7 @@ private fun Pen.interlocked(style: Type, gap: Float, centers: List<Pair<Float, F
 // FlexClock
 val FlexClock = WidgetSpec(
     "clock_flex", "Flex", DIGITAL, own = listOf(toggle("useAltColors", "Use the card's background colour")),
+    without = WidgetSpec.BACKGROUND,
 ) {
     val soft = if (set.bool("useAltColors")) colors.card else colors.text
     interlocked(
@@ -101,6 +103,7 @@ val FlexClock = WidgetSpec(
 val HoriClock = WidgetSpec(
     "clock_hori", "Hori", DIGITAL, 320f, 200f,
     own = listOf(toggle("useAltColors", "Use the card's background colour", false)), bleed = 6f,
+    without = WidgetSpec.BACKGROUND,
 ) {
     val soft = if (set.bool("useAltColors")) colors.card else colors.text
     interlocked(
@@ -118,7 +121,7 @@ private val WEIGHTS = listOf(
 )
 
 // IosClockWidget
-private class IosLayout(pen: Pen) {
+private class IosLayout(private val pen: Pen) {
     private fun weight(key: String) = (WEIGHTS.indexOfFirst { it.first == pen.set.choice(key) } + 1) * 100
     val time = "${pen.at.hours}:${pen.at.minutes}"
     val meridiem = if (pen.at.is24h) "" else pen.at.meridiem

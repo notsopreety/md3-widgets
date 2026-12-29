@@ -5,19 +5,33 @@
     <string name="settings">Settings</string>
     <string name="back">Back</string>
 
-    <string name="stack_clock">Stack clock</string>
-    <string name="stack_clock_description">Hours over minutes, in your wallpaper\'s colours.</string>
-    <string name="stack_clock_label">CLOCK · 2 × 2</string>
     <string name="add_to_home">Add to home screen</string>
     <string name="pin_unsupported">Your launcher can\'t add widgets from apps. Long-press the home screen instead.</string>
 
-    <string name="palette">Your palette</string>
-    <string name="palette_description">Every widget follows your wallpaper.</string>
-    <string name="planned">Planned</string>
-    <string name="battery">Battery</string>
+    <string name="on_home">On your home screen</string>
+    <string name="clocks">Clocks (%1$d)</string>
+    <string name="all">All</string>
+    <string name="customise">Customise</string>
+    <string name="scope_kind">For every widget of this kind</string>
+    <string name="scope_placed">Only this one on your home screen</string>
+    <string name="reset">Reset to defaults</string>
+    <string name="widget_reads">%1$s, %2$s clock</string>
+
     <string name="weather">Weather</string>
-    <string name="calendar">Calendar</string>
-    <string name="media">Media</string>
+    <string name="city">City</string>
+    <string name="city_hint">Sent to open-meteo.com about once an hour. Leave empty to turn the weather off.</string>
+    <string name="city_unknown">No such city found</string>
+    <string name="weather_offline">Could not reach the weather service</string>
+    <string name="save">Save</string>
+    <string name="city_missing">Choose a city</string>
+    <string name="city_missing_hint">This clock can show the weather and sunset</string>
+    <string name="calendar_missing">Allow the calendar</string>
+    <string name="calendar_missing_hint">This clock can show your next event today</string>
+    <string name="calendar_off">Calendar is off</string>
+    <string name="event">Event</string>
+    <string name="no_events">No events today</string>
+    <string name="next_alarm">Alarm</string>
+    <string name="no_alarm">No alarm set</string>
 
     <string name="appearance">Appearance</string>
     <string name="theme">Theme</string>
@@ -30,4 +44,42 @@
     <string name="version">Version</string>
     <string name="android_version">Android</string>
     <string name="android_version_value">%1$s (API %2$d)</string>
+
+    <!-- The names launchers show in their widget list. -->
+    <string name="clock_cookie">Cookie clock</string>
+    <string name="clock_dial">Dial clock</string>
+    <string name="clock_ios_analog">iOS analog clock</string>
+    <string name="clock_california">California clock</string>
+    <string name="clock_bloom">Bloom clock</string>
+    <string name="clock_hour_shape">Hour shape clock</string>
+    <string name="clock_capsule">Capsule clock</string>
+    <string name="clock_dome">Dome clock</string>
+    <string name="clock_totem">Totem clock</string>
+    <string name="clock_word">Words clock</string>
+    <string name="clock_type_weight">Weight clock</string>
+    <string name="clock_type_width">Width clock</string>
+    <string name="clock_type_stack">Stack clock</string>
+    <string name="clock_numeral">Numerals clock</string>
+    <string name="clock_duo">Duo clock</string>
+    <string name="grid_card_clock">Grid card clock</string>
+    <string name="clock_expressive_card">Expressive card clock</string>
+    <string name="clock_neural">Neural clock</string>
+    <string name="clock_neural_tall">Neural tall clock</string>
+    <string name="clock_digital">Digital clock</string>
+    <string name="clock_flex">Flex clock</string>
+    <string name="clock_hori">Hori clock</string>
+    <string name="clock_ios">iOS lock screen clock</string>
+    <string name="clock_ios_tile">iOS tile clock</string>
+    <string name="clock_nothing">Nothing clock</string>
+    <string name="nothing_wheel_clock">Nothing wheel clock</string>
+    <string name="concentric_clock">Concentric clock</string>
+    <string name="clock_wearos">Wear OS clock</string>
+    <string name="wearos_arc_clock">Wear OS arc clock</string>
+    <string name="month_clock">Month clock</string>
+    <string name="triple_ring_clock">Triple ring clock</string>
+    <string name="scallop_dot_clock">Scallop dots clock</string>
+    <string name="scallop_number_clock">Scallop numbers clock</string>
+    <string name="circle_pointer_clock">Circle pointer clock</string>
+    <string name="clock_nagasaki">Nagasaki clock</string>
+    <string name="nagasaki_text">Nagasaki text clock</string>
 </resources>

@@ -131,7 +131,7 @@ private fun Pen.concentric() {
             val label = if (battery) "${at.status.battery ?: "--"}%" else "${at.status.weather?.temperature ?: "--"}°"
             val style = plain(10.8f, true)
             val left = cx - (12 + 3 + measure(label, style)) / 2
-            icon(if (!battery) '\uE1FF' else if (at.status.charging) '\uE1A3' else '\uE1A4', 12f, colors.accent, left + 6, y)
+            icon(if (!battery) '\uE1FF' else if (at.status.charging) '\uE1A3' else '\uE1A5', 12f, colors.accent, left + 6, y)
             text(label, style, colors.onPillBg, left + 15, y, 0f, 0.5f)
         }
         if (set.bool("showHourText")) {
@@ -290,6 +290,7 @@ val WearOsClock = WidgetSpec(
         toggle("showKdeConnect", "Network", group = "Complications"),
         toggle("showDateComplication", "Date", group = "Complications"),
     ),
+    without = setOf("scheme"),
 ) {
     val white = Color.WHITE
     val grey = 0xFFA0A0A0.toInt()

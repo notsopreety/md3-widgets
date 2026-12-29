@@ -1,0 +1,120 @@
+package dev.md3.widgets
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.util.Log
+import dev.md3.widgets.clocks.Library
+import dev.md3.widgets.engine.Moment
+import dev.md3.widgets.engine.Renderer
+import dev.md3.widgets.engine.Setting
+import dev.md3.widgets.engine.Status
+import dev.md3.widgets.engine.Values
+import dev.md3.widgets.engine.Weather
+import dev.md3.widgets.widget.Updater
+import java.io.File
+import java.time.LocalDateTime
+import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/**
+ * Draws every widget with sample data and logs how long each takes.
+ *
+ *     adb shell am broadcast -n dev.md3.widgets.debug/dev.md3.widgets.ExportReceiver \
+ *         --ei size 480 --ez dark false [--es only clock_cookie --es set key=value,key=value]
+ */
+class ExportReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val size = intent.getIntExtra("size", 480)
+        val dark = intent.getBooleanExtra("dark", false)
+        val only = intent.getStringExtra("only")
+        val suffix = intent.getStringExtra("suffix").orEmpty()
+        val changes = intent.getStringExtra("set").orEmpty().split(',').filter { '=' in it }
+            .associate { it.substringBefore('=') to parse(it.substringAfter('=')) }
+        val at = Moment(
+            LocalDateTime.of(2026, 9, 16, 10, 8, 36), true, Locale.UK,
+            Status(80, false, 46, 62, true, "Design review" to "11:00 - 12:00", "Alarm" to "Thu 07:00", Weather("Berlin", 21, "partly_cloudy_day", 400, 1160)),
+        )
+        if (intent.getBooleanExtra("check", false)) return check(context, at)
+        val out = File(context.filesDir, "export").apply { mkdirs() }
+        val pending = goAsync()
+        CoroutineScope(Updater.dispatcher).launch {
+            for (spec in Library.filter { only == null || it.id == only }) {
+                val scale = size / 240f
+                val values = Values(spec.settings) { changes[it] }
+                fun draw() = Renderer.draw(context, spec, values, at, dark, (spec.width * scale).toInt(), (spec.height * scale).toInt())
+                try {
+                    val t0 = System.nanoTime()
+                    draw()
+                    val t1 = System.nanoTime()
+                    val picture = draw()
+                    val t2 = System.nanoTime()
+                    Log.i("Export", "%-22s first %6.1f ms, then %5.1f ms, %d×%d".format(spec.id, (t1 - t0) / 1e6, (t2 - t1) / 1e6, picture.bitmap.width, picture.bitmap.height))
+                    picture.second?.let { strip ->
+                        Canvas(picture.bitmap).run {
+                            rotate(at.second * 6f, picture.cx, picture.cy)
+                            drawBitmap(strip, picture.cx - strip.width / 2f, picture.cy - strip.height / 2f, null)
+                        }
+                    }
+                    File(out, "${spec.id}$suffix.png").outputStream().use { picture.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                } catch (e: RuntimeException) {
+                    Log.e("Export", "FAILED ${spec.id}", e)
+                }
+            }
+            Log.i("Export", "done")
+            pending.finish()
+        }
+    }
+
+    /** Draws every value of every setting once and names those that crash or change nothing. */
+    private fun check(context: Context, at: Moment) {
+        val pending = goAsync()
+        CoroutineScope(Updater.dispatcher).launch {
+            var count = 0
+            for (spec in Library) {
+                fun draw(changes: Map<String, Any>, moment: Moment = at, width: Int = 120, height: Int = 120): Int? = try {
+                    count++
+                    val picture = Renderer.draw(context, spec, Values(spec.settings) { changes[it] }, moment, false, width, height)
+                    fun hash(bitmap: Bitmap?) = bitmap?.let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.contentHashCode() }
+                    listOf(hash(picture.bitmap), hash(picture.second)).hashCode()
+                } catch (e: RuntimeException) {
+                    Log.e("Export", "FAILED ${spec.id} $changes", e)
+                    null
+                }
+                val basis = spec.settings.associate { setting ->
+                    setting.key to when (setting) {
+                        is Setting.Toggle -> listOf(true, false)
+                        is Setting.Choice -> setting.options.map { it.first }
+                        is Setting.Range -> listOf(setting.min, setting.max)
+                        is Setting.Input -> listOf("", "Hello from the test")
+                    }
+                }
+                for (setting in spec.settings) {
+                    if (setting.key == "tap") continue
+                    // Make the setting matter: try it under each state in which its page shows it.
+                    val contexts = listOf(emptyMap<String, Any>()) + basis.filterKeys { it != setting.key }
+                        .flatMap { (key, values) -> values.map { mapOf(key to it) } }
+                    val shown = contexts.filter { change -> setting.visible(Values(spec.settings) { change[it] }) }
+                    if (shown.isEmpty()) { Log.e("Export", "NEVER SHOWN ${spec.id} ${setting.key}"); continue }
+                    val values = basis.getValue(setting.key)
+                    if (values.map { draw(shown.first() + (setting.key to it)) }.distinct().size < 2) {
+                        val works = shown.drop(1).any { change -> values.map { draw(change + (setting.key to it)) }.distinct().size > 1 }
+                        Log.w("Export", (if (works) "depends " else "NO EFFECT ") + spec.id + " " + setting.key)
+                    }
+                }
+                for (locale in listOf("de", "ar", "ja", "hi")) draw(emptyMap(), Moment(at.now, false, Locale.forLanguageTag(locale), at.status))
+                draw(emptyMap(), Moment(at.now.withHour(0).withMinute(0), false, Locale.US, Status()))
+                draw(emptyMap(), Moment(at.now.withMonth(2).withHour(23).withMinute(59), true, Locale.US, Status()))
+                for ((w, h) in listOf(1 to 1, 40 to 600, 600 to 40)) draw(mapOf("shadow" to true), at, w, h)
+            }
+            Log.i("Export", "$count pictures")
+            Log.i("Export", "done")
+            pending.finish()
+        }
+    }
+
+    private fun parse(text: String): Any = text.toBooleanStrictOrNull() ?: text.toIntOrNull() ?: text
+}

@@ -11,9 +11,6 @@ private const val CHARACTER = "Character"
 
 private val NAGASAKI = Type(192f, family = Family.NAGASAKI)
 
-/** The font asks for a gap under each line, which Qt includes when it centres one. */
-private const val LINE_GAP = 0.03f * 192
-
 // NagasakiClock
 val NagasakiClock = WidgetSpec(
     "clock_nagasaki", "Nagasaki", CHARACTER, own = listOf(toggle("monochrome", "One colour", false)),
@@ -26,7 +23,7 @@ val NagasakiClock = WidgetSpec(
     clipped(outline) {
         var x = cx - (digits.sumOf { measure(it, NAGASAKI).toDouble() }.toFloat() + 12) / 2
         digits.forEachIndexed { i, digit ->
-            x += text(digit, NAGASAKI, tones[i], x, cy + height * 0.12f - LINE_GAP / 2, 0f, 0.5f) + 4
+            x += text(digit, NAGASAKI, tones[i], x, cy + height * 0.12f, 0f, 0.5f) + 4
         }
     }
 }
@@ -35,6 +32,7 @@ val NagasakiClock = WidgetSpec(
 val NagasakiText = WidgetSpec(
     "nagasaki_text", "Nagasaki text", CHARACTER,
     extent = { Extent(maxOf(240f, measure(at.hours + at.minutes, NAGASAKI)), 240f) },
+    without = WidgetSpec.BACKGROUND,
 ) {
-    shadowed(shadows) { center(at.hours + at.minutes, NAGASAKI, colors.card, cx, cy + height * 0.12f - LINE_GAP / 2) }
+    shadowed(shadows) { center(at.hours + at.minutes, NAGASAKI, colors.card, cx, cy + height * 0.12f) }
 }

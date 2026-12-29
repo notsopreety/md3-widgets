@@ -2,62 +2,101 @@
 
 package dev.md3.widgets.ui
 
-import android.widget.Toast
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.md3.widgets.R
-import dev.md3.widgets.ui.theme.CaptionStyle
-import dev.md3.widgets.widget.WidgetCatalog
-import dev.md3.widgets.widget.WidgetEntry
-import dev.md3.widgets.widget.requestPin
+import dev.md3.widgets.clocks.Library
+import dev.md3.widgets.engine.WidgetSpec
+import dev.md3.widgets.widget.WidgetStore
 
+private val groups = Library.map { it.group }.distinct()
+
+/** The gallery. [placed] are the widgets on the home screen, [version] changes with any setting. */
 @Composable
-fun HomeScreen(onOpenSettings: () -> Unit) {
-    Screen {
-        item { HomeHeader(onOpenSettings) }
-        items(WidgetCatalog) { WidgetCard(it) }
-        item { SectionHeader(stringResource(R.string.palette)) }
-        item { PaletteCard() }
-        item { SectionHeader(stringResource(R.string.planned)) }
-        item { PlannedCard() }
+fun HomeScreen(placed: List<WidgetStore.Scope>, version: Int, onOpen: (WidgetStore.Scope) -> Unit, onOpenSettings: () -> Unit) {
+    var group by rememberSaveable { mutableStateOf<String?>(null) }
+    val shown = remember(group) { Library.filter { group == null || it.group == group } }
+    val minute by rememberMinute()
+    val insets = WindowInsets.safeDrawing.asPaddingValues()
+    val direction = LocalLayoutDirection.current
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Adaptive(150.dp),
+            contentPadding = PaddingValues(
+                start = insets.calculateStartPadding(direction) + 16.dp,
+                end = insets.calculateEndPadding(direction) + 16.dp,
+                top = insets.calculateTopPadding() + 16.dp,
+                bottom = insets.calculateBottomPadding() + 24.dp,
+            ),
+            verticalItemSpacing = 12.dp,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(span = StaggeredGridItemSpan.FullLine) { HomeHeader(onOpenSettings) }
+            if (placed.isNotEmpty()) {
+                item(span = StaggeredGridItemSpan.FullLine) {
+                    Column {
+                        SectionHeader(stringResource(R.string.on_home))
+                        PlacedRow(placed, version, minute, onOpen)
+                    }
+                }
+            }
+            item(span = StaggeredGridItemSpan.FullLine) {
+                Column {
+                    SectionHeader(stringResource(R.string.clocks, Library.size))
+                    GroupFilter(group) { group = it }
+                }
+            }
+            items(
+                shown, key = { it.id },
+                span = { if (it.width > 1.5f * it.height) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane },
+            ) { spec -> WidgetCard(spec, version, minute, Modifier.animateItem()) { onOpen(WidgetStore.Scope(spec)) } }
+        }
     }
 }
 
 @Composable
 private fun HomeHeader(onOpenSettings: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(R.string.home_title),
             style = MaterialTheme.typography.displaySmall,
@@ -68,102 +107,40 @@ private fun HomeHeader(onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun WidgetCard(entry: WidgetEntry) {
-    val context = LocalContext.current
-    val colors = MaterialTheme.colorScheme
-    Surface(shape = CardShape, color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
-        Column(Modifier.padding(20.dp)) {
-            Box(Modifier.fillMaxWidth().height(232.dp), contentAlignment = Alignment.Center) {
-                ShapeBadge(
-                    MaterialShapes.Cookie12Sided,
-                    colors.primary.copy(alpha = 0.14f),
-                    Modifier.size(232.dp),
-                )
-                ShapeBadge(
-                    MaterialShapes.Flower,
-                    colors.tertiary,
-                    Modifier.align(Alignment.TopEnd).offset(x = (-8).dp, y = 8.dp).size(48.dp),
-                )
-                entry.preview(Modifier)
-            }
-            Spacer(Modifier.height(20.dp))
-            Text(stringResource(entry.label), style = CaptionStyle)
-            Text(
-                stringResource(entry.name),
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.padding(vertical = 4.dp).semantics { heading() },
-            )
-            Text(stringResource(entry.description), style = MaterialTheme.typography.bodyLarge)
-            Spacer(Modifier.height(20.dp))
-            Button(
-                onClick = {
-                    if (!requestPin(context, entry)) {
-                        Toast.makeText(context, R.string.pin_unsupported, Toast.LENGTH_LONG).show()
-                    }
-                },
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) {
-                Icon(painterResource(R.drawable.rounded_add_to_home_screen), null, Modifier.size(24.dp))
-                Text(
-                    stringResource(R.string.add_to_home),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-        }
+private fun GroupFilter(selected: String?, onSelect: (String?) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected == null, { onSelect(null) }, { Text(stringResource(R.string.all)) })
+        groups.forEach { name -> FilterChip(selected == name, { onSelect(name) }, { Text(name) }) }
     }
 }
 
 @Composable
-private fun PaletteCard() {
-    val colors = MaterialTheme.colorScheme
-    val swatches = listOf(
-        MaterialShapes.Cookie9Sided to colors.primary,
-        MaterialShapes.Clover4Leaf to colors.secondary,
-        MaterialShapes.Sunny to colors.tertiary,
-        MaterialShapes.Pill to colors.primaryContainer,
-        MaterialShapes.Gem to colors.tertiaryContainer,
-    )
-    ExpressiveCard {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            swatches.forEach { (shape, color) -> ShapeBadge(shape, color, Modifier.weight(1f).aspectRatio(1f)) }
-        }
-        Text(
-            stringResource(R.string.palette_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.padding(top = 16.dp),
-        )
-    }
-}
-
-@Composable
-private fun PlannedCard() {
-    val planned = listOf(
-        Triple(MaterialShapes.Cookie7Sided, R.drawable.rounded_battery_full, R.string.battery),
-        Triple(MaterialShapes.SoftBurst, R.drawable.rounded_partly_cloudy_day_fill1, R.string.weather),
-        Triple(MaterialShapes.Clover4Leaf, R.drawable.rounded_calendar_month, R.string.calendar),
-        Triple(MaterialShapes.Cookie12Sided, R.drawable.rounded_play_arrow_fill1, R.string.media),
-    )
-    ExpressiveCard {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            planned.forEach { (shape, icon, label) ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ShapeBadge(
-                        shape,
-                        MaterialTheme.colorScheme.secondaryContainer,
-                        Modifier.fillMaxWidth().aspectRatio(1f),
-                        icon,
-                    )
-                    Text(
-                        stringResource(label),
-                        style = MaterialTheme.typography.labelLarge,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
+private fun PlacedRow(placed: List<WidgetStore.Scope>, version: Int, minute: Long, onOpen: (WidgetStore.Scope) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(placed, key = { it.widgetId!! }) { scope ->
+            Surface({ onOpen(scope) }, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    WidgetPreview(scope, version, minute, Modifier.size(96.dp))
+                    Text(scope.spec.name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WidgetCard(spec: WidgetSpec, version: Int, minute: Long, modifier: Modifier, onClick: () -> Unit) {
+    Surface(onClick, modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(12.dp)) {
+            val scope = remember(spec) { WidgetStore.Scope(spec) }
+            WidgetPreview(scope, version, minute, Modifier.fillMaxWidth().aspectRatio(spec.width / spec.height))
+            Text(
+                spec.name,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp),
+            )
         }
     }
 }

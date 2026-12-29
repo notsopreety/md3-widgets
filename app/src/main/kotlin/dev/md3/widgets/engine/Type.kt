@@ -1,5 +1,6 @@
 package dev.md3.widgets.engine
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.fonts.Font
@@ -30,8 +31,8 @@ data class Type(
         Family.EXPRESSIVE -> 0.985f to 0.215f
         Family.READING -> 1f to 0.25f
         Family.MONO -> 1.02f to 0.3f
-        Family.NAGASAKI -> 0.75f to 0.17f
-        Family.NDOT -> 0.75f to 0.2f
+        Family.NAGASAKI -> 1f to 0.293f
+        Family.NDOT -> 1.101f to 0.2f
         Family.SF -> if (wght == 400 || wght == 500 || wght == 700) 0.952f to 0.241f else 0.966f to 0.286f
         Family.SANS -> 0.927f to 0.244f
         Family.ICON -> 1.1f to 0.1f
@@ -112,6 +113,7 @@ class Fonts private constructor(private val context: Context) {
         Typeface.CustomFallbackBuilder(FontFamily.Builder(font).build()).setSystemFallback("sans-serif").build()
 
     companion object {
+        @SuppressLint("StaticFieldLeak") // Holds the application context only.
         @Volatile
         private var instance: Fonts? = null
 

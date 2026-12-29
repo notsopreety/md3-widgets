@@ -1,0 +1,71 @@
+package dev.md3.widgets.widget
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import dev.md3.widgets.engine.Setting
+import dev.md3.widgets.engine.Values
+import dev.md3.widgets.engine.WidgetSpec
+
+/**
+ * What the user changed. A setting is looked up on the placed widget first, then on its kind,
+ * and otherwise has the default from its schema; only differences are stored.
+ */
+object WidgetStore {
+    /** Whose settings are read or written: a kind of widget, or one placed on the home screen. */
+    class Scope(val spec: WidgetSpec, val widgetId: Int? = null) {
+        internal val prefix get() = if (widgetId == null) "${spec.id}/" else "#$widgetId/"
+    }
+
+    private fun prefs(context: Context): SharedPreferences =
+        context.getSharedPreferences("widgets", Context.MODE_PRIVATE)
+
+    fun values(context: Context, scope: Scope): Values {
+        val all = prefs(context).all
+        return Values(scope.spec.settings) { key ->
+            (if (scope.widgetId != null) all[scope.prefix + key] else null) ?: all["${scope.spec.id}/$key"]
+        }
+    }
+
+    fun put(context: Context, scope: Scope, setting: Setting, value: Any) = prefs(context).edit {
+        val key = scope.prefix + setting.key
+        when (value) {
+            is Boolean -> putBoolean(key, value)
+            is Int -> putInt(key, value)
+            else -> putString(key, value.toString())
+        }
+    }
+
+    fun reset(context: Context, scope: Scope) {
+        val prefs = prefs(context)
+        val keys = prefs.all.keys.filter { it.startsWith(scope.prefix) }
+        prefs.edit { keys.forEach(::remove) }
+    }
+
+    fun isChanged(context: Context, scope: Scope) = prefs(context).all.keys.any { it.startsWith(scope.prefix) }
+
+    fun delete(context: Context, widgetIds: IntArray) {
+        val prefs = prefs(context)
+        val gone = widgetIds.map { "#$it/" }
+        val keys = prefs.all.keys.filter { key -> gone.any(key::startsWith) }
+        prefs.edit { keys.forEach(::remove) }
+    }
+
+    /** After a restore from a backup the launcher hands out new ids. */
+    fun move(context: Context, from: IntArray, to: IntArray) {
+        val prefs = prefs(context)
+        val all = prefs.all
+        prefs.edit {
+            from.zip(to).forEach { (old, new) ->
+                all.filterKeys { it.startsWith("#$old/") }.forEach { (key, value) ->
+                    val target = "#$new/" + key.substringAfter('/')
+                    when (value) {
+                        is Boolean -> putBoolean(target, value)
+                        is Int -> putInt(target, value)
+                        is String -> putString(target, value)
+                    }
+                }
+            }
+        }
+    }
+}

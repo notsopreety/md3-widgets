@@ -85,8 +85,8 @@ object Palettes {
         val surfaceV = m.surfaceVariant.toArgb()
         val high = m.surfaceContainerHigh.toArgb()
         val highest = m.surfaceContainerHighest.toArgb()
-        val success = Color.parseColor(if (dark) "#B5CCBA" else "#4F6354")
-        val successC = Color.parseColor(if (dark) "#374B3E" else "#D1E8D5")
+        val success = if (dark) 0xFFB5CCBA.toInt() else 0xFF4F6354.toInt()
+        val successC = if (dark) 0xFF374B3E.toInt() else 0xFFD1E8D5.toInt()
 
         fun colors(
             card: Int, text: Int, sub: Float, accent: Int, onAccent: Int, pillBg: Int, pillFill: Int, onPillFill: Int,
