@@ -182,7 +182,9 @@ private fun CommonCard(settings: List<Setting>) {
 private val LOOK = listOf(toggle("shadow", "Shadow", false), toggle("tint", "See-through background", false))
 
 private val GOALS = listOf(
-    range("goal", "Steps a day", 8000, 1000, 30000, 500), range("dailyGoal", "Glasses of water a day", 8, 1, 12, 1),
+    range("goal", "Steps a day", 8000, 1000, 30000, 500), range("sleepGoal", "Sleep, hours", 8, 4, 12, 1),
+    range("moveGoal", "Minutes of exercise a day", 30, 10, 180, 5), range("burnGoal", "Active calories a day", 400, 100, 2000, 50),
+    range("dailyGoal", "Glasses of water a day", 8, 1, 12, 1),
     range("bedHour", "Bedtime, hour", 23, 0, 23, 1), range("bedMinute", "Bedtime, minute", 0, 0, 55, 5),
 )
 

@@ -61,6 +61,7 @@ object Live {
         Intent.ACTION_USER_PRESENT -> {
             Updater.tick(context) {}
             soon(context, Need.BATTERY, Need.STATUS, Need.RESOURCES, Need.SWITCHES, Need.BLUETOOTH, Need.SCREEN, Need.STEPS)
+            HealthSource.wake(context)
             WebJob.catchUp(context)
         }
         // What is seen stays the same, but the buttons now do something else.

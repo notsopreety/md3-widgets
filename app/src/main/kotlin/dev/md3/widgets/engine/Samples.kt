@@ -18,7 +18,7 @@ object Samples {
 
     /** Everything there is, for tests. */
     fun all(now: LocalDateTime = LocalDateTime.now()) = with(Need) { listOf(STATUS, BATTERY, WEATHER, AGENDA, RESOURCES, BLUETOOTH, SWITCHES, TRACK, LYRICS, SCREEN, STEPS, WATER, PEOPLE, HOLIDAY, OCCASIONS) +
-        listOf(TASKS, NOTES, TIMERS, SHELF, MAIL, LIGHTS, GITHUB, TRANSLATION, DATA, ALARM, HEADING) }
+        listOf(TASKS, NOTES, TIMERS, SHELF, MAIL, LIGHTS, GITHUB, TRANSLATION, DATA, ALARM, HEADING, HEALTH) }
         .fold(Status()) { status, need -> fill(status, need, now) }
 
     val phone = Phone(80, false, 46, 62, true, "Design review" to "11:00 - 12:30", "Alarm" to "Thu 07:00")
@@ -92,6 +92,33 @@ object Samples {
         return ScreenUse(
             apps.map { (name, minutes) -> AppUse(name.lowercase(), name, null, minutes * 60) }, hours, 246 * 60,
             late.mapIndexed { i, by -> now.toLocalDate().minusDays(7L - i).atTime(23, 0).plusMinutes(by.toLong()) }, now.minusMinutes(32),
+            listOf(201, 268, 233, 312, 187, 275, 218).map { it * 60 }, 47,
+        )
+    }
+
+    private val walked = listOf(0, 0, 0, 0, 0, 0, 120, 840, 610, 190, 160, 240, 980, 420, 170, 210, 350, 1130, 780, 282, 0, 0, 0, 0)
+    val steps = Steps(walked.sum(), listOf(7420, 9130, 5210, 8640, 10480, 6900, walked.sum()), walked)
+
+    /** A night of four rounds, each lighter than the one before. */
+    fun sleep(morning: LocalDate, minutes: Int): Sleep {
+        val from = morning.minusDays(1).atTime(23, 12)
+        val parts = listOf(
+            Stage.LIGHT to 22, Stage.DEEP to 48, Stage.LIGHT to 30, Stage.REM to 14, Stage.AWAKE to 5, Stage.LIGHT to 38, Stage.DEEP to 34, Stage.LIGHT to 28, Stage.REM to 24,
+            Stage.LIGHT to 44, Stage.DEEP to 16, Stage.LIGHT to 26, Stage.REM to 34, Stage.AWAKE to 7, Stage.LIGHT to 36, Stage.REM to 38,
+        )
+        var at = from
+        val phases = parts.map { (stage, long) -> Phase(stage, at, at.plusMinutes(long.toLong())).also { at = it.to } }
+        return Sleep(from, at, minutes, phases)
+    }
+
+    fun health(now: LocalDateTime = LocalDateTime.now()): Health {
+        val today = now.toLocalDate()
+        val exercise = listOf(32, 0, 45, 20, 60, 0, 28)
+        val slept = listOf(402, 455, 388, 431, 476, 419, 432)
+        return Health(
+            today, steps.week.mapIndexed { i, n -> HealthDay(n, n!! * 74 / 100, n / 22, 1500 + n / 20, 4 + i, exercise[i], 1200 + 150 * i, 51 + i % 3, 128 + 4 * i, 58 + i % 4) },
+            walked, listOf(56, 54, 53, 52, 54, 57, 66, 88, 82, 71, 69, 72, 96, 84, 74, 73, 78, 118, 92, 76, 0, 0, 0, 0),
+            Pulse(72, now.minusMinutes(4)), slept.mapIndexed { i, minutes -> sleep(today.minusDays(6L - i), minutes) }, 71_400, 98,
         )
     }
 

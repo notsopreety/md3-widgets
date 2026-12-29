@@ -30,12 +30,15 @@ abstract class Source<T : Any>(val need: Need<T>) {
  * Something only the user can grant: a [permission] to ask for, or a [screen] to open.
  * The texts are string resources; [title] also stands on the widget until it is done.
  */
-class Setup(val symbol: Char, val title: Int, val hint: Int, val permission: String? = null, val screen: Intent? = null)
+class Setup(
+    val symbol: Char, val title: Int, val hint: Int, val permission: String? = null, val screen: Intent? = null,
+    val permissions: List<String> = listOfNotNull(permission),
+)
 
 object Sources {
     val all: List<Source<*>> = listOf(
         PhoneSource, BatterySource, WeatherSource, CalendarSource, ResourceSource, BluetoothSource, SwitchSource, TrackSource, LyricsSource,
-        ScreenSource, StepSource, WaterSource, PeopleSource, HolidaySource, OccasionSource,
+        ScreenSource, HealthSource, StepSource, WaterSource, PeopleSource, HolidaySource, OccasionSource,
         TaskSource, NoteSource, TimerSource, ShelfSource, MailSource, LightSource, GithubSource, TranslationSource,
         DataSource, AlarmSource, HeadingSource,
     )

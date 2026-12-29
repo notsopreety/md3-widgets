@@ -274,3 +274,29 @@ people_holiday | The next public holiday in your calendar.
 contact_card | Someone to call or write to with one tap.
 contact_shape | The face of a contact in a shape.
 contact_pill | A contact with face and name on a pill.
+screen_week | Screen time on each of the last seven days, with today against your average.
+screen_hours | Today's screen time, hour by hour.
+screen_apps | The three apps you used the most today.
+screen_bubbles | Your most used apps as bubbles, the larger the longer.
+screen_pill | Today's screen time in one line, with a ring towards your limit.
+screen_fill | A shape that fills up with your screen time.
+screen_unlocks | How often you unlocked the phone today.
+screen_split | Today's screen time as one bar, split into your most used apps.
+steps_week | Steps on each of the last seven days against your goal.
+steps_hours | Today's steps, hour by hour.
+steps_pill | Today's steps in a pill that fills up to your goal.
+steps_fill | A shape that fills up with your steps.
+steps_days | A ring for each of the last seven days, a badge for each goal you reached.
+health_rings | Steps, calories and exercise as three rings to close. From Health Connect.
+health_rings_wide | The three activity rings with their figures. From Health Connect.
+health_heart | Your latest heart rate, with today's range. From Health Connect.
+health_heart_day | Your heart rate through the day as a curve. From Health Connect.
+health_sleep_night | Last night with its phases: awake, REM, light and deep. From Health Connect.
+health_sleep_week | Seven nights against your goal. From Health Connect.
+health_sleep_ring | Last night's sleep on a ring around the moon. From Health Connect.
+health_tiles | Steps, distance, calories, heart rate, sleep and floors at a glance. From Health Connect.
+health_distance | How far you walked and ran today and this week. From Health Connect.
+health_calories | The calories you burned today. From Health Connect.
+health_exercise | Minutes of exercise today, and the days you reached your goal. From Health Connect.
+health_body | Your latest weight and blood oxygen. From Health Connect.
+health_day | Steps, heart, sleep, energy and screen time in one tall view. From Health Connect.

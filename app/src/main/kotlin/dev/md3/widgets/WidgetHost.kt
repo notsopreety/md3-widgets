@@ -22,6 +22,7 @@ import dev.md3.widgets.photo.Photos
 import dev.md3.widgets.ui.WidgetActions
 import dev.md3.widgets.ui.WidgetScreen
 import dev.md3.widgets.widget.Providers
+import dev.md3.widgets.widget.HealthSource
 import dev.md3.widgets.widget.Setup
 import dev.md3.widgets.widget.Sources
 import dev.md3.widgets.widget.Updater
@@ -74,7 +75,7 @@ class WidgetHost(private val activity: ComponentActivity, private val changedEls
     /** Leads the user to what [setup] asks for. */
     private fun grant(setup: Setup) {
         dirty = true
-        if (setup.permission != null) granter.ask(listOf(setup.permission)) else setup.screen?.let(granter::open)
+        if (setup.permissions.isNotEmpty()) granter.ask(setup.permissions) { HealthSource.wake(activity, now = true) } else setup.screen?.let(granter::open)
     }
 
     fun changed() {

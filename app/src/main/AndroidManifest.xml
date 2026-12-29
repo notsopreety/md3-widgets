@@ -31,6 +31,21 @@
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- What watches and fitness apps keep in Health Connect. Only read, and only what the user picks. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_FLOORS_CLIMBED" />
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_HYDRATION" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
+
     <!-- The switches for do not disturb and rotation. Both are turned on by the user in the system's settings. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission
@@ -98,6 +113,18 @@
             android:exported="false"
             android:label="@string/about"
             android:parentActivityName=".SettingsActivity" />
+
+        <!-- Health Connect asks for a page that says what becomes of the data. -->
+        <activity-alias
+            android:name=".HealthPrivacy"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".AboutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <activity
             android:name=".UpdateActivity"
@@ -3002,6 +3029,292 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_screen_mood" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenWeekProvider"
+            android:exported="false"
+            android:label="@string/screen_week">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_week" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenHoursProvider"
+            android:exported="false"
+            android:label="@string/screen_hours">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_hours" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenAppsProvider"
+            android:exported="false"
+            android:label="@string/screen_apps">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_apps" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenBubblesProvider"
+            android:exported="false"
+            android:label="@string/screen_bubbles">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_bubbles" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenPillProvider"
+            android:exported="false"
+            android:label="@string/screen_pill">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_pill" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenFillProvider"
+            android:exported="false"
+            android:label="@string/screen_fill">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_fill" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenUnlocksProvider"
+            android:exported="false"
+            android:label="@string/screen_unlocks">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_unlocks" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenSplitProvider"
+            android:exported="false"
+            android:label="@string/screen_split">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_split" />
+        </receiver>
+        <receiver
+            android:name=".widget.StepWeekProvider"
+            android:exported="false"
+            android:label="@string/steps_week">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_steps_week" />
+        </receiver>
+        <receiver
+            android:name=".widget.StepHoursProvider"
+            android:exported="false"
+            android:label="@string/steps_hours">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_steps_hours" />
+        </receiver>
+        <receiver
+            android:name=".widget.StepPillProvider"
+            android:exported="false"
+            android:label="@string/steps_pill">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_steps_pill" />
+        </receiver>
+        <receiver
+            android:name=".widget.StepFillProvider"
+            android:exported="false"
+            android:label="@string/steps_fill">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_steps_fill" />
+        </receiver>
+        <receiver
+            android:name=".widget.StepDaysProvider"
+            android:exported="false"
+            android:label="@string/steps_days">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_steps_days" />
+        </receiver>
+        <receiver
+            android:name=".widget.HealthRingsProvider"
+            android:exported="false"
+            android:label="@string/health_rings">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_rings" />
+        </receiver>
+        <receiver
+            android:name=".widget.HealthRingsWideProvider"
+            android:exported="false"
+            android:label="@string/health_rings_wide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_rings_wide" />
+        </receiver>
+        <receiver
+            android:name=".widget.HeartRateProvider"
+            android:exported="false"
+            android:label="@string/health_heart">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_heart" />
+        </receiver>
+        <receiver
+            android:name=".widget.HeartDayProvider"
+            android:exported="false"
+            android:label="@string/health_heart_day">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_heart_day" />
+        </receiver>
+        <receiver
+            android:name=".widget.SleepNightProvider"
+            android:exported="false"
+            android:label="@string/health_sleep_night">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_sleep_night" />
+        </receiver>
+        <receiver
+            android:name=".widget.SleepWeekProvider"
+            android:exported="false"
+            android:label="@string/health_sleep_week">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_sleep_week" />
+        </receiver>
+        <receiver
+            android:name=".widget.SleepRingProvider"
+            android:exported="false"
+            android:label="@string/health_sleep_ring">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_sleep_ring" />
+        </receiver>
+        <receiver
+            android:name=".widget.HealthTilesProvider"
+            android:exported="false"
+            android:label="@string/health_tiles">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_tiles" />
+        </receiver>
+        <receiver
+            android:name=".widget.DistanceProvider"
+            android:exported="false"
+            android:label="@string/health_distance">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_distance" />
+        </receiver>
+        <receiver
+            android:name=".widget.CaloriesProvider"
+            android:exported="false"
+            android:label="@string/health_calories">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_calories" />
+        </receiver>
+        <receiver
+            android:name=".widget.ExerciseProvider"
+            android:exported="false"
+            android:label="@string/health_exercise">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_exercise" />
+        </receiver>
+        <receiver
+            android:name=".widget.BodyProvider"
+            android:exported="false"
+            android:label="@string/health_body">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_body" />
+        </receiver>
+        <receiver
+            android:name=".widget.HealthDayTallProvider"
+            android:exported="false"
+            android:label="@string/health_day">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_day" />
         </receiver>
         <receiver
             android:name=".widget.NextBirthdayProvider"

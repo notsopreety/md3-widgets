@@ -85,6 +85,10 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
     )),
     WELLBEING("Wellbeing", "", listOf(
         ScreenRing, ScreenLimits, Bedtime, DayBalance, Vitals, Break, StepRing, StepCard, StepDonut, ScreenMood,
+        ScreenWeek, ScreenHours, ScreenApps, ScreenBubbles, ScreenPill, ScreenFill, ScreenUnlocks, ScreenSplit,
+        StepWeek, StepHours, StepPill, StepFill, StepDays,
+        HealthRings, HealthRingsWide, HeartRate, HeartDay, SleepNight, SleepWeek, SleepRing,
+        HealthTiles, Distance, Calories, Exercise, Body, HealthDayTall,
     )),
     PEOPLE("People & dates", "", listOf(
         NextBirthday, Birthdays, Favorites, Countdowns, Holiday, ContactCard, ContactShape, ContactPill,

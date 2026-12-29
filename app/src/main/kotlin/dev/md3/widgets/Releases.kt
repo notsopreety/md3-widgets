@@ -4,6 +4,15 @@ import dev.md3.widgets.engine.WidgetSpec
 
 /** The versions of the app and what they brought, newest first. A new widget is listed here once. */
 enum class Release(val label: String, added: String = "", updated: String = "") {
+    V04("0.4", added = """
+    screen_week screen_hours screen_apps screen_bubbles screen_pill screen_fill screen_unlocks screen_split
+    steps_week steps_hours steps_pill steps_fill steps_days health_rings health_rings_wide health_heart
+    health_heart_day health_sleep_night health_sleep_week health_sleep_ring health_tiles health_distance health_calories health_exercise
+    health_body health_day
+    """, updated = """
+    wellbeing_screen_ring wellbeing_limits wellbeing_bedtime wellbeing_day wellbeing_vitals wellbeing_break
+    steps_ring steps_card steps_donut screen_mood
+    """),
     V03("0.3", updated = """
     water_glass water_reminder todo_focus todo_board todo_column timer_countdown timer_stopwatch timer_pomodoro
     dice tic_tac_toe snake quote_day facts_lamp proverb facts sound_keys sound_slide switch_panel

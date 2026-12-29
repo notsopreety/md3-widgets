@@ -269,6 +269,32 @@ class StepRingProvider : WidgetProvider(StepRing)
 class StepCardProvider : WidgetProvider(StepCard)
 class StepDonutProvider : WidgetProvider(StepDonut)
 class ScreenMoodProvider : WidgetProvider(ScreenMood)
+class ScreenWeekProvider : WidgetProvider(ScreenWeek)
+class ScreenHoursProvider : WidgetProvider(ScreenHours)
+class ScreenAppsProvider : WidgetProvider(ScreenApps)
+class ScreenBubblesProvider : WidgetProvider(ScreenBubbles)
+class ScreenPillProvider : WidgetProvider(ScreenPill)
+class ScreenFillProvider : WidgetProvider(ScreenFill)
+class ScreenUnlocksProvider : WidgetProvider(ScreenUnlocks)
+class ScreenSplitProvider : WidgetProvider(ScreenSplit)
+class StepWeekProvider : WidgetProvider(StepWeek)
+class StepHoursProvider : WidgetProvider(StepHours)
+class StepPillProvider : WidgetProvider(StepPill)
+class StepFillProvider : WidgetProvider(StepFill)
+class StepDaysProvider : WidgetProvider(StepDays)
+class HealthRingsProvider : WidgetProvider(HealthRings)
+class HealthRingsWideProvider : WidgetProvider(HealthRingsWide)
+class HeartRateProvider : WidgetProvider(HeartRate)
+class HeartDayProvider : WidgetProvider(HeartDay)
+class SleepNightProvider : WidgetProvider(SleepNight)
+class SleepWeekProvider : WidgetProvider(SleepWeek)
+class SleepRingProvider : WidgetProvider(SleepRing)
+class HealthTilesProvider : WidgetProvider(HealthTiles)
+class DistanceProvider : WidgetProvider(Distance)
+class CaloriesProvider : WidgetProvider(Calories)
+class ExerciseProvider : WidgetProvider(Exercise)
+class BodyProvider : WidgetProvider(Body)
+class HealthDayTallProvider : WidgetProvider(HealthDayTall)
 class NextBirthdayProvider : WidgetProvider(NextBirthday)
 class BirthdaysProvider : WidgetProvider(Birthdays)
 class FavoritesProvider : WidgetProvider(Favorites)
@@ -533,6 +559,32 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     StepCard to StepCardProvider::class.java,
     StepDonut to StepDonutProvider::class.java,
     ScreenMood to ScreenMoodProvider::class.java,
+    ScreenWeek to ScreenWeekProvider::class.java,
+    ScreenHours to ScreenHoursProvider::class.java,
+    ScreenApps to ScreenAppsProvider::class.java,
+    ScreenBubbles to ScreenBubblesProvider::class.java,
+    ScreenPill to ScreenPillProvider::class.java,
+    ScreenFill to ScreenFillProvider::class.java,
+    ScreenUnlocks to ScreenUnlocksProvider::class.java,
+    ScreenSplit to ScreenSplitProvider::class.java,
+    StepWeek to StepWeekProvider::class.java,
+    StepHours to StepHoursProvider::class.java,
+    StepPill to StepPillProvider::class.java,
+    StepFill to StepFillProvider::class.java,
+    StepDays to StepDaysProvider::class.java,
+    HealthRings to HealthRingsProvider::class.java,
+    HealthRingsWide to HealthRingsWideProvider::class.java,
+    HeartRate to HeartRateProvider::class.java,
+    HeartDay to HeartDayProvider::class.java,
+    SleepNight to SleepNightProvider::class.java,
+    SleepWeek to SleepWeekProvider::class.java,
+    SleepRing to SleepRingProvider::class.java,
+    HealthTiles to HealthTilesProvider::class.java,
+    Distance to DistanceProvider::class.java,
+    Calories to CaloriesProvider::class.java,
+    Exercise to ExerciseProvider::class.java,
+    Body to BodyProvider::class.java,
+    HealthDayTall to HealthDayTallProvider::class.java,
     NextBirthday to NextBirthdayProvider::class.java,
     Birthdays to BirthdaysProvider::class.java,
     Favorites to FavoritesProvider::class.java,

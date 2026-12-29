@@ -62,6 +62,11 @@
     <string name="photo_failed">This picture could not be opened</string>
     <string name="need_usage">Allow usage access</string>
     <string name="need_usage_hint">To add up your screen time. It never leaves the phone</string>
+    <string name="need_health">Allow health data</string>
+    <string name="need_health_hint">To show steps, heart rate, sleep and more that your watch or fitness app keeps in Health Connect. It never leaves the phone</string>
+    <string name="no_health">Nothing in Health Connect yet. Let your fitness app sync with it</string>
+    <string name="old_health">Health data needs Android 14</string>
+    <string name="lacks_health">This phone has no Health Connect</string>
     <string name="need_steps">Allow physical activity</string>
     <string name="need_steps_hint">To read the phone\'s step counter</string>
     <string name="no_step_sensor">This phone has no step counter</string>
@@ -175,6 +180,7 @@
     <string name="grant_contacts">Contacts</string>
     <string name="grant_bluetooth">Nearby devices</string>
     <string name="grant_steps">Physical activity</string>
+    <string name="grant_health">Health data</string>
     <string name="grant_media">Notification access</string>
     <string name="grant_media_hint">To see what your music app plays, and new mail for the inbox widgets. No other notification is looked into</string>
     <string name="grant_usage">Usage access</string>
@@ -287,7 +293,7 @@
     <string name="thanks_services">Lyrics and translations, only if you use them</string>
     <string name="fine_print">Fine print</string>
     <string name="privacy">Privacy</string>
-    <string name="privacy_hint">No ads, no tracking, no account. What widgets see stays on your phone</string>
+    <string name="privacy_hint">No ads, no tracking, no account. What widgets see stays on your phone. Health data is only read to draw your widgets, never changed and never sent anywhere</string>
     <string name="licence">Licence</string>
     <string name="licence_hint">GNU GPL 3.0. Free to use, study, share and improve</string>
 

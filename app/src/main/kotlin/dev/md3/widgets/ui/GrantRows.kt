@@ -37,8 +37,8 @@ fun GrantRows(granter: Granter, version: Int) {
     val context = LocalContext.current
     RowGroup {
         Grant.entries.forEach { grant ->
-            // On older versions of Android some need no asking.
-            if (grant == Grant.NOTIFICATIONS && grant.permission == null) return@forEach
+            // Older versions of Android do not know them all.
+            if (!grant.exists(context)) return@forEach
             val given = remember(version) { grant.granted(context) }
             Surface(Modifier.fillMaxWidth(), RoundedCornerShape(6.dp), MaterialTheme.colorScheme.surfaceContainer) {
                 Row(

@@ -140,14 +140,24 @@ data class ScreenUse(
     val nights: List<LocalDateTime?>,
     /** When the screen was last taken up after a pause of five minutes or more. */
     val since: LocalDateTime,
+    /** The last seven days, today last; 0 where Android remembers nothing. */
+    val week: List<Int>,
+    /** How often the phone was unlocked today. */
+    val unlocks: Int,
 ) {
     val total get() = hours.sum()
 }
 
 data class AppUse(val key: String, val name: String, val icon: Bitmap?, val seconds: Int)
 
-/** Steps today, counted by the phone. */
-data class Steps(val today: Int)
+/** Steps, counted by the phone and by whatever else the user wears. */
+data class Steps(
+    val today: Int,
+    /** The last seven days, today last; null where nobody counted. */
+    val week: List<Int?>,
+    /** Today, by hour. */
+    val hours: List<Int>,
+)
 
 data class Person(val name: String, val photo: Bitmap?, val number: String)
 

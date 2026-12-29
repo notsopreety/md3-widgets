@@ -37,22 +37,22 @@ import kotlin.math.sin
  * The original's name is given above each one.
  */
 
-private fun screen(
+internal fun screen(
     id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(),
     also: Set<Need<*>> = emptySet(), flow: Flow = Flow.SPREAD, draw: Pen.(ScreenUse) -> Unit,
 ) = WidgetSpec(
     id, name, width = width, height = height, own = own, needs = also + Need.SCREEN, requires = Need.SCREEN, pace = Pace.NEWS, opens = Opens.SCREEN, flow = flow,
 ) { draw(at.status[Need.SCREEN] ?: Need.SCREEN.sample(at.now)) }
 
-private val TITLE = Type(19f, 550, 100, 100)
+internal val TITLE = Type(19f, 550, 100, 100)
 
-private fun span(minutes: Int) = when {
+internal fun span(minutes: Int) = when {
     minutes < 60 -> "$minutes min"
     minutes % 60 == 0 -> "${minutes / 60} h"
     else -> "${minutes / 60} h ${minutes % 60} min"
 }
 
-private fun Pen.appIcon(app: AppUse, x: Float, y: Float, size: Float, color: Int) =
+internal fun Pen.appIcon(app: AppUse, x: Float, y: Float, size: Float, color: Int) =
     if (app.icon != null) image(app.icon, x - size / 2, y - size / 2, size, size, whole = true) else icon(Sym.apps, size * 0.78f, color, x, y)
 
 // ScreenTimeRingWidget
@@ -206,7 +206,7 @@ val Vitals = WidgetSpec(
     wavyBar(22f, 213f, 448f, steps.toFloat() / goal, colors.accent, colors.pillBg, 6f, 12f)
 }
 
-private val GOAL = range("goal", "Goal", 8000, 1000, 30000, 500, " steps")
+internal val GOAL = range("goal", "Goal", 8000, 1000, 30000, 500, " steps")
 
 /** Today's steps on a card, with a bar towards the goal. */
 val StepCard = WidgetSpec(

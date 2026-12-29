@@ -47,7 +47,12 @@ object ScreenSource : Source<ScreenUse>(Need.SCREEN) {
 
     private var log: Log? = null
 
-    private class Day(val apps: HashMap<String, Long> = HashMap(), val hours: LongArray = LongArray(24))
+    private class Day(val apps: HashMap<String, Long> = HashMap(), val hours: LongArray = LongArray(24)) {
+        var unlocks = 0
+
+        /** For phones without a lock. */
+        var wakes = 0
+    }
 
     private class Log(context: Context) {
         val zone: ZoneId = ZoneId.systemDefault()
@@ -59,6 +64,7 @@ object ScreenSource : Source<ScreenUse>(Need.SCREEN) {
         private val home = context.packageManager
             .resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
         private var app: String? = null
+        private var page: String? = null
         private var from = 0L
         private var off = 0L
         private var since = 0L
@@ -74,17 +80,28 @@ object ScreenSource : Source<ScreenUse>(Need.SCREEN) {
             Event.ACTIVITY_RESUMED -> {
                 stop(event.timeStamp)
                 app = event.packageName
+                page = event.className
                 from = event.timeStamp
             }
-            Event.ACTIVITY_PAUSED -> if (event.packageName == app) stop(event.timeStamp) else Unit
+            // The page an app has just left may say so after the next one has begun.
+            Event.ACTIVITY_PAUSED -> if (event.packageName == app && event.className == page) stop(event.timeStamp) else Unit
             Event.SCREEN_NON_INTERACTIVE, Event.DEVICE_SHUTDOWN -> {
                 stop(event.timeStamp)
                 off = event.timeStamp
                 night(event.timeStamp)
             }
-            Event.SCREEN_INTERACTIVE -> if (event.timeStamp - off >= PAUSE) since = event.timeStamp else Unit
+            Event.SCREEN_INTERACTIVE -> {
+                day(event.timeStamp).wakes++
+                if (event.timeStamp - off >= PAUSE) since = event.timeStamp else Unit
+            }
+            Event.KEYGUARD_HIDDEN -> {
+                day(event.timeStamp).unlocks++
+                Unit
+            }
             else -> Unit
         }
+
+        private fun day(at: Long) = days.getOrPut(time(at).toLocalDate(), ::Day)
 
         private fun stop(at: Long) {
             val name = app ?: return
@@ -122,6 +139,7 @@ object ScreenSource : Source<ScreenUse>(Need.SCREEN) {
             days[today]?.let { shown[today] = Day(HashMap(it.apps), it.hours.copyOf()) }
             app?.let { add(shown, it, maxOf(from, today.atStartOfDay(zone).toInstant().toEpochMilli()), now) }
             val day = shown[today] ?: Day()
+            val counted = days[today]
             val before = days.filterKeys { it < today }.values.map { it.hours.sum() }.filter { it > 0 }
             return ScreenUse(
                 day.apps.entries.filter { it.value >= 60_000 }.sortedByDescending { it.value }.map { (key, spent) ->
@@ -132,6 +150,8 @@ object ScreenSource : Source<ScreenUse>(Need.SCREEN) {
                 if (before.isEmpty()) 0 else (before.average() / 60_000).toInt() * 60,
                 List(DAYS.toInt()) { i -> nights[today.minusDays(DAYS - 1 - i)]?.let { time(it) } },
                 listOfNotNull(time(if (since > 0) since else now), Desk.pause(context)).max(),
+                List(DAYS.toInt()) { i -> today.minusDays(DAYS - 1 - i).let { if (it == today) day else days[it] }?.hours?.sum()?.let { (it / 60_000).toInt() * 60 } ?: 0 },
+                counted?.run { if (unlocks > 0) unlocks else wakes } ?: 0,
             )
         }
     }

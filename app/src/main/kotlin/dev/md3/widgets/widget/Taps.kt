@@ -45,6 +45,10 @@ object Taps {
             Opens.SWITCH -> null // The whole widget is a zone.
             Opens.PLAYER -> TrackSource.open(context) ?: activity(context, widgetId, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC))
             Opens.SCREEN -> activity(context, widgetId, Intent(WELLBEING).takeIf { it.resolveActivity(context.packageManager) != null } ?: Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            Opens.HEALTH -> activity(
+                context, widgetId,
+                Intent("android.health.connect.action.HEALTH_HOME_SETTINGS").takeIf { it.resolveActivity(context.packageManager) != null } ?: WidgetActivity.intent(context, widgetId),
+            )
             Opens.CONTACTS -> activity(context, widgetId, Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI))
             Opens.DATES -> of(context, spec, widgetId, Action(Action.EDIT, "dates"))
             Opens.TASKS -> of(context, spec, widgetId, Action(Action.EDIT, "tasks"))

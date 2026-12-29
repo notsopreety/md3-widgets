@@ -1,6 +1,6 @@
 # MD3 Widgets
 
-262 home screen widgets in Material 3 Expressive, coloured by your wallpaper (Material You): clocks,
+288 home screen widgets in Material 3 Expressive, coloured by your wallpaper (Material You): clocks,
 weather, calendar, music, photos, devices and Bluetooth, resources, system, apps, utilities, games,
 wellbeing, people and dates. Each one can be customised by kind or one by one. Most designs are ported
 from the desktop widgets of the Quickshell setup ii-p3drovfx. [WIDGETS.md](WIDGETS.md) shows all of them.
@@ -75,6 +75,11 @@ widgets (`WidgetStore`). `Config` holds what is no widget's setting: units, cloc
 **Information.** A `Need` names a kind of information and has a sample for the gallery. A `Source`
 reads it, says which permission or setup is missing, and starts listening only while a placed widget
 wants it.
+
+**Health data** comes from Health Connect (Android 14 or newer), where watches and fitness apps put what they
+measure. `HealthSource` only reads it, at most every 15 minutes, as Health Connect limits how often it may be
+asked; the last answer stays in a file on the phone that is never backed up. Steps are also counted by the
+phone's own sensor, and the higher of the two counts is shown.
 
 **Tiles of any shape.** A widget is designed for one size, and `engine/Flow.kt` says what it does with
 another: by default the `Pen` moves everything apart until the tile is full, stretching boxes and bars but

@@ -26,7 +26,8 @@ class Need<T : Any>(val name: String, private val make: (LocalDateTime) -> T) {
         val TRACK = Need("track") { Samples.track }
         val LYRICS = Need("lyrics") { Samples.lyrics }
         val SCREEN = Need("screen") { Samples.screen(it) }
-        val STEPS = Need("steps") { Steps(6482) }
+        val STEPS = Need("steps") { Samples.steps }
+        val HEALTH = Need("health") { Samples.health(it) }
         val WATER = Need("water") { Samples.water(it.toLocalDate()) }
         val PEOPLE = Need("people") { Samples.people(it.toLocalDate()) }
         val HOLIDAY = Need("holiday") { Samples.holiday(it.toLocalDate()) }

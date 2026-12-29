@@ -74,7 +74,7 @@ enum class Pace(val minutes: Int) { NEWS(1), MINUTE(1), QUARTER(15), DAY(24 * 60
 enum class Opens(val label: String) {
     CLOCK("Open clock"), WEATHER("Refresh"), CALENDAR("Open calendar"), BATTERY("Open battery usage"), STORAGE("Open device info"),
     BLUETOOTH("Open Bluetooth"), SWITCH("Switch"), PLAYER("Open player"),
-    SCREEN("Open Digital Wellbeing"), CONTACTS("Open contacts"), DATES("Edit dates"), TASKS("Edit tasks"), NOTES("Edit notes"),
+    SCREEN("Open Digital Wellbeing"), HEALTH("Open Health Connect"), CONTACTS("Open contacts"), DATES("Edit dates"), TASKS("Edit tasks"), NOTES("Edit notes"),
     MAIL("Open mail"), TRANSLATE("Open translator"), GITHUB("Open GitHub"), ASSISTANT("Open assistant"), SEARCH("Search"),
     APP("Open"), DATA("Open data usage"), COMPASS("Find north"), NOTHING("Nothing"),
 }
