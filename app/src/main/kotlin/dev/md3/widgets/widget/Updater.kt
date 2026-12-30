@@ -11,19 +11,25 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
+import android.graphics.Rect
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.os.SystemClock
 import android.graphics.Bitmap
 import android.os.PowerManager
 import android.util.LruCache
+import dev.md3.widgets.engine.Backdrop
 import dev.md3.widgets.engine.Film
+import dev.md3.widgets.engine.Wave
 import dev.md3.widgets.engine.Tween
 import android.util.Log
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import dev.md3.widgets.BuildConfig
 import dev.md3.widgets.R
 import dev.md3.widgets.forTile
 import dev.md3.widgets.photo.Photos
@@ -44,6 +50,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,6 +87,9 @@ object Updater {
         placed = map
     }
 
+    /** How many of the waiting jobs can wait for a movement to end. */
+    private val patient = AtomicInteger()
+
     /** The local minute each widget was last drawn in, and what it showed. */
     private val drawn = ConcurrentHashMap<Int, Long>()
     private val shown = ConcurrentHashMap<Int, Status>()
@@ -89,6 +99,30 @@ object Updater {
 
     /** How each widget was drawn last, to move it into its new look. */
     private class Look(val film: Film, val width: Int, val height: Int, val design: WidgetSpec, val dark: Boolean)
+
+    /** Taps on glass that still have to send a wave through it: where, and since when. */
+    private class Ripple(val at: Rect, var start: Long = 0, @Volatile var taken: Boolean = false)
+
+    private val ripples = ConcurrentHashMap<Int, Ripple>()
+    private const val RIPPLE = 850L
+
+    /** A widget of glass that was tapped at [at] on the screen answers with a wave, at the latest when nothing else about it changed. */
+    fun ripple(context: Context, id: Int, at: Rect?) {
+        val spec = placed(context)[id] ?: return
+        val values = WidgetStore.values(context, WidgetStore.Scope(spec, id))
+        if (at == null || !Backdrop.ready || !values.bool("glass") || !values.bool("fluid") || !Config.lively(context)) return
+        val app = context.applicationContext
+        val new = Ripple(Rect(at))
+        ripples[id] = new
+        Handler(Looper.getMainLooper()).postDelayed({ if (ripples[id] === new && !new.taken) refresh(app, { other, _ -> other == id }) }, 120)
+    }
+
+    /** How much smaller than its picture the launcher shows a widget. */
+    fun shrinks(context: Context, spec: WidgetSpec, id: Int): Float {
+        if (!Launchers.understates(context)) return 1f
+        val told = told(AppWidgetManager.getInstance(context).getAppWidgetOptions(id), spec).first()
+        return told.width / Launchers.real(told).width
+    }
 
     private val looks = LruCache<Int, Look>(40)
 
@@ -115,7 +149,9 @@ object Updater {
      */
     fun refresh(context: Context, which: (Int, WidgetSpec) -> Boolean = { _, _ -> true }, lazy: Boolean = false, moving: Boolean = true, done: () -> Unit = {}) {
         val app = context.applicationContext
+        if (lazy) patient.incrementAndGet()
         worker.execute {
+            if (lazy) patient.decrementAndGet()
             try {
                 val widgets = placed(app)
                 schedule(app, widgets.values.minOfOrNull { it.pace.minutes })
@@ -162,16 +198,19 @@ object Updater {
     /**
      * Shows the movements of all [moves] side by side. The clock decides how far they are, so a slow
      * phone shows fewer pictures of them rather than taking longer. Whatever else has to be drawn,
-     * such as the next tap, ends them early.
+     * such as the next tap, ends them early; only news, which often just confirms the tap, waits.
      */
     private fun play(context: Context, manager: AppWidgetManager, moves: List<Move>) {
         fun show(move: Move, picture: Bitmap) =
             manager.partiallyUpdateAppWidget(move.id, RemoteViews(context.packageName, move.layout).apply { setImageViewBitmap(R.id.picture, picture) })
         val start = SystemClock.uptimeMillis()
+        for (move in moves) ripples[move.id]?.let { it.start = start }
+        var frames = 0
         try {
-            while (worker.queue.isEmpty()) {
+            while (worker.queue.size <= patient.get()) {
+                frames++
                 val now = SystemClock.uptimeMillis()
-                if (now - start >= Tween.MILLIS) break
+                if (now - start >= (if (moves.any { ripples[it.id]?.start == start }) RIPPLE else Tween.MILLIS)) break
                 for (move in moves) {
                     move.tween.seek(now - start)
                     move.spare = move.draw(move.spare).also { show(move, it) }
@@ -181,12 +220,15 @@ object Updater {
         } catch (e: RuntimeException) {
             Log.w(TAG, "Could not move", e)
         }
+        if (BuildConfig.DEBUG) Log.i(TAG, "moved in $frames pictures, ${SystemClock.uptimeMillis() - start} ms, queue ${worker.queue.size}")
+        moves.forEach { ripples.remove(it.id) }
         for (move in moves) if (move.settle != null) manager.updateAppWidget(move.id, move.settle) else show(move, move.last)
     }
 
     /** Cleans up after widgets that are gone. */
     fun forget(context: Context, ids: IntArray, done: () -> Unit = {}) {
         ids.forEach { placed(context).remove(it); looks.remove(it) }
+        Spots.forget(context, ids)
         changes.value++
         WidgetStore.delete(context, ids)
         Photos.clean(context)
@@ -269,16 +311,24 @@ object Updater {
             val height = (size.height * density).toInt().coerceAtLeast(1)
             val design = spec.forTile(width, height, values)
             val film = if (lively && size == front) Film() else null
-            val picture = Renderer.draw(context, design, values, at, dark, width, height, placed = true, lively, film = film)
+            val scale = shrinks(context, spec, id)
+            val spot = Spots.of(context, id, width.toFloat(), height.toFloat(), scale)
+            val picture = Renderer.draw(context, design, values, at, dark, width, height, placed = true, lively, film = film, spot = spot)
             if (film != null && picture.bitmap.run { this.width * this.height } <= MOVABLE) {
                 looks.put(id, Look(film, picture.bitmap.width, picture.bitmap.height, design, dark))
                 if (moves != null && before != null && before.width == picture.bitmap.width && before.height == picture.bitmap.height && before.design === design) {
                     val tween = Tween(before.film, film)
-                    if (tween.possible && tween.moves) move = Move(id, if (media) Beat.layout(lively) else R.layout.widget, tween, picture.bitmap, null) { old ->
-                        Renderer.draw(context, design, values, at, dark, width, height, placed = true, lively, tween = tween, into = old).bitmap
+                    val ripple = ripples[id]?.also { it.taken = true }
+                    // The wave starts in the middle of what was tapped, in pixels of the picture.
+                    val left = spot.left + (spot.width - picture.bitmap.width * scale) / 2
+                    val top = spot.top + (spot.height - picture.bitmap.height * scale) / 2
+                    fun wave() = ripple?.takeIf { it.start > 0 }?.let { Wave((it.at.exactCenterX() - left) / scale, (it.at.exactCenterY() - top) / scale, ((SystemClock.uptimeMillis() - it.start) / RIPPLE.toFloat()).coerceIn(0f, 1f)) }
+                    if (tween.possible && (tween.moves || ripple != null)) move = Move(id, if (media) Beat.layout(lively) else R.layout.widget, tween, picture.bitmap, null) { old ->
+                        Renderer.draw(context, design, values, at, dark, width, height, placed = true, lively, tween = tween, into = old, spot = spot, wave = wave()).bitmap
                     }
                 }
             }
+            Taps.turned = size != front
             val views = RemoteViews(context.packageName, if (media) Beat.layout(lively) else R.layout.widget).apply {
                 if (media) {
                     val beat = at.status[Need.TRACK]?.let { Beat(picture, it, lively) }
@@ -308,12 +358,13 @@ object Updater {
                 if (!media) picture.live?.let { count(this, it, picture.bitmap); exact = true } ?: setViewVisibility(R.id.live_box, View.GONE)
                 removeAllViews(R.id.zones)
                 picture.zones.forEachIndexed { i, zone ->
-                    val tap = Taps.of(context, spec, id, zone.action) ?: return@forEachIndexed
+                    val tap = Taps.of(context, spec, id, zone.action, zone.x + (width - picture.bitmap.width) / 2f, zone.y + (height - picture.bitmap.height) / 2f, zone.width) ?: return@forEachIndexed
                     // With a number of its own the launcher keeps the button, so an update cannot swallow a tap.
                     addStableView(R.id.zones, zone(context, zone, tap), i + 1)
                     exact = true
                 }
             }
+            Taps.turned = false
             return views to picture.bitmap
         }
         fun RemoteViews.with(picture: Bitmap) = RemoteViews(this).apply { setImageViewBitmap(R.id.picture, picture) }

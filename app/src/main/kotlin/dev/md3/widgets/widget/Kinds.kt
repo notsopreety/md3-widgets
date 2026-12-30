@@ -108,6 +108,7 @@ class PebbleWeekProvider : WidgetProvider(PebbleWeek)
 class BentoWeatherProvider : WidgetProvider(BentoWeather)
 class CurveWeatherProvider : WidgetProvider(CurveWeather)
 class TomorrowWeatherProvider : WidgetProvider(TomorrowWeather)
+class TodayWeatherProvider : WidgetProvider(TodayWeather)
 class UmbrellaWeatherProvider : WidgetProvider(UmbrellaWeather)
 class WearWeatherProvider : WidgetProvider(WearWeather)
 class ThermometerWeatherProvider : WidgetProvider(ThermometerWeather)
@@ -429,6 +430,7 @@ internal val Kinds: Map<WidgetSpec, Class<out WidgetProvider>> = mapOf(
     BentoWeather to BentoWeatherProvider::class.java,
     CurveWeather to CurveWeatherProvider::class.java,
     TomorrowWeather to TomorrowWeatherProvider::class.java,
+    TodayWeather to TodayWeatherProvider::class.java,
     UmbrellaWeather to UmbrellaWeatherProvider::class.java,
     WearWeather to WearWeatherProvider::class.java,
     ThermometerWeather to ThermometerWeatherProvider::class.java,

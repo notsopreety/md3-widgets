@@ -94,6 +94,7 @@
     <string name="weather_bento">Bento weather</string>
     <string name="weather_curve">Temperature curve weather</string>
     <string name="weather_tomorrow">Today and tomorrow weather</string>
+    <string name="weather_today">Today weather</string>
     <string name="weather_umbrella">Umbrella weather</string>
     <string name="weather_wear">What to wear weather</string>
     <string name="weather_thermometer">Thermometer weather</string>

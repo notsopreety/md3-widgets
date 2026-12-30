@@ -4,6 +4,9 @@ import dev.md3.widgets.engine.WidgetSpec
 
 /** The versions of the app and what they brought, newest first. A new widget is listed here once. */
 enum class Release(val label: String, added: String = "", updated: String = "") {
+    V06("0.6", added = """
+    weather_today
+    """),
     V05("0.5", added = """
     weather_pebble weather_cairn weather_pebbles weather_pebble_hours weather_pebble_week weather_bento weather_curve weather_tomorrow
     weather_umbrella weather_wear weather_thermometer weather_numeral

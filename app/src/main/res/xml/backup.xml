@@ -5,9 +5,13 @@
         <exclude domain="sharedpref" path="home.xml" />
         <exclude domain="sharedpref" path="timers.xml" />
         <exclude domain="sharedpref" path="steps.xml" />
+        <exclude domain="sharedpref" path="spots.xml" />
+        <exclude domain="file" path="backdrop.jpg" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="timers.xml" />
         <exclude domain="sharedpref" path="steps.xml" />
+        <exclude domain="sharedpref" path="spots.xml" />
+        <exclude domain="file" path="backdrop.jpg" />
     </device-transfer>
 </data-extraction-rules>

@@ -34,17 +34,20 @@ object Renderer {
         film: Film? = null, tween: Tween? = null, into: Bitmap? = null,
         /** More units around the picture, for the check that looks for drawing beyond its edge. */
         air: Float = 0f,
+        /** Where on the screen it lies, for glass to show what is behind. */
+        spot: Spot? = null, wave: Wave? = null,
     ): Picture {
         val glass = values.bool("glass")
+        val real = glass && spot != null && Backdrop.ready
         // A black face needs the light texts of the dark palette, whatever the phone's mode is.
         val black = spec.settings.any { it.key == "useBlackBg" } && values.bool("useBlackBg")
         val night = black || when (values.choice("theme")) {
             "light" -> false
             "dark" -> true
             // Through glass one sees the wallpaper, whatever the phone's mode is.
-            else -> if (glass && placed) Wallpaper.dim ?: dark else dark
+            else -> if (real) Lens.dim(context, spot!!, values.int("shift")) ?: dark else if (glass && placed) Wallpaper.dim ?: dark else dark
         }
-        val colors = Palettes.of(Tint.scheme(context, values.choice("palette"), values.hue(), night), values.choice("scheme"), night).let { if (glass) Glass.of(it, values.int("clear")) else it }
+        val colors = Palettes.of(Tint.scheme(context, values.choice("palette"), values.hue(), night), values.choice("scheme"), night).let { if (glass) Glass.of(it, values.int("clear"), real) else it }
         fun pen(canvas: Canvas, scale: Float, size: Extent) = Pen(context, canvas, scale, size.width, size.height, colors, values, at)
 
         val design = Extent(spec.width, spec.height)
@@ -97,6 +100,15 @@ object Renderer {
         pen.placed = placed
         pen.lively = lively
         pen.glass = glass
+        if (real) {
+            val dp = context.resources.displayMetrics.density
+            val least = min(columns, rows).toFloat()
+            pen.lens = Lens(
+                context, spot!!, values.int("shift"),
+                Optics(values.int("blur") * dp, (values.int("bendHeight") * dp).coerceAtMost(least * 0.45f), (values.int("bend") * dp).coerceAtMost(least * 0.7f), values.int("prism") / 100f),
+                bitmap, wave, tween != null || wave != null,
+            )
+        }
         pen.film = film
         pen.tween = tween
         if (missing == null) spec.draw(pen) else pen.notice(missing)

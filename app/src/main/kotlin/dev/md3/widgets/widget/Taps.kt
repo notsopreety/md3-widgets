@@ -22,7 +22,31 @@ import dev.md3.widgets.engine.WidgetSpec
 object Taps {
     private const val NAME = "name"
     private const val VALUE = "value"
-    private const val WIDGET = "widget"
+    internal const val WIDGET = "widget"
+
+    /** Where the button that is being made lies in its tile, and how wide it is; see [Spots]. */
+    private var place = floatArrayOf(0f, 0f, -1f)
+
+    /**
+     * Whether the buttons are for the other way to hold the phone. Those need taps of their own, since equal ones are the
+     * same to Android and would bring along the wrong place; and glass only follows a screen held upright.
+     */
+    var turned = false
+
+    private fun code(id: Int) = if (turned) id or (1 shl 28) else id
+
+    /** The same for a button at ([left], [top]) of the tile. Only the thread that draws makes any. */
+    fun of(context: Context, spec: WidgetSpec, widgetId: Int, action: Action, left: Float, top: Float, wide: Float): PendingIntent? {
+        place = floatArrayOf(left, top, wide)
+        return try { of(context, spec, widgetId, action) } finally { place = floatArrayOf(0f, 0f, -1f) }
+    }
+
+    /** Our own pages and receivers are told where the tap was. Only those: a changeable intent must not be able to lead elsewhere. */
+    private fun told(context: Context, id: Int, intent: Intent): Int {
+        if (intent.component?.packageName != context.packageName) return PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        Spots.note(intent, if (turned) 0 else id, place[0], place[1], place[2])
+        return PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+    }
 
     fun of(context: Context, spec: WidgetSpec, widgetId: Int, action: Action): PendingIntent? = when (action.name) {
         "none" -> null
@@ -73,18 +97,17 @@ object Taps {
 
     /** A page of this app starts anew: one left open for another widget would only come to the front. */
     private fun activity(context: Context, id: Int, intent: Intent) = PendingIntent.getActivity(
-        context, id,
+        context, code(id),
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or if (intent.component?.packageName == context.packageName) Intent.FLAG_ACTIVITY_CLEAR_TASK else 0),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        told(context, id, intent),
     )
 
     /** The action is part of the intent's identity, so two buttons of a widget never get mixed up. */
-    internal fun broadcast(context: Context, id: Int, action: Action) = PendingIntent.getBroadcast(
-        context, id,
-        Intent(context, TapReceiver::class.java).setAction("${action.name}/${action.value}")
-            .putExtra(NAME, action.name).putExtra(VALUE, action.value).putExtra(WIDGET, id).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
+    internal fun broadcast(context: Context, id: Int, action: Action): PendingIntent {
+        val intent = Intent(context, TapReceiver::class.java).setAction("${action.name}/${action.value}")
+            .putExtra(NAME, action.name).putExtra(VALUE, action.value).putExtra(WIDGET, id).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+        return PendingIntent.getBroadcast(context, code(id), intent, told(context, id, intent))
+    }
 
     internal fun run(context: Context, intent: Intent, done: () -> Unit) {
         val value = intent.getStringExtra(VALUE).orEmpty()
@@ -119,6 +142,8 @@ object Taps {
 class TapReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
+        Spots.learn(context, intent)
+        Updater.ripple(context, intent.getIntExtra(Taps.WIDGET, 0), intent.sourceBounds)
         Taps.run(context, intent, pending::finish)
     }
 }

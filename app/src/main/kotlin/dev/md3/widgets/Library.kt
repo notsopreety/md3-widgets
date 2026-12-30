@@ -42,7 +42,7 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
         WindWeather, HumidityWeather, VisibilityWeather, UvWeather,
         DetailsWeather, CornerWeather, StickerWeather, LargeWeather, SunWeather, VisibilityShape, WindShape,
         PebbleWeather, CairnWeather, PebblesWeather, PebbleHours, PebbleWeek, BentoWeather, CurveWeather, TomorrowWeather,
-        UmbrellaWeather, WearWeather, ThermometerWeather, NumeralWeather,
+        TodayWeather, UmbrellaWeather, WearWeather, ThermometerWeather, NumeralWeather,
     )),
     DATES("Calendar", "date", listOf(
         NeuralDate, MonthGridDate, NextEventDate, BannerDate, TypeDate, ShapesDate, StackDate, TileDate, MinimalDate,

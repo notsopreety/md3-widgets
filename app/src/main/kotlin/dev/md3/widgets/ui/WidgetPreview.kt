@@ -39,11 +39,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import dev.md3.widgets.engine.Backdrop
 import dev.md3.widgets.engine.Picture
 import dev.md3.widgets.forTile
 import dev.md3.widgets.engine.Renderer
 import dev.md3.widgets.engine.Samples
 import dev.md3.widgets.widget.Sources
+import dev.md3.widgets.widget.Spots
 import dev.md3.widgets.widget.Updater
 import dev.md3.widgets.widget.WidgetStore
 import kotlin.math.roundToInt
@@ -108,7 +110,7 @@ fun WidgetPreview(scope: WidgetStore.Scope, version: Int, minute: Long, modifier
         val moment = remember(name) { mutableStateOf<ImageBitmap?>(null) }
         val before = remember(name) { arrayOfNulls<Before>(1) }
         val appear = remember(name) { Animatable(if (picture == null) 0f else 1f) }
-        LaunchedEffect(name, version, minute, dark, colours, configuration, width, height) {
+        LaunchedEffect(name, version, minute, dark, colours, configuration, width, height, Backdrop.version) {
             var move: ((Long, Bitmap?) -> Bitmap)? = null
             val next = withContext(Updater.dispatcher) {
                 val values = WidgetStore.values(context, scope)
@@ -120,7 +122,7 @@ fun WidgetPreview(scope: WidgetStore.Scope, version: Int, minute: Long, modifier
                 val tall = if (box == null) height else (box.height * fit).toInt()
                 val design = if (box == null) scope.spec else scope.spec.forTile(wide, tall, values)
                 fun draw(film: Film?, tween: Tween?, into: Bitmap?) =
-                    Renderer.draw(context, design, values, at, dark, wide, tall, fill = box != null, film = film, tween = tween, into = into)
+                    Renderer.draw(context, design, values, at, dark, wide, tall, fill = box != null, film = film, tween = tween, into = into, spot = if (seconds) Spots.of(context, null, wide.toFloat(), tall.toFloat(), 1f) else null)
                 if (seconds) {
                     val film = Film()
                     val drawn = draw(film, null, null)

@@ -1,6 +1,6 @@
 # MD3 Widgets
 
-319 home screen widgets in Material 3 Expressive, coloured by your wallpaper (Material You): clocks,
+320 home screen widgets in Material 3 Expressive, coloured by your wallpaper (Material You): clocks,
 weather, calendar, music, photos, devices and Bluetooth, resources, system, apps, utilities, games,
 wellbeing, people and dates. Each one can be customised by kind or one by one. Most designs are ported
 from the desktop widgets of the Quickshell setup ii-p3drovfx. [WIDGETS.md](WIDGETS.md) shows all of them.
@@ -54,9 +54,16 @@ from* chooses between the two.
 
 A palette from `engine/Tint.kt` can take their place, for everything or for one widget.
 
-**Liquid glass.** `engine/Glass.kt` makes a widget's areas see-through and lays light along their edges. Android
-lets no widget blur or bend the wallpaper behind it, so that part of real glass is missing. On the home screen
-glass is light or dark as the wallpaper is, not as the phone's mode is.
+**Liquid glass.** `engine/Glass.kt` makes a widget's areas see-through and lays light along their edges;
+`engine/Lens.kt` bends what is behind them. How deep a point lies inside the outline gives the slope of the glass
+there, and with it how far the light is displaced, a little further for blue than for red. Blur radius, refraction
+height, refraction amount and chromatic aberration are settings, for all widgets or for one. It is all drawn once per
+change, so glass that is only looked at costs nothing.
+
+Android gives a widget neither the wallpaper nor its own place on the screen. So the user picks the wallpaper once
+(`engine/Backdrop.kt`), and each tap on a widget tells where it lies (`widget/Spots.kt`): the intents of our own
+components are mutable, so the launcher can fill in the bounds of what was tapped. Wallpapers that scroll with the
+pages cannot be followed. Without a picture, or once the wallpaper has changed, only the light is drawn.
 
 **What a tap opens.** `Launches.kt` finds the weather, health, clock and other apps that are installed; the user
 can pick others, and which AI answers, under *Settings > AI* and *Apps to open*. `HelperActivity` tries one after

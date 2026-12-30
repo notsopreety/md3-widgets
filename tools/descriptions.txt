@@ -307,6 +307,7 @@ weather_pebble_week | The week as stones between the lowest and the highest temp
 weather_bento | Tiles of different sizes with one fact each.
 weather_curve | The temperature of the next hours as a line.
 weather_tomorrow | Today beside tomorrow, and which is warmer.
+weather_today | Today's low and high, the sky, and the temperature now on a cookie.
 weather_umbrella | Whether to take an umbrella.
 weather_wear | What to put on for how it feels outside.
 weather_thermometer | A thermometer between the low and the high of the day.

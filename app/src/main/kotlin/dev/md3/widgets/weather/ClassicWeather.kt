@@ -13,7 +13,7 @@ import dev.md3.widgets.engine.toggle
 
 private val INNER = toggle("innerShadow", "Inner shadow")
 
-private fun shapeSetting(default: String) = choice("backgroundShape", "Shape", default, *SHAPES.toTypedArray())
+internal fun shapeSetting(default: String) = choice("backgroundShape", "Shape", default, *SHAPES.toTypedArray())
 
 /** A Material shape as the background, darker towards its rim. */
 private fun Pen.face(name: String, x: Float, y: Float, size: Float, color: Int, softness: Float = 24f, dark: Float = 0.35f) {

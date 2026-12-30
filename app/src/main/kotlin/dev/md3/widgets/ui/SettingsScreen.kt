@@ -86,6 +86,9 @@ fun SettingsScreen(granter: Granter, version: Int, onBack: () -> Unit) {
         item { SectionHeader(stringResource(R.string.widget_colours)) }
         item { ColoursCard() }
         item { CommonCard(LOOK) }
+        item { SectionHeader(stringResource(R.string.glass)) }
+        item { BackdropCard() }
+        item { CommonCard(GLASS) }
         item { SectionHeader(stringResource(R.string.behaviour)) }
         item { BehaviourCard() }
         item { SectionHeader(stringResource(R.string.ai)) }
@@ -203,7 +206,13 @@ private fun PaletteCard() {
     }
 }
 
-private val LOOK = listOf(toggle("glass", "Liquid glass", false), range("clear", "Clearness of the glass", 60, 10, 100, 10, "%"), toggle("shadow", "Shadow", false), toggle("tint", "See-through background", false))
+private val GLASS = listOf(
+    toggle("glass", "Liquid glass", false), range("blur", "Blur radius", 2, 0, 30, 1, " dp"), range("bendHeight", "Refraction height", 24, 4, 60, 2, " dp"),
+    range("bend", "Refraction amount", 52, 0, 120, 4, " dp"), range("prism", "Chromatic aberration", 50, 0, 100, 5, "%"),
+    range("clear", "Clearness", 70, 10, 100, 10, "%"), toggle("fluid", "Ripple when tapped", true),
+)
+
+private val LOOK = listOf(toggle("shadow", "Shadow", false), toggle("tint", "See-through background", false))
 
 private val GOALS = listOf(
     range("goal", "Steps a day", 8000, 1000, 30000, 500), range("sleepGoal", "Sleep, hours", 8, 4, 12, 1),

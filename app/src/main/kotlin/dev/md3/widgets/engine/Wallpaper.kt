@@ -73,6 +73,9 @@ object Wallpaper {
         }
     }
 
+    /** What the wallpaper is known by; another one nearly always differs in it. */
+    val mark get() = "$seed/$dim"
+
     fun choose(context: Context, from: Config.Colours) {
         Config.put(context, from)
         source = from

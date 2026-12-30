@@ -329,4 +329,10 @@
     <string name="palette">Palette</string>
     <string name="palette_hint">For the app and all widgets. A widget can have a palette of its own.</string>
     <string name="hue">Hue</string>
+    <string name="glass">Liquid glass</string>
+    <string name="backdrop">What is behind the glass</string>
+    <string name="backdrop_hint">Android shows an app no wallpaper, so pick yours once: the picture itself, or a screenshot of an empty home screen page. It stays on this phone. Then tap each widget once, so the glass knows where it lies.</string>
+    <string name="backdrop_set">Your wallpaper is set. Pick it again after you change it, and tap a widget once after you move it.</string>
+    <string name="backdrop_stale">Your wallpaper has changed. Pick the new one, so the glass can bend it again.</string>
+    <string name="backdrop_failed">This picture could not be opened</string>
 </resources>

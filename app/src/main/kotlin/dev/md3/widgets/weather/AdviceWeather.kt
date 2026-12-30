@@ -146,3 +146,35 @@ val BentoWeather = weather("weather_bento", "Bento", 492f) { w ->
     val up = daylight(at, w) >= 1 || daylight(at, w) < 0
     tile(372f, 124f, 120f, 116f, colors.highlight, colors.onHighlight, if (up) Sym.wb_sunny else Sym.wb_twilight, at.clock(if (up) w.sunrise else w.sunset), if (up) "Sunrise" else "Sunset")
 }
+
+/** The day in two lines, and now on a cookie at the end of the pill; in a square tile the cookie is on top. */
+val TodayWeather = weather("weather_today", "Today", 492f, 148f, own = listOf(shapeSetting("Cookie12Sided"))) { w ->
+    card(74f)
+    val day = w.days.firstOrNull()
+    val range = "Today ${minOf(day?.low ?: w.temperature, w.temperature)}° / ${maxOf(day?.high ?: w.temperature, w.temperature)}°"
+    fun cookie(x: Float, y: Float, size: Float) {
+        shape(set.choice("backgroundShape"), x - size / 2, y - size / 2, size, colors.accent)
+        weatherIcon(w.icon, x - size * 0.2f, y - size * 0.38f, size * 0.4f)
+        center("${w.temperature}°", Type(size * 0.25f, 620, 100, 100), colors.onAccent, x + size * 0.015f, y + size * 0.18f)
+    }
+    val line = Type(27f, 520, 100, 100)
+    if (tile.height > tile.width * 0.75f) {
+        val (wide, tall) = tile
+        still(cx, cy) {
+            val size = minOf(wide * 0.56f, tall * 0.54f)
+            val top = cy - tall / 2
+            val large = line.copy(size = wide * 0.088f)
+            cookie(cx, top + tall * 0.35f, size)
+            center(range, fit(range, large, wide * 0.8f, 1000f, 12f), colors.text, cx, top + tall * 0.725f)
+            val sky = large.copy(size = wide * 0.075f)
+            center(elide(w.sky.label, sky, wide * 0.76f), sky, colors.subtext, cx, top + tall * 0.835f)
+        }
+        return@weather
+    }
+    text(range, fit(range, line, 262f, 1000f, 14f), colors.text, 40f, 54f, 0f, 0.5f)
+    weatherIcon(w.icon, 38f, 77f, 34f)
+    text(elide(w.sky.label, line.copy(size = 24f), 214f), line.copy(size = 24f), colors.subtext, 82f, 95f, 0f, 0.5f)
+    rect(318f, 40f, 3f, 68f, 1.5f, colors.accent.alpha(0.45f))
+    // It keeps its distance from the end of the pill and from the line.
+    still(410f, 74f) { cookie(410f, 74f, minOf(132f, 2 * 82 * ease.kx - 16, 2 * 82 * tile.width / 492 - 16)) }
+}

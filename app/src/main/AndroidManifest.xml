@@ -1277,6 +1277,17 @@
                 android:resource="@xml/widget_weather_tomorrow" />
         </receiver>
         <receiver
+            android:name=".widget.TodayWeatherProvider"
+            android:exported="false"
+            android:label="@string/weather_today">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_today" />
+        </receiver>
+        <receiver
             android:name=".widget.UmbrellaWeatherProvider"
             android:exported="false"
             android:label="@string/weather_umbrella">

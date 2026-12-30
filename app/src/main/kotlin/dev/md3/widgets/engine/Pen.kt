@@ -98,6 +98,33 @@ class Pen(
     /** Whether everything is made of glass; then areas get [light]. */
     var glass = false
 
+    /** Bends what lies behind the glass; null without a copy of the wallpaper. */
+    var lens: Lens? = null
+
+    @Suppress("DEPRECATION") // A canvas over a bitmap does know its matrix.
+    private fun pixels(outline: Path) = Path().also { outline.transform(canvas.matrix, it) }
+
+    /** Before an area is filled with [color]: a smaller pane bends what is below it. True if that is the wallpaper itself, which comes after. */
+    private fun lay(outline: Path, color: Int): Boolean {
+        val lens = lens ?: return false
+        if (masks > 0 || color == colors.text || color == colors.subtext || color == colors.card || Color.alpha(color) !in 16..214) return false
+        val shape = pixels(outline)
+        if (lens.free(shape)) return true
+        lens.drop(canvas, shape)
+        return false
+    }
+
+    private fun rounded(r: Float) = Path().apply { addRoundRect(box, r, r, Path.Direction.CW) }
+
+    /** Fills [outline] by [draw], with what glass needs before and after. */
+    private inline fun glazed(outline: () -> Path, size: Float, color: Int, draw: () -> Unit) {
+        val path = if (glass && size >= Glass.LEAST) outline() else null
+        val free = path != null && lay(path, color)
+        draw()
+        if (free) lens?.pane(canvas, pixels(path))
+        if (path != null) light(path, color)
+    }
+
     /** The one that a mask is about to cut gets its light afterwards, along the cut. */
     private var masks = 0
     private var pane = false
@@ -106,11 +133,10 @@ class Pen(
     private fun light(outline: Path, color: Int) {
         if (!glass || color == colors.text || color == colors.subtext || Color.alpha(color) < 16) return
         val body = color == colors.card
-        if (masks > 0) { if (body) pane = true } else Glass.light(canvas, outline, body, colors.dark)
-    }
-
-    private fun lightBox(r: Float, color: Int) {
-        if (glass && minOf(box.width(), box.height()) >= Glass.LEAST) light(Path().apply { addRoundRect(box, r, r, Path.Direction.CW) }, color)
+        if (masks > 0) { if (body) pane = true } else {
+            if (body) lens?.pane(canvas, pixels(outline))
+            Glass.light(canvas, outline, body, colors.dark, lens != null)
+        }
     }
 
     /** A background colour with the widget's own opacity applied. */
@@ -312,8 +338,8 @@ class Pen(
     }
 
     fun rect(x: Float, y: Float, w: Float, h: Float, radius: Float, color: Int) {
-        val s = stroke(Stroke.BOX, null, color, null, x, y, w, h, radius) ?: return boxed(x, y, w, h, radius) { r -> canvas.drawRoundRect(box, r, r, fill(color)); lightBox(r, color) }
-        boxed(s.at[0], s.at[1], s.at[2].coerceAtLeast(0f), s.at[3].coerceAtLeast(0f), s.at[4].coerceAtLeast(0f)) { r -> canvas.drawRoundRect(box, r, r, fill(s.color)); lightBox(r, s.color) }
+        val s = stroke(Stroke.BOX, null, color, null, x, y, w, h, radius) ?: return boxed(x, y, w, h, radius) { r -> glazed({ rounded(r) }, minOf(box.width(), box.height()), color) { canvas.drawRoundRect(box, r, r, fill(color)) } }
+        boxed(s.at[0], s.at[1], s.at[2].coerceAtLeast(0f), s.at[3].coerceAtLeast(0f), s.at[4].coerceAtLeast(0f)) { r -> glazed({ rounded(r) }, minOf(box.width(), box.height()), s.color) { canvas.drawRoundRect(box, r, r, fill(s.color)) } }
     }
 
     /**
@@ -392,8 +418,7 @@ class Pen(
         val s = stroke(Stroke.CIRCLE, null, color, null, x, y, radius)
         even(s?.at?.get(0) ?: x, s?.at?.get(1) ?: y) { x, y ->
             val r = (s?.at?.get(2) ?: radius).coerceAtLeast(0f)
-            canvas.drawCircle(x, y, r, fill(s?.color ?: color))
-            if (glass && r * 2 >= Glass.LEAST) light(Path().apply { addCircle(x, y, r, Path.Direction.CW) }, s?.color ?: color)
+            glazed({ Path().apply { addCircle(x, y, r, Path.Direction.CW) } }, r * 2, s?.color ?: color) { canvas.drawCircle(x, y, r, fill(s?.color ?: color)) }
         }
     }
 
@@ -424,8 +449,8 @@ class Pen(
 
     fun path(path: Path, color: Int) {
         val s = stroke(Stroke.PATH, null, color, path)
-        canvas.drawPath(s?.path ?: path, fill(s?.color ?: color))
-        if (glass) light(s?.path ?: path, s?.color ?: color)
+        val outline = s?.path ?: path
+        glazed({ outline }, Glass.LEAST, s?.color ?: color) { canvas.drawPath(outline, fill(s?.color ?: color)) }
     }
 
     fun stroke(path: Path, thickness: Float, color: Int, round: Boolean = true) {
@@ -586,7 +611,8 @@ class Pen(
         whole { w, h ->
             if (shadows) {
                 box.set(-1f, 0f, w + 1, h + 2)
-                canvas.drawRoundRect(box, radius, radius, fill(Color.BLACK.alpha(0.3f)).apply { maskFilter = BlurMaskFilter(7f, BlurMaskFilter.Blur.NORMAL) })
+                // Through glass its own shadow would show.
+                canvas.drawRoundRect(box, radius, radius, fill(Color.BLACK.alpha(0.3f)).apply { maskFilter = BlurMaskFilter(7f, if (lens != null) BlurMaskFilter.Blur.OUTER else BlurMaskFilter.Blur.NORMAL) })
             }
             rect(0f, 0f, w, h, radius, color)
         }

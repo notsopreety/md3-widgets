@@ -20,6 +20,7 @@ import dev.md3.widgets.engine.Track
 import dev.md3.widgets.engine.Values
 import dev.md3.widgets.engine.WidgetSpec
 import dev.md3.widgets.engine.Samples
+import dev.md3.widgets.engine.Spot
 import dev.md3.widgets.widget.Updater
 import java.io.File
 import java.time.LocalDateTime
@@ -81,7 +82,7 @@ open class ExportReceiver : BroadcastReceiver() {
                 val values = Values(spec.settings) { changes[it] }
                 // A cell of a usual phone is a little higher than wide.
                 val (w, h) = tile?.let { (across, down) -> across * 120f to down * 132f } ?: (spec.width to spec.height)
-                fun draw() = Renderer.draw(context, if (tile == null) spec else spec.forTile(w.toInt(), h.toInt(), values), values, at, dark, (w * scale).toInt(), (h * scale).toInt(), fill = tile != null)
+                fun draw() = Renderer.draw(context, if (tile == null) spec else spec.forTile(w.toInt(), h.toInt(), values), values, at, dark, (w * scale).toInt(), (h * scale).toInt(), fill = tile != null, spot = Spot(100f, 400f, w * scale, h * scale))
                 try {
                     val t0 = System.nanoTime()
                     draw()
@@ -113,7 +114,7 @@ open class ExportReceiver : BroadcastReceiver() {
             for (spec in widgets) {
                 fun draw(changes: Map<String, Any>, moment: Moment = at, width: Int = 120, height: Int = 120, fill: Boolean = false): Int? = try {
                     count++
-                    val picture = Renderer.draw(context, spec, Values(spec.settings) { changes[it] }, moment, false, width, height, fill = fill)
+                    val picture = Renderer.draw(context, spec, Values(spec.settings) { changes[it] }, moment, false, width, height, fill = fill, spot = Spot(100f, 400f, width.toFloat(), height.toFloat()))
                     fun hash(bitmap: Bitmap?) = bitmap?.let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.contentHashCode() }
                     listOf(hash(picture.bitmap), hash(picture.second)).hashCode()
                 } catch (e: RuntimeException) {

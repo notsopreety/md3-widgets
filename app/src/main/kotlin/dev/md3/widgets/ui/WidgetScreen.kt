@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import dev.md3.widgets.R
 import dev.md3.widgets.apps.Apps
 import dev.md3.widgets.engine.Contact
+import dev.md3.widgets.engine.Backdrop
 import dev.md3.widgets.engine.Setting
 import dev.md3.widgets.engine.Sym
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -95,6 +96,7 @@ fun WidgetScreen(scope: WidgetStore.Scope, values: Values, version: Int, changed
         BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
             val preview = @Composable { place: Modifier ->
                 Surface(place.then(modifier), shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    if (values.bool("glass")) BackdropBehind(values.int("shift"))
                     WidgetPreview(scope, version, minute, Modifier.padding(20.dp).fillMaxSize(), tile = true, seconds = true)
                 }
             }
@@ -149,6 +151,7 @@ private fun Options(scope: WidgetStore.Scope, values: Values, changed: Boolean, 
         actions.setups.forEach { setup ->
             item(key = "setup/${setup.title}") { Hint(setup) { actions.grant(setup) } }
         }
+        if (values.bool("glass") && !Backdrop.ready) item(key = "backdrop") { BackdropCard() }
         groups.forEach { (name, settings) -> group(name, settings, values, actions) }
         if (scope.widgetId != null) item(key = "remove") {
             FilledTonalButton(
