@@ -30,14 +30,22 @@ object Wallpaper {
 
     /** The colour the wallpaper is known for, or null if there is none to be had. */
     private var seed by mutableStateOf<Int?>(null)
+    /** Whether light texts are easier to read on the wallpaper; null when nobody knows. */
+    var dim: Boolean? = null
+        private set
     private var source by mutableStateOf(Config.Colours.AUTO)
-    private val made = HashMap<Pair<Int, Boolean>, ColorScheme>()
+    private val made = HashMap<Triple<Int, Float, Boolean>, ColorScheme>()
+
+    /** The palette the user picked for everything, as "key:hue"; "auto" takes the colours from [source]. */
+    private var palette by mutableStateOf(Tint.AUTO)
 
     /** Reads what was known last; [changed] is called on the main thread whenever the wallpaper has other colours. */
     fun start(context: Context, changed: () -> Unit) {
         val prefs = Config.prefs(context)
         seed = if (prefs.contains(SEED)) prefs.getInt(SEED, 0) else null
+        dim = if (prefs.contains(DIM)) prefs.getBoolean(DIM, true) else null
         source = Config.colours(context)
+        palette = prefs.getString(PALETTE, Tint.AUTO)!!
         WallpaperManager.getInstance(context).addOnColorsChangedListener(
             { _, which -> if (which and WallpaperManager.FLAG_SYSTEM != 0) Thread { read(context, changed) }.start() }, Handler(Looper.getMainLooper()),
         )
@@ -52,10 +60,15 @@ object Wallpaper {
         // The first is the most common one, but a grey says little if there is a colour next to it.
         val all = listOfNotNull(colors?.primaryColor, colors?.secondaryColor, colors?.tertiaryColor).map { it.toArgb() }
         val next = all.firstOrNull { chroma(it) >= 2 * GREY } ?: all.maxByOrNull(::chroma)
-        if (next == seed) return
-        Config.prefs(context).edit { if (next == null) remove(SEED) else putInt(SEED, next) }
+        val dark = colors?.primaryColor?.let { it.luminance() < 0.3f }
+        if (next == seed && dark == dim) return
+        Config.prefs(context).edit {
+            if (next == null) remove(SEED) else putInt(SEED, next)
+            if (dark == null) remove(DIM) else putBoolean(DIM, dark)
+        }
         Handler(Looper.getMainLooper()).post {
             seed = next
+            dim = dark
             changed()
         }
     }
@@ -65,19 +78,35 @@ object Wallpaper {
         source = from
     }
 
+    /** The key of the [Tint] for everything, and the hue of a custom one. */
+    val tint: Pair<String, Int> get() = palette.substringBefore(':') to (palette.substringAfter(':', "").toIntOrNull() ?: 200)
+
+    fun paint(context: Context, key: String, hue: Int) {
+        palette = "$key:$hue"
+        Config.prefs(context).edit { putString(PALETTE, palette) }
+    }
+
+    fun ofHue(hue: Int): Int = ColorUtils.M3HCTToColor(hue.toFloat(), 60f, 55f)
+
     /** The seed of the palette in use, or null while it is the phone's. Pictures drawn with another one are out of date. */
-    fun own(context: Context): Int? = when (source) {
+    fun own(context: Context): Int? = tint.let { (key, hue) -> if (key == Tint.CUSTOM) ofHue(hue) else Tint.of(key)?.seed } ?: when (source) {
         Config.Colours.PHONE -> null
         Config.Colours.WALLPAPER -> seed
         Config.Colours.AUTO -> seed?.takeIf { chroma(it) >= GREY && chroma(context.getColor(android.R.color.system_accent1_600)) < GREY }
     }
 
     fun scheme(context: Context, dark: Boolean): ColorScheme {
-        val own = own(context) ?: return if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        return synchronized(made) {
-            if (made.size > 8) made.clear()
-            made.getOrPut(own to dark) { make(own, dark) }
+        tint.let { (key, hue) ->
+            Tint.of(key)?.let { return made(it.seed, it.strength, dark) }
+            if (key == Tint.CUSTOM) return made(ofHue(hue), 48f, dark)
         }
+        val own = own(context) ?: return if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        return made(own, 36f, dark)
+    }
+
+    fun made(seed: Int, strength: Float, dark: Boolean): ColorScheme = synchronized(made) {
+        if (made.size > 40) made.clear()
+        made.getOrPut(Triple(seed, strength, dark)) { make(seed, strength, dark) }
     }
 
     private fun hct(color: Int) = FloatArray(3).also { ColorUtils.colorToM3HCT(color, it) }
@@ -85,13 +114,13 @@ object Wallpaper {
     private fun chroma(color: Int) = hct(color)[1]
 
     /** Material's "tonal spot" palette, the one Android uses itself. A grey wallpaper gives greys. */
-    private fun make(seed: Int, dark: Boolean): ColorScheme {
+    private fun make(seed: Int, chroma: Float, dark: Boolean): ColorScheme {
         val (hue, strength) = hct(seed)
-        val grey = strength < GREY
+        val grey = strength < GREY || chroma == 0f
         fun tones(turn: Float, chroma: Float) = { tone: Int -> Color(ColorUtils.M3HCTToColor((hue + turn) % 360, if (grey) 0f else chroma, tone.toFloat())) }
-        val a = tones(0f, 36f)
-        val b = tones(0f, 16f)
-        val c = tones(60f, 24f)
+        val a = tones(0f, chroma)
+        val b = tones(0f, minOf(chroma, 16f))
+        val c = tones(60f, minOf(chroma, 24f))
         // The library is too rough for tints this faint, above all in the dark: they come out grey or of another
         // hue. So they take their direction from a stronger colour. A tone is the L of LAB.
         val lab = DoubleArray(3).also { ColorUtils.colorToLAB(ColorUtils.M3HCTToColor(hue, 24f, 50f), it) }
@@ -127,4 +156,6 @@ object Wallpaper {
     }
 
     private const val SEED = "wallpaper_seed"
+    private const val DIM = "wallpaper_dim"
+    private const val PALETTE = "palette"
 }

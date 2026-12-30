@@ -35,14 +35,16 @@ object Renderer {
         /** More units around the picture, for the check that looks for drawing beyond its edge. */
         air: Float = 0f,
     ): Picture {
+        val glass = values.bool("glass")
         // A black face needs the light texts of the dark palette, whatever the phone's mode is.
         val black = spec.settings.any { it.key == "useBlackBg" } && values.bool("useBlackBg")
         val night = black || when (values.choice("theme")) {
             "light" -> false
             "dark" -> true
-            else -> dark
+            // Through glass one sees the wallpaper, whatever the phone's mode is.
+            else -> if (glass && placed) Wallpaper.dim ?: dark else dark
         }
-        val colors = Palettes.of(context, values.choice("scheme"), night)
+        val colors = Palettes.of(Tint.scheme(context, values.choice("palette"), values.hue(), night), values.choice("scheme"), night).let { if (glass) Glass.of(it, values.int("clear")) else it }
         fun pen(canvas: Canvas, scale: Float, size: Extent) = Pen(context, canvas, scale, size.width, size.height, colors, values, at)
 
         val design = Extent(spec.width, spec.height)
@@ -94,6 +96,7 @@ object Renderer {
         pen.tile = Extent(tile.width / grow, tile.height / grow)
         pen.placed = placed
         pen.lively = lively
+        pen.glass = glass
         pen.film = film
         pen.tween = tween
         if (missing == null) spec.draw(pen) else pen.notice(missing)

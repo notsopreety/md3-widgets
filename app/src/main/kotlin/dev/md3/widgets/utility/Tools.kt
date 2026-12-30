@@ -269,7 +269,7 @@ val Translator = about("translator_widget", "Translator", Need.TRANSLATION, 240f
 }
 
 // HomeDevicesWidget, for the lamps of a Home Assistant
-val HomeDevices = about("home_devices", "Home", Need.LIGHTS, 240f, 492f) { all: List<Light> ->
+val HomeDevices = about("home_devices", "Home", Need.LIGHTS, 240f, 492f, opens = Opens.HOME) { all: List<Light> ->
     card()
     val on = all.count { it.on }
     val small = Type(12f, 500, 100, 100, slnt = -10)

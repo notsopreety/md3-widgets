@@ -191,7 +191,7 @@ val Bedtime = screen("wellbeing_bedtime", "Bedtime", 492f, own = BEDTIME) { use 
 // VitalsWidget. Without a watch the phone only knows the steps, so they get the whole card, as in the original.
 val Vitals = WidgetSpec(
     "wellbeing_vitals", "Steps", width = 492f, own = listOf(range("goal", "Goal", 8000, 1000, 30000, 500, " steps")),
-    needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.NOTHING,
+    needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.HEALTH,
 ) {
     card()
     val steps = (at.status[Need.STEPS] ?: Need.STEPS.sample(at.now)).today
@@ -210,7 +210,7 @@ internal val GOAL = range("goal", "Goal", 8000, 1000, 30000, 500, " steps")
 
 /** Today's steps on a card, with a bar towards the goal. */
 val StepCard = WidgetSpec(
-    "steps_card", "Steps", own = listOf(GOAL), needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.NOTHING,
+    "steps_card", "Steps", own = listOf(GOAL), needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.HEALTH,
 ) {
     card(Rounding.VERY_LARGE)
     val steps = (at.status[Need.STEPS] ?: Need.STEPS.sample(at.now)).today
@@ -230,7 +230,7 @@ val StepCard = WidgetSpec(
 
 /** A thick ring of steps without a card. */
 val StepDonut = WidgetSpec(
-    "steps_donut", "Steps donut", own = listOf(GOAL), needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.NOTHING, flow = Flow.WHOLE,
+    "steps_donut", "Steps donut", own = listOf(GOAL), needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.HEALTH, flow = Flow.WHOLE,
 ) {
     val steps = (at.status[Need.STEPS] ?: Need.STEPS.sample(at.now)).today
     val share = (steps.toFloat() / set.int("goal")).coerceIn(0f, 1f)
@@ -246,7 +246,7 @@ val StepDonut = WidgetSpec(
 /** The steps on a ring around the feet. */
 val StepRing = WidgetSpec(
     "steps_ring", "Steps ring", own = listOf(range("goal", "Goal", 8000, 1000, 30000, 500, " steps")),
-    needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.NOTHING, flow = Flow.CENTRE,
+    needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.HEALTH, flow = Flow.CENTRE,
 ) {
     card()
     val steps = (at.status[Need.STEPS] ?: Need.STEPS.sample(at.now)).today

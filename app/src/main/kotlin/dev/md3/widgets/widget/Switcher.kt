@@ -11,19 +11,33 @@ import android.media.AudioManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import dev.md3.widgets.engine.Need
+import dev.md3.widgets.engine.Ringer
 
 /** The switches an app may flip itself. The others open the system's own panel, see [Taps]. */
 object Switcher {
     /** Where the user has to allow the switch [name] first; null once they have. */
     fun permit(context: Context, name: String): Intent? = when (name) {
-        "dnd", "silent", "vibrate", "ring" ->
-            if (context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) null
-            // Without it only a phone that is not silent can be told to ring or vibrate.
-            else if (name in listOf("ring", "vibrate") && context.getSystemService(AudioManager::class.java).ringerMode != AudioManager.RINGER_MODE_SILENT) null
+        "dnd" -> if (quietAllowed(context)) null else Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+        // Only the phone's own silent mode is tied to do not disturb, and may not be left without this.
+        "silent", "vibrate", "ring" ->
+            if (quietAllowed(context) || context.getSystemService(AudioManager::class.java).ringerMode != AudioManager.RINGER_MODE_SILENT) null
             else Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
         "rotation" -> if (Settings.System.canWrite(context)) null
         else Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.fromParts("package", context.packageName, null))
         else -> null
+    }
+
+    private fun quietAllowed(context: Context) = context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
+
+    /** Rings and notifications without a sound. Android's own silent mode would turn on do not disturb as well. */
+    private fun hush(audio: AudioManager, on: Boolean) = listOf(AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION).forEach {
+        audio.adjustStreamVolume(it, if (on) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE, 0)
+    }
+
+    fun ringer(audio: AudioManager) = when (audio.ringerMode) {
+        AudioManager.RINGER_MODE_SILENT -> Ringer.SILENT
+        AudioManager.RINGER_MODE_VIBRATE -> Ringer.VIBRATE
+        else -> if (audio.isStreamMute(AudioManager.STREAM_RING) || audio.getStreamVolume(AudioManager.STREAM_RING) == 0) Ringer.SILENT else Ringer.RING
     }
 
     fun flip(context: Context, name: String) {
@@ -47,9 +61,17 @@ object Switcher {
             "rotation" -> context.contentResolver.let {
                 Settings.System.putInt(it, Settings.System.ACCELEROMETER_ROTATION, 1 - Settings.System.getInt(it, Settings.System.ACCELEROMETER_ROTATION, 0))
             }
-            "ring" -> audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+            "ring" -> {
+                audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+                hush(audio, false)
+                // Turned down to nothing before, it would stay silent.
+                if (audio.getStreamVolume(AudioManager.STREAM_RING) == 0) audio.setStreamVolume(AudioManager.STREAM_RING, audio.getStreamMaxVolume(AudioManager.STREAM_RING) / 2, 0)
+            }
             "vibrate" -> audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
-            "silent" -> audio.ringerMode = AudioManager.RINGER_MODE_SILENT
+            "silent" -> {
+                if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+                hush(audio, true)
+            }
             "record_stop" -> context.stopService(Intent(context, RecordService::class.java))
         }
         Updater.news(context, Need.SWITCHES)

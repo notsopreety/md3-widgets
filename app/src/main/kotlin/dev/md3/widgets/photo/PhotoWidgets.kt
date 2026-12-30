@@ -29,7 +29,7 @@ private val PHOTO = Setting.Photo("photo", "Photo", "Look")
 private fun photo(id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), needs: Set<Need<*>> = emptySet(), flow: Flow = Flow.SPREAD, draw: Pen.() -> Unit) =
     WidgetSpec(
         id, name, width = width, height = height, own = listOf(PHOTO) + own, needs = needs,
-        pace = if (needs.isEmpty()) Pace.DAY else Pace.QUARTER, opens = Opens.NOTHING, flow = flow, draw = draw,
+        pace = if (needs.isEmpty()) Pace.DAY else Pace.QUARTER, opens = Opens.PHOTOS, flow = flow, draw = draw,
     )
 
 /** The chosen picture inside [outline]; until there is one, an example that says what to do. */

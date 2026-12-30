@@ -259,7 +259,7 @@ private val STEM by lazy {
 
 /** Nothing but buttons: only its settings change how it looks. */
 internal fun still(id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), draw: Pen.() -> Unit) =
-    WidgetSpec(id, name, width = width, height = height, own = own, pace = Pace.DAY, opens = Opens.NOTHING, draw = draw)
+    WidgetSpec(id, name, width = width, height = height, own = own, pace = Pace.DAY, opens = Opens.BLUETOOTH, draw = draw)
 
 /** Not from the shell: a card as full as the earbuds are. */
 val EarbudsFill = bluetooth("earbuds_fill", "Earbuds that fill up") { device ->

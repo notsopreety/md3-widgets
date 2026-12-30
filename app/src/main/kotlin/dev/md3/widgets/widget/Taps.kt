@@ -7,11 +7,8 @@ import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.provider.AlarmClock
-import android.media.audiofx.AudioEffect
 import android.net.Uri
 import android.provider.CalendarContract
-import android.provider.ContactsContract
 import android.provider.Settings
 import dev.md3.widgets.DeskActivity
 import dev.md3.widgets.HelperActivity
@@ -27,45 +24,26 @@ object Taps {
     private const val VALUE = "value"
     private const val WIDGET = "widget"
 
-    /** Digital Wellbeing, where the phone has it. */
-    private const val WELLBEING = "android.settings.ACTION_DIGITAL_WELLBEING_SETTINGS"
-
     fun of(context: Context, spec: WidgetSpec, widgetId: Int, action: Action): PendingIntent? = when (action.name) {
         "none" -> null
         Action.SETTINGS -> activity(context, widgetId, WidgetActivity.intent(context, widgetId))
         Action.OPEN -> when (spec.opens) {
-            Opens.CLOCK -> activity(context, widgetId, Intent(AlarmClock.ACTION_SHOW_ALARMS))
-            Opens.WEATHER -> of(context, spec, widgetId, Action(Action.REFRESH))
-            Opens.BATTERY -> activity(context, widgetId, Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
-            Opens.STORAGE -> activity(context, widgetId, Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
-            Opens.BLUETOOTH -> activity(context, widgetId, Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-            Opens.APP -> null // So are its buttons.
-            Opens.DATA -> activity(context, widgetId, Intent(Settings.ACTION_DATA_USAGE_SETTINGS))
+            Opens.APP, Opens.SWITCH, Opens.NOTHING -> null // So are its buttons, or the whole widget is one.
             Opens.COMPASS -> of(context, spec, widgetId, Action(Action.COMPASS))
-            Opens.SWITCH -> null // The whole widget is a zone.
-            Opens.PLAYER -> TrackSource.open(context) ?: activity(context, widgetId, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC))
-            Opens.SCREEN -> activity(context, widgetId, Intent(WELLBEING).takeIf { it.resolveActivity(context.packageManager) != null } ?: Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-            Opens.HEALTH -> activity(
-                context, widgetId,
-                Intent("android.health.connect.action.HEALTH_HOME_SETTINGS").takeIf { it.resolveActivity(context.packageManager) != null } ?: WidgetActivity.intent(context, widgetId),
-            )
-            Opens.CONTACTS -> activity(context, widgetId, Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI))
+            Opens.PLAYER -> TrackSource.open(context) ?: launch(context, widgetId, spec.opens.launch)
             Opens.DATES -> of(context, spec, widgetId, Action(Action.EDIT, "dates"))
             Opens.TASKS -> of(context, spec, widgetId, Action(Action.EDIT, "tasks"))
-            Opens.NOTES -> of(context, spec, widgetId, Action(Action.EDIT, "notes"))
-            Opens.TRANSLATE -> of(context, spec, widgetId, Action(Action.EDIT, "translate"))
-            Opens.MAIL -> of(context, spec, widgetId, Action(Action.LAUNCH, "mail"))
-            Opens.SEARCH -> of(context, spec, widgetId, Action(Action.LAUNCH, "search"))
-            Opens.ASSISTANT -> of(context, spec, widgetId, Action(Action.LAUNCH, "assistant"))
             Opens.GITHUB -> of(context, spec, widgetId, Action(Action.WEB, "github.com/${GithubSource.login(context)}"))
-            Opens.NOTHING -> null
-            Opens.CALENDAR -> activity(context, widgetId, Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build()))
+            // Until there is a picture, a tap is for choosing one.
+            Opens.PHOTOS -> if (empty(context, spec, widgetId)) of(context, spec, widgetId, Action(Action.SETTINGS)) else launch(context, widgetId, spec.opens.launch)
+            else -> launch(context, widgetId, spec.opens.launch)
         }
+        Action.OTHER -> of(context, spec, widgetId, WidgetStore.values(context, WidgetStore.Scope(spec, widgetId)).text(Action.OTHER_APP).let { if (it.isEmpty()) Action(Action.SETTINGS) else Action(Action.APP, it) })
         Action.NEW_EVENT -> activity(context, widgetId, Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI))
         Action.DIAL -> activity(context, widgetId, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", action.value, null)))
         Action.MESSAGE -> activity(context, widgetId, Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", action.value, null)))
         Action.APP -> ComponentName.unflattenFromString(action.value)?.let { activity(context, widgetId, Intent.makeMainActivity(it)) }
-        Action.EDIT -> activity(context, widgetId, DeskActivity.intent(context, action.value))
+        Action.EDIT -> if (action.value == "note:0") launch(context, widgetId, "note_new") else activity(context, widgetId, DeskActivity.intent(context, action.value))
         Action.LAUNCH, Action.WEB, Action.SHELF -> activity(context, widgetId, HelperActivity.intent(context, action))
         Action.SWITCH -> when (action.value) {
             "output" -> activity(context, widgetId, Intent(Settings.Panel.ACTION_VOLUME))
@@ -84,6 +62,13 @@ object Taps {
             else -> broadcast(context, widgetId, action)
         }
         else -> broadcast(context, widgetId, action)
+    }
+
+    /** What to open is only looked up at the tap: apps come and go, and what one phone has is missing on the next. */
+    private fun launch(context: Context, id: Int, key: String) = activity(context, id, HelperActivity.intent(context, Action(Action.LAUNCH, key)))
+
+    private fun empty(context: Context, spec: WidgetSpec, id: Int) = WidgetStore.values(context, WidgetStore.Scope(spec, id)).let { values ->
+        spec.settings.filterIsInstance<Setting.Photo>().all { values.text(it.key).isEmpty() }
     }
 
     /** A page of this app starts anew: one left open for another widget would only come to the front. */

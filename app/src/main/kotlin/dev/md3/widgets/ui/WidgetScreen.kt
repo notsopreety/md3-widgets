@@ -180,7 +180,7 @@ private fun LazyListScope.group(name: String, settings: List<Setting>, values: V
             ) {
                 when (setting) {
                     is Setting.Toggle -> ToggleRow(setting, values.bool(setting.key)) { put(setting, it) }
-                    is Setting.Choice -> ChoiceRow(setting, values.choice(setting.key)) { put(setting, it) }
+                    is Setting.Choice -> ChoiceRow(setting, values.choice(setting.key), values.hue()) { put(setting, it) }
                     is Setting.Range -> RangeRow(setting, values.int(setting.key)) { put(setting, it) }
                     is Setting.Photo -> PickRow(setting.label, null, values.text(setting.key).isNotEmpty(), { actions.pick(setting) }) { put(setting, "") }
                     is Setting.App -> AppRow(setting, values.text(setting.key)) { put(setting, it) }
@@ -220,8 +220,9 @@ internal fun ToggleRow(setting: Setting.Toggle, on: Boolean, put: (Boolean) -> U
 }
 
 @Composable
-private fun ChoiceRow(setting: Setting.Choice, selected: String, put: (String) -> Unit) = Column(row) {
+private fun ChoiceRow(setting: Setting.Choice, selected: String, hue: Int, put: (String) -> Unit) = Column(row) {
     Text(setting.label, style = MaterialTheme.typography.titleMedium)
+    if (setting.key == "palette") return@Column PalettePicker(selected, hue, onSelect = put)
     if (setting.key == WidgetStore.SCHEME) return@Column SchemePicker(selected, put)
     val short = setting.options.size <= 3 && setting.options.all { it.second.length <= 10 }
     if (short) {
@@ -292,7 +293,7 @@ private fun AppRow(setting: Setting.App, id: String, put: (String) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val app = remember(id) { Apps.load(context, id) }
     PickRow(setting.label, app?.name, id.isNotEmpty(), { open = true }) { put("") }
-    if (open) AppPicker({ open = false }, put)
+    if (open) AppPicker({ open = false }, choose = put)
 }
 
 /** [detail] says what is chosen. */

@@ -95,8 +95,26 @@ class Pen(
         zones += Zone(ease.x(x), ease.y(y), w * ease.kx, h * ease.ky, action, label)
     }
 
+    /** Whether everything is made of glass; then areas get [light]. */
+    var glass = false
+
+    /** The one that a mask is about to cut gets its light afterwards, along the cut. */
+    private var masks = 0
+    private var pane = false
+
+    /** Light on an area that was just filled with [color], if it is made of glass. */
+    private fun light(outline: Path, color: Int) {
+        if (!glass || color == colors.text || color == colors.subtext || Color.alpha(color) < 16) return
+        val body = color == colors.card
+        if (masks > 0) { if (body) pane = true } else Glass.light(canvas, outline, body, colors.dark)
+    }
+
+    private fun lightBox(r: Float, color: Int) {
+        if (glass && minOf(box.width(), box.height()) >= Glass.LEAST) light(Path().apply { addRoundRect(box, r, r, Path.Direction.CW) }, color)
+    }
+
     /** A background colour with the widget's own opacity applied. */
-    fun tint(color: Int): Int = if (set.bool("tint")) color.fade(set.int("tintOpacity") / 100f) else color
+    fun tint(color: Int): Int = if (glass) color else if (set.bool("tint")) color.fade(set.int("tintOpacity") / 100f) else color
 
     // Text
 
@@ -294,8 +312,8 @@ class Pen(
     }
 
     fun rect(x: Float, y: Float, w: Float, h: Float, radius: Float, color: Int) {
-        val s = stroke(Stroke.BOX, null, color, null, x, y, w, h, radius) ?: return boxed(x, y, w, h, radius) { r -> canvas.drawRoundRect(box, r, r, fill(color)) }
-        boxed(s.at[0], s.at[1], s.at[2].coerceAtLeast(0f), s.at[3].coerceAtLeast(0f), s.at[4].coerceAtLeast(0f)) { r -> canvas.drawRoundRect(box, r, r, fill(s.color)) }
+        val s = stroke(Stroke.BOX, null, color, null, x, y, w, h, radius) ?: return boxed(x, y, w, h, radius) { r -> canvas.drawRoundRect(box, r, r, fill(color)); lightBox(r, color) }
+        boxed(s.at[0], s.at[1], s.at[2].coerceAtLeast(0f), s.at[3].coerceAtLeast(0f), s.at[4].coerceAtLeast(0f)) { r -> canvas.drawRoundRect(box, r, r, fill(s.color)); lightBox(r, s.color) }
     }
 
     /**
@@ -372,7 +390,11 @@ class Pen(
     fun circle(x: Float, y: Float, radius: Float, color: Int) {
         val radius = radius * within(x, y, radius)
         val s = stroke(Stroke.CIRCLE, null, color, null, x, y, radius)
-        even(s?.at?.get(0) ?: x, s?.at?.get(1) ?: y) { x, y -> canvas.drawCircle(x, y, (s?.at?.get(2) ?: radius).coerceAtLeast(0f), fill(s?.color ?: color)) }
+        even(s?.at?.get(0) ?: x, s?.at?.get(1) ?: y) { x, y ->
+            val r = (s?.at?.get(2) ?: radius).coerceAtLeast(0f)
+            canvas.drawCircle(x, y, r, fill(s?.color ?: color))
+            if (glass && r * 2 >= Glass.LEAST) light(Path().apply { addCircle(x, y, r, Path.Direction.CW) }, s?.color ?: color)
+        }
     }
 
     fun ring(x: Float, y: Float, radius: Float, thickness: Float, color: Int) {
@@ -403,6 +425,7 @@ class Pen(
     fun path(path: Path, color: Int) {
         val s = stroke(Stroke.PATH, null, color, path)
         canvas.drawPath(s?.path ?: path, fill(s?.color ?: color))
+        if (glass) light(s?.path ?: path, s?.color ?: color)
     }
 
     fun stroke(path: Path, thickness: Float, color: Int, round: Boolean = true) {
@@ -618,10 +641,17 @@ class Pen(
     fun masked(outline: Path, block: () -> Unit) {
         val saved = canvas.saveLayer(null, null)
         val shape = cut(outline)
+        val outer = pane
+        pane = false
+        masks++
         block()
+        masks--
+        val shines = pane
+        pane = outer
         val mask = Path(shape).apply { fillType = Path.FillType.INVERSE_WINDING }
         canvas.drawPath(mask, fill(Color.BLACK).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
         canvas.restoreToCount(saved)
+        if (shines) light(shape, colors.card)
     }
 
     /** Lets [block] show only as much as [opacity] says along the way from ([x1], [y1]) to ([x2], [y2]). */

@@ -252,7 +252,6 @@ quote_day | A quote a day and who said it. Tap for another one.
 facts_lamp | A fact under a hanging lamp. Tap for another one.
 > Games | Small games that need only taps.
 tic_tac_toe | Against the phone, a clever phone or a friend.
-snake | Snake at your own pace: one step per tap.
 dice | A die that rolls when you tap it.
 > Wellbeing | Screen time, sleep, water, steps and breaks.
 wellbeing_screen_ring | Today's screen time as a ring of your most used apps.
@@ -300,3 +299,35 @@ health_calories | The calories you burned today. From Health Connect.
 health_exercise | Minutes of exercise today, and the days you reached your goal. From Health Connect.
 health_body | Your latest weight and blood oxygen. From Health Connect.
 health_day | Steps, heart, sleep, energy and screen time in one tall view. From Health Connect.
+weather_pebble | Temperature, sky and the highs and lows on one smooth stone.
+weather_cairn | Three stones stacked: sky, day and temperature.
+weather_pebbles | A big stone for now, four small ones for wind, humidity, rain and UV.
+weather_pebble_hours | The next hours, a stone each.
+weather_pebble_week | The week as stones between the lowest and the highest temperature.
+weather_bento | Tiles of different sizes with one fact each.
+weather_curve | The temperature of the next hours as a line.
+weather_tomorrow | Today beside tomorrow, and which is warmer.
+weather_umbrella | Whether to take an umbrella.
+weather_wear | What to put on for how it feels outside.
+weather_thermometer | A thermometer between the low and the high of the day.
+weather_numeral | The temperature as large as the tile.
+screen_pebbles | Screen time and the four most used apps on stones.
+screen_gauge | What is left of your daily limit on a gauge.
+screen_dial | Your hours on the phone around a 24-hour dial.
+screen_compare | Today beside a usual day.
+screen_top | The app that took the most of the day.
+screen_strip | The day as a strip, brighter where the phone was used more.
+screen_sentence | Your screen time in a sentence.
+screen_unlock_dots | A dot for every unlock.
+screen_left | Time left of your daily limit.
+screen_streak | The last seven days, ticked when within the limit.
+screen_nights | When you put the phone down on the last nights.
+clock_pebbles | Hours and minutes on two stones.
+date_pebble | Weekday and date on two stones.
+battery_pebble | A stone as full as the battery.
+steps_pebble | Steps on a stone, the share of the goal on a smaller one.
+media_pebble | The cover as a stone, with title and keys.
+ai_bar | Ask your AI, by text, voice or camera.
+ai_trio | Three AIs of your choice side by side.
+ai_shape | A key for one AI in a shape.
+notes_sticky | Your newest note as a sticky note.

@@ -185,3 +185,6 @@ object Palettes {
         }
     }
 }
+
+/** How well [ink] stands out from [paper]; what is behind a see-through one is not known, so its own colour counts. */
+fun contrast(ink: Int, paper: Int): Double = androidx.core.graphics.ColorUtils.calculateContrast(ink, paper or (0xFF shl 24))

@@ -18,7 +18,7 @@ import dev.md3.widgets.engine.choice
 private fun steps(
     id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), flow: Flow = Flow.SPREAD, draw: Pen.(Steps, Int) -> Unit,
 ) = WidgetSpec(
-    id, name, width = width, height = height, own = listOf(GOAL) + own, needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.NOTHING, flow = flow,
+    id, name, width = width, height = height, own = listOf(GOAL) + own, needs = setOf(Need.STEPS), requires = Need.STEPS, pace = Pace.NEWS, opens = Opens.HEALTH, flow = flow,
 ) { draw(at.status[Need.STEPS] ?: Need.STEPS.sample(at.now), set.int("goal")) }
 
 /** A week of steps against the goal. */

@@ -2,7 +2,9 @@
 
 package dev.md3.widgets.ui
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +54,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.md3.widgets.Launches
 import dev.md3.widgets.R
 import dev.md3.widgets.engine.Languages
 import dev.md3.widgets.engine.Need
@@ -242,6 +245,14 @@ private fun NoteCard(note: Note, save: (Note) -> Unit, remove: (Note) -> Unit) =
         }
         TextButton({ remove(note) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.remove)) }
     }
+    val context = LocalContext.current
+    if (Launches.has(context, Launches.KEEP)) FilledTonalButton({
+        try {
+            context.startActivity(Launches.toKeep(title.trim(), text.trimEnd()))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.no_app, Toast.LENGTH_SHORT).show()
+        }
+    }, shapes = ButtonDefaults.shapes(), enabled = title.isNotBlank() || text.isNotBlank()) { Text(stringResource(R.string.send_to_keep)) }
 }
 
 @Composable

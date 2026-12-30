@@ -4,6 +4,14 @@ import dev.md3.widgets.engine.WidgetSpec
 
 /** The versions of the app and what they brought, newest first. A new widget is listed here once. */
 enum class Release(val label: String, added: String = "", updated: String = "") {
+    V05("0.5", added = """
+    weather_pebble weather_cairn weather_pebbles weather_pebble_hours weather_pebble_week weather_bento weather_curve weather_tomorrow
+    weather_umbrella weather_wear weather_thermometer weather_numeral
+    screen_pebbles screen_gauge screen_dial screen_compare screen_top screen_strip screen_sentence screen_unlock_dots screen_left screen_streak screen_nights
+    clock_pebbles date_pebble battery_pebble steps_pebble media_pebble ai_bar ai_trio ai_shape notes_sticky
+    """, updated = """
+    sound_slide sound_keys search_pixel android_search_bar quick_actions ai_chat notes_widget notes_widget_2x1
+    """),
     V04("0.4", added = """
     screen_week screen_hours screen_apps screen_bubbles screen_pill screen_fill screen_unlocks screen_split
     steps_week steps_hours steps_pill steps_fill steps_days health_rings health_rings_wide health_heart
@@ -15,7 +23,7 @@ enum class Release(val label: String, added: String = "", updated: String = "") 
     """),
     V03("0.3", updated = """
     water_glass water_reminder todo_focus todo_board todo_column timer_countdown timer_stopwatch timer_pomodoro
-    dice tic_tac_toe snake quote_day facts_lamp proverb facts sound_keys sound_slide switch_panel
+    dice tic_tac_toe quote_day facts_lamp proverb facts sound_keys sound_slide switch_panel
     search_pixel android_search_bar media_circular circular_media media_halo media_poster media_stage media_bar media_four
     media_pill_keys media_lyrics media_android
     """),
@@ -27,7 +35,7 @@ enum class Release(val label: String, added: String = "", updated: String = "") 
     facts_lamp hotspot_pill hotspot_shape location_pill location_shape media_bar media_four media_pill_keys media_stage
     mobile_data_pill mobile_data_shape name_plate photo_clock photo_name photo_pair proverb quote_day rotation_pill rotation_shape
     screen_mood search_centre search_dots search_four search_panel search_ribbon search_round search_sides search_tiles search_tray
-    search_trio snake sound_keys sound_mode sound_slide steps_card steps_donut steps_ring switch_panel tic_tac_toe torch_pill
+    search_trio sound_keys sound_mode sound_slide steps_card steps_donut steps_ring switch_panel tic_tac_toe torch_pill
     torch_shape vibrate_shape visibility_shape watch_battery weather_corner weather_details weather_humidity weather_large
     weather_stickers weather_sun weather_uv weather_visibility weather_wind wifi_shape wind_shape
     """),

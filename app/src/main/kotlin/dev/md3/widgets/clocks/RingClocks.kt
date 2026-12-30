@@ -2,7 +2,7 @@ package dev.md3.widgets.clocks
 
 import android.graphics.Color
 import android.graphics.Path
-import androidx.core.graphics.ColorUtils
+import dev.md3.widgets.engine.contrast
 import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Family
 import dev.md3.widgets.engine.Pen
@@ -133,7 +133,7 @@ val CirclePointerClock = WidgetSpec(
     )
     circle(cx, cy, 43.2f, colors.pillFill)
     // The original's tone, except in the palettes where nobody could read it.
-    val readable = ColorUtils.calculateContrast(colors.inner, colors.pillFill) >= 2
+    val readable = contrast(colors.inner, colors.pillFill) >= 2
     center(two((at.hour24 + 11) % 12 + 1), sans(33.6f), if (readable) colors.inner.alpha(0.95f) else colors.onPillFill, cx, cy + 1.92f)
     if (set.bool("enableGlassReflection")) glass(placed(Shapes.unit("Circle"), 0f, 0f, 240f), 240f)
 }

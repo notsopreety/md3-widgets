@@ -8,6 +8,8 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- To open the clock app: its pages are closed to apps without it. Asks the user nothing. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- Weather, only after a city is entered, and the network symbol of the Wear OS clock. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -183,6 +185,21 @@
             android:parentActivityName=".MainActivity"
             android:taskAffinity=""
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Notes shared from Google Keep and other apps. -->
+        <activity
+            android:name=".ShareActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/add_to_notes"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Md3Widgets.Invisible">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".HelperActivity"
@@ -809,6 +826,17 @@
                 android:resource="@xml/widget_clock_four_tones" />
         </receiver>
         <receiver
+            android:name=".widget.PebbleClockProvider"
+            android:exported="false"
+            android:label="@string/clock_pebbles">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_pebbles" />
+        </receiver>
+        <receiver
             android:name=".widget.ForecastWeatherProvider"
             android:exported="false"
             android:label="@string/weather_forecast">
@@ -1161,6 +1189,138 @@
                 android:resource="@xml/widget_wind_shape" />
         </receiver>
         <receiver
+            android:name=".widget.PebbleWeatherProvider"
+            android:exported="false"
+            android:label="@string/weather_pebble">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_pebble" />
+        </receiver>
+        <receiver
+            android:name=".widget.CairnWeatherProvider"
+            android:exported="false"
+            android:label="@string/weather_cairn">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_cairn" />
+        </receiver>
+        <receiver
+            android:name=".widget.PebblesWeatherProvider"
+            android:exported="false"
+            android:label="@string/weather_pebbles">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_pebbles" />
+        </receiver>
+        <receiver
+            android:name=".widget.PebbleHoursProvider"
+            android:exported="false"
+            android:label="@string/weather_pebble_hours">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_pebble_hours" />
+        </receiver>
+        <receiver
+            android:name=".widget.PebbleWeekProvider"
+            android:exported="false"
+            android:label="@string/weather_pebble_week">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_pebble_week" />
+        </receiver>
+        <receiver
+            android:name=".widget.BentoWeatherProvider"
+            android:exported="false"
+            android:label="@string/weather_bento">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_bento" />
+        </receiver>
+        <receiver
+            android:name=".widget.CurveWeatherProvider"
+            android:exported="false"
+            android:label="@string/weather_curve">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_curve" />
+        </receiver>
+        <receiver
+            android:name=".widget.TomorrowWeatherProvider"
+            android:exported="false"
+            android:label="@string/weather_tomorrow">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_tomorrow" />
+        </receiver>
+        <receiver
+            android:name=".widget.UmbrellaWeatherProvider"
+            android:exported="false"
+            android:label="@string/weather_umbrella">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_umbrella" />
+        </receiver>
+        <receiver
+            android:name=".widget.WearWeatherProvider"
+            android:exported="false"
+            android:label="@string/weather_wear">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_wear" />
+        </receiver>
+        <receiver
+            android:name=".widget.ThermometerWeatherProvider"
+            android:exported="false"
+            android:label="@string/weather_thermometer">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_thermometer" />
+        </receiver>
+        <receiver
+            android:name=".widget.NumeralWeatherProvider"
+            android:exported="false"
+            android:label="@string/weather_numeral">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_numeral" />
+        </receiver>
+        <receiver
             android:name=".widget.NeuralDateProvider"
             android:exported="false"
             android:label="@string/calendar_neural">
@@ -1368,6 +1528,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_moon" />
+        </receiver>
+        <receiver
+            android:name=".widget.PebbleDateProvider"
+            android:exported="false"
+            android:label="@string/date_pebble">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_date_pebble" />
         </receiver>
         <receiver
             android:name=".widget.ShapePlayerProvider"
@@ -1588,6 +1759,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_media_bar" />
+        </receiver>
+        <receiver
+            android:name=".widget.PebblePlayerProvider"
+            android:exported="false"
+            android:label="@string/media_pebble">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_media_pebble" />
         </receiver>
         <receiver
             android:name=".widget.ShapePhotoProvider"
@@ -1874,6 +2056,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_earbuds_fill" />
+        </receiver>
+        <receiver
+            android:name=".widget.PebbleBatteryProvider"
+            android:exported="false"
+            android:label="@string/battery_pebble">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_battery_pebble" />
         </receiver>
         <receiver
             android:name=".widget.ResourceTilesProvider"
@@ -2448,6 +2641,39 @@
                 android:resource="@xml/widget_ai_chat" />
         </receiver>
         <receiver
+            android:name=".widget.AiBarProvider"
+            android:exported="false"
+            android:label="@string/ai_bar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ai_bar" />
+        </receiver>
+        <receiver
+            android:name=".widget.AiTrioProvider"
+            android:exported="false"
+            android:label="@string/ai_trio">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ai_trio" />
+        </receiver>
+        <receiver
+            android:name=".widget.AiShapeProvider"
+            android:exported="false"
+            android:label="@string/ai_shape">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ai_shape" />
+        </receiver>
+        <receiver
             android:name=".widget.SearchRibbonProvider"
             android:exported="false"
             android:label="@string/search_ribbon">
@@ -2578,6 +2804,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_notes_widget_2x1" />
+        </receiver>
+        <receiver
+            android:name=".widget.StickyNoteProvider"
+            android:exported="false"
+            android:label="@string/notes_sticky">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_notes_sticky" />
         </receiver>
         <receiver
             android:name=".widget.InboxProvider"
@@ -2899,17 +3136,6 @@
                 android:resource="@xml/widget_tic_tac_toe" />
         </receiver>
         <receiver
-            android:name=".widget.SnakeProvider"
-            android:exported="false"
-            android:label="@string/snake">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_snake" />
-        </receiver>
-        <receiver
             android:name=".widget.DiceProvider"
             android:exported="false"
             android:label="@string/dice">
@@ -3119,6 +3345,127 @@
                 android:resource="@xml/widget_screen_split" />
         </receiver>
         <receiver
+            android:name=".widget.ScreenPebblesProvider"
+            android:exported="false"
+            android:label="@string/screen_pebbles">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_pebbles" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenGaugeProvider"
+            android:exported="false"
+            android:label="@string/screen_gauge">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_gauge" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenDialProvider"
+            android:exported="false"
+            android:label="@string/screen_dial">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_dial" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenCompareProvider"
+            android:exported="false"
+            android:label="@string/screen_compare">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_compare" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenTopProvider"
+            android:exported="false"
+            android:label="@string/screen_top">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_top" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenStripProvider"
+            android:exported="false"
+            android:label="@string/screen_strip">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_strip" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenSentenceProvider"
+            android:exported="false"
+            android:label="@string/screen_sentence">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_sentence" />
+        </receiver>
+        <receiver
+            android:name=".widget.UnlockDotsProvider"
+            android:exported="false"
+            android:label="@string/screen_unlock_dots">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_unlock_dots" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenLeftProvider"
+            android:exported="false"
+            android:label="@string/screen_left">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_left" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenStreakProvider"
+            android:exported="false"
+            android:label="@string/screen_streak">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_streak" />
+        </receiver>
+        <receiver
+            android:name=".widget.ScreenNightsProvider"
+            android:exported="false"
+            android:label="@string/screen_nights">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_nights" />
+        </receiver>
+        <receiver
             android:name=".widget.StepWeekProvider"
             android:exported="false"
             android:label="@string/steps_week">
@@ -3172,6 +3519,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_steps_days" />
+        </receiver>
+        <receiver
+            android:name=".widget.PebbleStepsProvider"
+            android:exported="false"
+            android:label="@string/steps_pebble">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_steps_pebble" />
         </receiver>
         <receiver
             android:name=".widget.HealthRingsProvider"

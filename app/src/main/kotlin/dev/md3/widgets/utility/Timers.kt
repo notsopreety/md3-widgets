@@ -2,6 +2,7 @@ package dev.md3.widgets.utility
 
 import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Need
+import dev.md3.widgets.engine.Opens
 import dev.md3.widgets.engine.Pace
 import dev.md3.widgets.engine.Pen
 import dev.md3.widgets.engine.Rounding
@@ -33,7 +34,7 @@ private fun seconds(left: Long) = (left + 999) / 1000
 
 // PomodoroWidget
 val PomodoroTimer = about(
-    "timer_pomodoro", "Pomodoro", Need.TIMERS, flow = Flow.CENTRE,
+    "timer_pomodoro", "Pomodoro", Need.TIMERS, opens = Opens.TIMER, flow = Flow.CENTRE,
     own = listOf(
         range("focus", "Focus", 25, 5, 90, 5, " min"), range("break", "Break", 5, 1, 30, 1, " min"),
         range("longBreak", "Long break", 15, 5, 60, 5, " min"), range("cycles", "Rounds before it", 4, 1, 8, 1), toggle("wavyRing", "Wavy ring"),
@@ -77,7 +78,7 @@ val PomodoroTimer = about(
 }
 
 // StopwatchWidget; hundredths only show while it stands
-val StopwatchTimer = about("timer_stopwatch", "Stopwatch", Need.TIMERS, pace = Pace.MINUTE) { timers ->
+val StopwatchTimer = about("timer_stopwatch", "Stopwatch", Need.TIMERS, opens = Opens.TIMER, pace = Pace.MINUTE) { timers ->
     card()
     val watch = timers.stopwatch
     val time = watch.time(millis())
@@ -102,7 +103,7 @@ val StopwatchTimer = about("timer_stopwatch", "Stopwatch", Need.TIMERS, pace = P
 
 // CountdownWidget
 val CountdownTimer = about(
-    "timer_countdown", "Timer", Need.TIMERS,
+    "timer_countdown", "Timer", Need.TIMERS, opens = Opens.TIMER,
     own = listOf(
         range("preset1", "First preset", 1, 1, 120, 1, " min"), range("preset2", "Second preset", 5, 1, 120, 1, " min"),
         range("preset3", "Third preset", 10, 1, 120, 1, " min"), range("preset4", "Fourth preset", 25, 1, 120, 1, " min"),

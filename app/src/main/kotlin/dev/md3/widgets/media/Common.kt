@@ -3,6 +3,7 @@ package dev.md3.widgets.media
 import android.graphics.Color
 import android.graphics.Path
 import androidx.core.graphics.ColorUtils
+import dev.md3.widgets.engine.contrast
 import dev.md3.widgets.engine.Action
 import dev.md3.widgets.engine.Extent
 import dev.md3.widgets.engine.Flow
@@ -96,9 +97,9 @@ internal class Album(colors: WidgetColors, val tone: Int) {
 
     /** The shell's mixing can put grey on grey; a cover never makes a text unreadable here. */
     private fun readable(color: Int, on: Int): Int {
-        if (ColorUtils.calculateContrast(color, on) >= 4.0) return color
+        if (contrast(color, on) >= 4.0) return color
         val end = if (ColorUtils.calculateLuminance(on) > 0.18) Color.BLACK else Color.WHITE
-        return (1..10).map { mix(end, color, it / 10f) }.first { ColorUtils.calculateContrast(it, on) >= 4.0 || it == end }
+        return (1..10).map { mix(end, color, it / 10f) }.first { contrast(it, on) >= 4.0 || it == end }
     }
 }
 

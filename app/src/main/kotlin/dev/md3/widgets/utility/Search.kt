@@ -28,10 +28,10 @@ private fun bar(id: String, name: String, width: Float, height: Float, own: List
     extent = { Extent(mapOf("2x1" to 480f, "3x1" to 720f, "4x1" to 960f)[set.choice("aspectRatio")] ?: 340f, 60f) }, flow = flow, draw = draw,
 )
 
-private fun Pen.pick(key: String) = Launch.of(set.choice(key))
+internal fun Pen.pick(key: String) = Launch.of(set.choice(key))
 
 private fun Pen.symbol(launch: Launch, size: Float, color: Int, x: Float, y: Float) =
-    if (launch == Launch.ASSISTANT) logo(Logos.spark, size, color, x, y) else icon(launch.symbol, size, color, x, y, 1)
+    if (launch.thinks) logo(Logos.spark, size, color, x, y) else icon(launch.symbol, size, color, x, y, 1)
 
 // AndroidSearchBarWidget
 val AndroidSearchBar = bar(
@@ -102,10 +102,10 @@ val PixelSearchBar = tool(
     val first = bar - 94 * big
     text(elide(set.text("hint").ifEmpty { "Search" }, style, first - 26 * big - 66 * big), style, colors.subtext, 66f * big, middle, 0f, 0.5f)
     listOf("action1" to first, "action2" to bar - 38 * big).forEach { (key, x) ->
-        icon(pick(key).symbol, 26f * big, colors.text, x, middle)
+        symbol(pick(key), 26f * big, colors.text, x, middle)
         launch(pick(key), x - 27 * big, 0f, 54f * big, high)
     }
-    icon(pick("action3").symbol, 30f * big, colors.onAccent, left + key / 2, top + middle, 1)
+    symbol(pick("action3"), 30f * big, colors.onAccent, left + key / 2, top + middle)
     launch(pick("action3"), left, top, key, high)
 }
 
@@ -141,16 +141,18 @@ val SearchShortcuts = tool(
 // QuickActionsWidget
 val QuickActions = tool(
     "quick_actions", "Quick actions",
-    own = listOf(Launch.setting("bottomButton1", "Left button", Launch.TRANSLATOR), Launch.setting("bottomButton2", "Right button", Launch.PHONE)),
+    own = listOf(Launch.mind("mind"), Launch.setting("bottomButton1", "Left button", Launch.TRANSLATOR), Launch.setting("bottomButton2", "Right button", Launch.PHONE)),
     opens = Opens.ASSISTANT,
 ) {
     shadowed(shadows) { corners(0f, 0f, 240f, 240f, 48f, 48f, Rounding.WINDOW, Rounding.WINDOW, tint(colors.card)) }
     rect(16f, 16f, 208f, 64f, 32f, colors.accent)
     val style = Type(17f, 500, 100, 100)
-    val left = 120 - (22 + 10 + measure("Assistant", style)) / 2
+    val mind = pick("mind")
+    val name = if (mind == Launch.ASSISTANT) "Assistant" else mind.label
+    val left = 120 - (22 + 10 + measure(name, style)) / 2
     logo(Logos.spark, 22f, colors.onAccent, left + 11, 48f)
-    text("Assistant", style, colors.onAccent, left + 32, 48f, 0f, 0.5f)
-    launch(Launch.ASSISTANT, 16f, 16f, 208f, 64f)
+    text(name, style, colors.onAccent, left + 32, 48f, 0f, 0.5f)
+    launch(mind, 16f, 16f, 208f, 64f)
     listOf("bottomButton1" to 16f, "bottomButton2" to 126f).forEach { (key, x) ->
         val one = pick(key)
         rect(x, 96f, 98f, 128f, Rounding.NORMAL, colors.inner)
@@ -161,11 +163,13 @@ val QuickActions = tool(
 }
 
 // AiChatWidget
-val AiChat = tool("ai_chat", "Assistant", opens = Opens.ASSISTANT) {
+val AiChat = tool("ai_chat", "Assistant", own = listOf(Launch.mind("mind")), opens = Opens.ASSISTANT) {
+    val mind = pick("mind")
+    zone(0f, 0f, width, height, mind.action, mind.label)
     card(Rounding.WINDOW)
     logo(Logos.spark, 56f, colors.accent, 120f, 48f)
     val style = plain(17f, bold = true)
     center("How can I help you", style, colors.text, 120f, 130 - style.height * 0.55f)
     center("with today?", style, colors.text, 120f, 130 + style.height * 0.55f)
-    button(16f, 180f, 208f, 44f, Sym.edit, "Ask something", colors.inner, colors.subtext, Launch.ASSISTANT.action, symbolSize = 18f, style = plain(16f), left = Rounding.NORMAL)
+    button(16f, 180f, 208f, 44f, Sym.edit, if (mind == Launch.ASSISTANT) "Ask something" else "Ask ${mind.label}", colors.inner, colors.subtext, mind.action, symbolSize = 18f, style = plain(16f), left = Rounding.NORMAL)
 }

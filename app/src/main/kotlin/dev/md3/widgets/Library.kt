@@ -33,6 +33,7 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
         NagasakiClock, NagasakiText,
         QuarterClock, ShapeMarksClock, FacesClock, BubbleClock, OrbitClock, AlarmRoundClock, AlarmSlantClock, DrumClock,
         HalvesClock, StoneClock, StencilClock, LensClock, SlimClock, SplitClock, DayPillClock, FourTonesClock,
+        PebbleClock,
     )),
     WEATHER("Weather", "weather", listOf(
         ForecastWeather, HourlyWeather, CardWeather, NeuralWeather, NeuralSquareWeather, MonolithWeather, DaylightWeather,
@@ -40,16 +41,18 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
         PillWeather, TypographyWeather, IconWeather, ShapeWeather, ExpressiveWeather, CircleWeather, NothingWeather,
         WindWeather, HumidityWeather, VisibilityWeather, UvWeather,
         DetailsWeather, CornerWeather, StickerWeather, LargeWeather, SunWeather, VisibilityShape, WindShape,
+        PebbleWeather, CairnWeather, PebblesWeather, PebbleHours, PebbleWeek, BentoWeather, CurveWeather, TomorrowWeather,
+        UmbrellaWeather, WearWeather, ThermometerWeather, NumeralWeather,
     )),
     DATES("Calendar", "date", listOf(
         NeuralDate, MonthGridDate, NextEventDate, BannerDate, TypeDate, ShapesDate, StackDate, TileDate, MinimalDate,
         NeuralSquareDate, AgendaDate, ThreeDaysDate, WeekAgendaDate, MonthTallDate, WeekStripDate, PillDate,
-        TimeBars, YearDots, Moon,
+        TimeBars, YearDots, Moon, PebbleDate,
     )),
     MEDIA("Music", "player", listOf(
         ShapePlayer, WatchPlayer, HaloPlayer, DeckPlayer, PosterPlayer, CoverPlayer, AndroidPlayer, VinylPlayer,
         NeuralPlayer, NeuralFadePlayer, NeuralSquarePlayer, NeuralTallPlayer, CompactPlayer, CdPlayer, RingPlayer, LyricsPlayer,
-        PillKeysPlayer, FourPlayer, StagePlayer, BarPlayer,
+        PillKeysPlayer, FourPlayer, StagePlayer, BarPlayer, PebblePlayer,
     )),
     PHOTO("Photos", "photo", listOf(
         ShapePhoto, CirclePhoto, SquarePhoto, WidePhoto, TallPhoto, FramedPhoto, WeatherPhoto, TemperaturePhoto,
@@ -58,7 +61,7 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
     DEVICES("Devices", "battery", listOf(
         DeviceList, SmallDeviceList, DeviceFillCards, PhoneBattery, BarsBattery, CableBattery,
         EarbudsDevice, StemDevice, HeadphoneDevice, HeadphoneCookieDevice,
-        RingBattery, DotsBattery, LiquidBattery, WatchBattery, EarbudsFill,
+        RingBattery, DotsBattery, LiquidBattery, WatchBattery, EarbudsFill, PebbleBattery,
     )),
     RESOURCES("Resources", "monitor", listOf(
         ResourceTiles, ResourceColumns, ResourceFillCards, RamPill, DiskPill, CpuPill, DottedRam, DottedDisk, DottedCpu, DataUsage,
@@ -73,20 +76,21 @@ enum class Category(val label: String, val noun: String, val widgets: List<Widge
         AppShape, AppPill, Folder, FolderShape, AppRow, AppGrid,
     )),
     UTILITY("Utilities", "", listOf(
-        Greeting, AtAGlance, PixelSearchBar, SearchShortcuts, AndroidSearchBar, SearchPill, QuickActions, AiChat,
+        Greeting, AtAGlance, PixelSearchBar, SearchShortcuts, AndroidSearchBar, SearchPill, QuickActions, AiChat, AiBar, AiTrio, AiShape,
         SearchRibbon, SearchTiles, SearchTrio, SearchFour, SearchPanel, SearchRound, SearchDots, SearchTray, SearchCentre, SearchSides,
-        Notes, NotesWide, Inbox, InboxWide, Quote,
+        Notes, NotesWide, StickyNote, Inbox, InboxWide, Quote,
         TodoFocus, TodoBoard, TodoColumn, CountdownTimer, StopwatchTimer, PomodoroTimer, WaterGlass, WaterReminder,
         Converter, Translator, Shelf, ShelfWide, ShelfTall, FavoritesGrid, FavoritesRow, HomeDevices, GithubWide, GithubTall,
         NextAlarmClock, Compass, NamePlate, Proverb, Facts, QuoteOfTheDay, FactLamp,
     )),
     GAMES("Games", "", listOf(
-        TicTacToe, Snake, Dice,
+        TicTacToe, Dice,
     )),
     WELLBEING("Wellbeing", "", listOf(
         ScreenRing, ScreenLimits, Bedtime, DayBalance, Vitals, Break, StepRing, StepCard, StepDonut, ScreenMood,
         ScreenWeek, ScreenHours, ScreenApps, ScreenBubbles, ScreenPill, ScreenFill, ScreenUnlocks, ScreenSplit,
-        StepWeek, StepHours, StepPill, StepFill, StepDays,
+        ScreenPebbles, ScreenGauge, ScreenDial, ScreenCompare, ScreenTop, ScreenStrip, ScreenSentence, UnlockDots, ScreenLeft, ScreenStreak, ScreenNights,
+        StepWeek, StepHours, StepPill, StepFill, StepDays, PebbleSteps,
         HealthRings, HealthRingsWide, HeartRate, HeartDay, SleepNight, SleepWeek, SleepRing,
         HealthTiles, Distance, Calories, Exercise, Body, HealthDayTall,
     )),

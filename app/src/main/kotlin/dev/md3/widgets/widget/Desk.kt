@@ -82,16 +82,22 @@ object Desk {
 
     // Notes
 
-    fun notes(context: Context) = list(context, "notes") { Note(it.getLong("id"), it.getString("title"), it.getString("text")) }
+    fun notes(context: Context) = list(context, "notes") { Note(it.getLong("id"), it.getString("title"), it.getString("text"), it.optBoolean("keep")) }
 
     fun put(context: Context, note: Note) = notes(context).let { all ->
         saveNotes(context, if (all.any { it.id == note.id }) all.map { if (it.id == note.id) note else it } else listOf(note) + all)
     }
 
+    /** Takes a note that was shared; one [fromKeep] takes the place of the same note shared earlier. */
+    fun take(context: Context, title: String, text: String, fromKeep: Boolean) = notes(context).let { all ->
+        val old = all.firstOrNull { fromKeep && it.keep && (if (title.isEmpty()) it.text == text else it.title == title) }
+        put(context, Note(old?.id ?: System.currentTimeMillis(), title.take(200), text.take(10_000), fromKeep))
+    }
+
     fun drop(context: Context, note: Long) = saveNotes(context, notes(context).filter { it.id != note })
 
     private fun saveNotes(context: Context, all: List<Note>) {
-        save(context, "notes", all) { JSONObject().put("id", it.id).put("title", it.title).put("text", it.text) }
+        save(context, "notes", all) { JSONObject().put("id", it.id).put("title", it.title).put("text", it.text).put("keep", it.keep) }
         Updater.news(context, Need.NOTES)
     }
 

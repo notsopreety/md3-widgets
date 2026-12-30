@@ -47,6 +47,12 @@ if len(set(keys)) != len(keys):
     sys.exit("Two widgets share an id: " + ", ".join(sorted({k for k in keys if keys.count(k) > 1})))
 
 
+# Wide ones whose size is not in their declaration, because it follows from what they show.
+for kotlin, _, w in widgets:
+    if w["key"] in {"clock_digital", "clock_ios", "clock_halves", "clock_stones", "clock_stencil", "clock_lens", "bluetooth_fill_cards"}:
+        w["width"], w["height"] = 492.0, 240.0
+
+
 def cells(size):
     return max(1, round(size / 120))
 

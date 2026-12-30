@@ -5,6 +5,7 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Path
 import androidx.core.graphics.ColorUtils
+import dev.md3.widgets.engine.contrast
 import dev.md3.widgets.engine.Flow
 import dev.md3.widgets.engine.Action
 import dev.md3.widgets.engine.Family
@@ -177,7 +178,7 @@ val ShapePlayer = media(
 }
 
 private fun readableOn(color: Int, fill: Int): Int {
-    if (ColorUtils.calculateContrast(color, fill) >= 3.0) return color
+    if (contrast(color, fill) >= 3.0) return color
     return mix(if (ColorUtils.calculateLuminance(fill) > 0.18) Color.BLACK else Color.WHITE, color, 0.7f)
 }
 

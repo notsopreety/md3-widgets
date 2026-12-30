@@ -44,6 +44,7 @@ import dev.md3.widgets.ThemeMode
 import dev.md3.widgets.engine.Need
 import dev.md3.widgets.engine.Setting
 import dev.md3.widgets.engine.Sym
+import dev.md3.widgets.engine.Tint
 import dev.md3.widgets.engine.Wallpaper
 import dev.md3.widgets.engine.range
 import dev.md3.widgets.engine.toggle
@@ -65,6 +66,7 @@ fun SettingsScreen(granter: Granter, version: Int, onBack: () -> Unit) {
         item { SectionHeader(stringResource(R.string.appearance)) }
         item { ThemeCard() }
         item { SourceCard() }
+        item { PaletteCard() }
         item {
             RowGroup {
                 GroupRow(
@@ -86,6 +88,11 @@ fun SettingsScreen(granter: Granter, version: Int, onBack: () -> Unit) {
         item { CommonCard(LOOK) }
         item { SectionHeader(stringResource(R.string.behaviour)) }
         item { BehaviourCard() }
+        item { SectionHeader(stringResource(R.string.ai)) }
+        item { MindCard() }
+        item { SectionHeader(stringResource(R.string.opens)) }
+        item { SlotRows() }
+        item { NotesCard() }
         item { SectionHeader(stringResource(R.string.weather)) }
         item { PlaceCard(granter, version) }
         item { SectionHeader(stringResource(R.string.you)) }
@@ -179,7 +186,24 @@ private fun CommonCard(settings: List<Setting>) {
     }
 }
 
-private val LOOK = listOf(toggle("shadow", "Shadow", false), toggle("tint", "See-through background", false))
+/** One palette for the app and all widgets that have none of their own. */
+@Composable
+private fun PaletteCard() {
+    val context = LocalContext.current
+    val (key, hue) = Wallpaper.tint
+    fun put(key: String, hue: Int) {
+        Wallpaper.paint(context, key, hue)
+        Updater.refresh(context, moving = false)
+    }
+    ExpressiveCard {
+        Text(stringResource(R.string.palette), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.palette_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PalettePicker(key, hue, stringResource(R.string.automatic)) { put(it, hue) }
+        if (key == Tint.CUSTOM) RangeRow(range("hue", stringResource(R.string.hue), 200, 0, 350, 10, "°"), hue) { put(key, it) }
+    }
+}
+
+private val LOOK = listOf(toggle("glass", "Liquid glass", false), range("clear", "Clearness of the glass", 60, 10, 100, 10, "%"), toggle("shadow", "Shadow", false), toggle("tint", "See-through background", false))
 
 private val GOALS = listOf(
     range("goal", "Steps a day", 8000, 1000, 30000, 500), range("sleepGoal", "Sleep, hours", 8, 4, 12, 1),

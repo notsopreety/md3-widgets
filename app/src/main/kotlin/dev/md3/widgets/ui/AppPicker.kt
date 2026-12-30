@@ -40,9 +40,9 @@ import dev.md3.widgets.apps.Apps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** All installed apps in a sheet. Icons are read as they scroll into view. */
+/** All installed apps in a sheet, under [none] for not choosing any. Icons are read as they scroll into view. */
 @Composable
-fun AppPicker(close: () -> Unit, choose: (String) -> Unit) {
+fun AppPicker(close: () -> Unit, none: String? = null, choose: (String) -> Unit) {
     val context = LocalContext.current.applicationContext
     val apps by produceState(emptyList<Pair<String, String>>()) { value = withContext(Dispatchers.IO) { Apps.list(context) } }
     var search by remember { mutableStateOf("") }
@@ -53,6 +53,9 @@ fun AppPicker(close: () -> Unit, choose: (String) -> Unit) {
             label = { Text(stringResource(R.string.search_apps)) }, singleLine = true, shape = RoundedCornerShape(16.dp),
         )
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+            if (none != null && search.isBlank()) item(key = "") {
+                Text(none, Modifier.fillMaxWidth().clickable { choose(""); close() }.padding(horizontal = 24.dp, vertical = 20.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            }
             items(apps.filter { it.second.contains(search.trim(), ignoreCase = true) }, key = { it.first }) { (id, name) ->
                 Row(
                     Modifier.fillMaxWidth().clickable { choose(id); close() }.padding(horizontal = 24.dp, vertical = 8.dp).heightIn(min = 48.dp),

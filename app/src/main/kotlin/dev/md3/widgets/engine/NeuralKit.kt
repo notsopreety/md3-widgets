@@ -18,6 +18,7 @@ class NeuralKit(val pen: Pen) {
     val tag = if (standard) c.accent else c.text
 
     fun card() {
+        if (pen.glass) return pen.card(Rounding.VERY_LARGE)
         val low = if (c.dark) c.m3.surfaceContainerLow.toArgb() else c.m3.surfaceContainerLowest.toArgb()
         val surface = pen.tint(if (standard) mix(low, c.accent, if (c.dark) 0.90f else 0.94f) else c.card)
         val light = if (c.dark) mix(c.onAccent, c.accent, 0.78f) else c.accent

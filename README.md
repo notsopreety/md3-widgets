@@ -1,6 +1,6 @@
 # MD3 Widgets
 
-288 home screen widgets in Material 3 Expressive, coloured by your wallpaper (Material You): clocks,
+319 home screen widgets in Material 3 Expressive, coloured by your wallpaper (Material You): clocks,
 weather, calendar, music, photos, devices and Bluetooth, resources, system, apps, utilities, games,
 wellbeing, people and dates. Each one can be customised by kind or one by one. Most designs are ported
 from the desktop widgets of the Quickshell setup ii-p3drovfx. [WIDGETS.md](WIDGETS.md) shows all of them.
@@ -51,6 +51,19 @@ size and differ only in brightness, so that the old and the new picture cover ea
 **Colours.** They come from Android's palette. Some phones hand out a grey or fixed one instead; then
 `engine/Wallpaper.kt` takes the wallpaper's colours and makes the palette itself. *Settings > Colours
 from* chooses between the two.
+
+A palette from `engine/Tint.kt` can take their place, for everything or for one widget.
+
+**Liquid glass.** `engine/Glass.kt` makes a widget's areas see-through and lays light along their edges. Android
+lets no widget blur or bend the wallpaper behind it, so that part of real glass is missing. On the home screen
+glass is light or dark as the wallpaper is, not as the phone's mode is.
+
+**What a tap opens.** `Launches.kt` finds the weather, health, clock and other apps that are installed; the user
+can pick others, and which AI answers, under *Settings > AI* and *Apps to open*. `HelperActivity` tries one after
+the other until one opens.
+
+**Google Keep.** Google gives apps no access to the notes of a private account. Notes shared from Keep to this app
+(`ShareActivity`) show on the note widgets and are replaced when shared again; there is no sync by itself.
 
 **Nothing is cut.** In a tile narrower or lower than the design, `Pen.within` keeps round things inside.
 The debug build checks every widget in many tile shapes: `am broadcast -n <app>/dev.md3.widgets.ExportReceiver

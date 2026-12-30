@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,6 +29,16 @@ class HelperActivity : ComponentActivity() {
         val consent = result.data
         if (result.resultCode == Activity.RESULT_OK && consent != null) RecordService.start(this, consent)
         finish()
+    }
+
+    /** What is left to try, and when the last one was started. */
+    private var rest = emptyList<Intent>()
+    private var since = 0L
+
+    /** Lens only opens for someone who waits for its answer. If that comes at once, it did not open. */
+    private val answered = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (BuildConfig.DEBUG) Log.i("Helper", "answer ${result.resultCode} after ${SystemClock.elapsedRealtime() - since} ms")
+        if (result.resultCode != Activity.RESULT_OK && SystemClock.elapsedRealtime() - since < BLINK && rest.isNotEmpty()) open(rest) else finish()
     }
 
     private val name get() = intent.getStringExtra(NAME)
@@ -51,9 +63,15 @@ class HelperActivity : ComponentActivity() {
 
     /** The first of [intents] that some app answers. */
     private fun open(intents: List<Intent>) {
-        val started = intents.any {
+        val started = intents.withIndex().any { (i, it) ->
             try {
-                startActivity(it)
+                if (it.data?.scheme == "google") {
+                    rest = intents.drop(i + 1)
+                    since = SystemClock.elapsedRealtime()
+                    answered.launch(it)
+                    return
+                }
+                startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 true
             } catch (_: ActivityNotFoundException) {
                 false
@@ -86,6 +104,9 @@ class HelperActivity : ComponentActivity() {
     companion object {
         private const val NAME = "name"
         private const val VALUE = "value"
+
+        /** Milliseconds in which nobody has seen anything yet. */
+        private const val BLINK = 900L
 
         fun intent(context: Context, action: Action): Intent = Intent(context, HelperActivity::class.java)
             .setAction("${action.name}/${action.value}").putExtra(NAME, action.name).putExtra(VALUE, action.value)

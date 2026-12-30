@@ -11,6 +11,7 @@ import dev.md3.widgets.engine.Ringer
 import dev.md3.widgets.engine.Rounding
 import dev.md3.widgets.engine.Shapes
 import dev.md3.widgets.engine.Switches
+import dev.md3.widgets.engine.Setting
 import dev.md3.widgets.engine.Sym
 import dev.md3.widgets.engine.Type
 import dev.md3.widgets.engine.WidgetSpec
@@ -114,8 +115,8 @@ val VibrateShape = shaped("vibrate_shape", "Vibrate", "Cookie6Sided", "vibrate")
 
 private val Ringer.symbol get() = when (this) { Ringer.RING -> Sym.notifications; Ringer.VIBRATE -> Sym.vibration; Ringer.SILENT -> Sym.notifications_off }
 
-private fun sound(id: String, name: String, height: Float, draw: Pen.(Ringer) -> Unit) =
-    WidgetSpec(id, name, height = height, needs = setOf(Need.SWITCHES), requires = Need.SWITCHES, pace = Pace.NEWS, opens = Opens.SWITCH) {
+private fun sound(id: String, name: String, width: Float = 240f, height: Float = 240f, own: List<Setting> = emptyList(), flow: Flow = Flow.SPREAD, draw: Pen.(Ringer) -> Unit) =
+    WidgetSpec(id, name, width = width, height = height, own = own, flow = flow, needs = setOf(Need.SWITCHES), requires = Need.SWITCHES, pace = Pace.NEWS, opens = Opens.SWITCH) {
         draw((at.status[Need.SWITCHES] ?: Need.SWITCHES.sample(at.now)).ringer)
     }
 
@@ -124,7 +125,7 @@ private fun Pen.choose(mode: Ringer, x: Float, y: Float, w: Float, h: Float) {
 }
 
 /** Three keys; the one that is on turns into a cookie or lights up. */
-val SoundKeys = sound("sound_keys", "Sound keys", 240f) { now ->
+val SoundKeys = sound("sound_keys", "Sound keys") { now ->
     fun key(mode: Ringer, x: Float, y: Float, w: Float, h: Float) {
         val on = mode == now
         val content = if (on) colors.onAccent else colors.text
@@ -139,15 +140,26 @@ val SoundKeys = sound("sound_keys", "Sound keys", 240f) { now ->
     key(Ringer.RING, 126f, 126f, 114f, 114f)
 }
 
-/** A slide with three places. */
-val SoundSlide = sound("sound_slide", "Sound slide", 120f) { now ->
-    card(60f)
-    val knob = snug(92f)
+/** A slide with three places, along the longer side of its tile. */
+val SoundSlide = sound("sound_slide", "Sound slide", 240f, 120f, listOf(choice("way", "Direction", "auto", "auto" to "Automatic", "across" to "Across", "down" to "Upright")), Flow.OWN) { now ->
+    val across = when (set.choice("way")) { "across" -> true; "down" -> false; else -> width >= height }
+    // Told to lie across a high tile it takes a strip of it, and the other way round.
+    val thick = if (across) minOf(height, width / 2) else minOf(width, height / 2)
+    val long = if (across) width else height
+    val x0 = if (across) 0f else (width - thick) / 2
+    val y0 = if (across) (height - thick) / 2 else 0f
+    shadowed(shadows) { rect(x0, y0, if (across) long else thick, if (across) thick else long, thick / 2, tint(colors.card)) }
+    val step = (long - thick) / 2
+    val knob = minOf(thick * 0.78f, 2 * (step - 5) - thick * 0.32f)
     listOf(Ringer.SILENT, Ringer.VIBRATE, Ringer.RING).forEachIndexed { i, mode ->
-        val x = 60f + 60 * i
-        if (mode == now) badge("Cookie9Sided", x - knob / 2, 60 - knob / 2, knob, colors.accent, mode.symbol, knob * 0.45f, colors.onAccent)
-        else circle(x, 60f, 7f, colors.subtext)
-        choose(mode, 80f * i, 0f, 80f, 120f)
+        // Upright, loud is at the top.
+        val along = thick / 2 + step * if (across) i else 2 - i
+        val x = if (across) along else x0 + thick / 2
+        val y = if (across) y0 + thick / 2 else along
+        if (mode == now) badge("Cookie9Sided", x - knob / 2, y - knob / 2, knob, colors.accent, mode.symbol, knob * 0.45f, colors.onAccent)
+        else icon(mode.symbol, thick * 0.24f, colors.subtext, x, y)
+        val part = long / 3 * if (across) i else 2 - i
+        if (across) choose(mode, part, 0f, long / 3, height) else choose(mode, 0f, part, width, long / 3)
     }
 }
 

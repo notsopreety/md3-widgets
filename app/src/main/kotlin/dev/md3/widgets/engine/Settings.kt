@@ -97,6 +97,9 @@ class Values(settings: List<Setting>, private val read: (String) -> Any?) {
         return (read(key) as? Int ?: setting.default).coerceIn(setting.min, setting.max)
     }
 
+    /** Of a palette of the user's own. */
+    fun hue(): Int = if (byKey["hue"] is Setting.Range) int("hue") else 200
+
     /** "default" for a setting the widget does not have. */
     fun choice(key: String): String {
         val setting = byKey[key] as? Setting.Choice ?: return "default"

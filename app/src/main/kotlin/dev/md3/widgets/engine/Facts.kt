@@ -193,7 +193,8 @@ data class Tasks(
     val doneToday: Int,
 )
 
-data class Note(val id: Long, val title: String, val text: String)
+/** With [keep] it came from Google Keep, where it is changed too. */
+data class Note(val id: Long, val title: String, val text: String, val keep: Boolean = false)
 
 /** A timer. Times are milliseconds since 1970, [left] milliseconds. */
 data class Countdown(val id: Long, val seconds: Int, val end: Long, val left: Long, val paused: Boolean, val finished: Boolean) {

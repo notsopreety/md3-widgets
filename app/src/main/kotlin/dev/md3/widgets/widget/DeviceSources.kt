@@ -174,11 +174,7 @@ object SwitchSource : Source<Switches>(Need.SWITCHES) {
             night = Updater.isNight(context),
             torch = Torch.on,
             quiet = context.getSystemService(NotificationManager::class.java).currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL,
-            ringer = when (audio.ringerMode) {
-                AudioManager.RINGER_MODE_SILENT -> Ringer.SILENT
-                AudioManager.RINGER_MODE_VIBRATE -> Ringer.VIBRATE
-                else -> Ringer.RING
-            },
+            ringer = Switcher.ringer(audio),
             rotation = Settings.System.getInt(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1,
             airplane = Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1,
             hotspot = context.registerReceiver(null, IntentFilter(HOTSPOT))?.getIntExtra("wifi_state", 0) == 13,

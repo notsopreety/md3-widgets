@@ -14,7 +14,7 @@ private fun search(id: String, name: String, width: Float, height: Float, own: L
 private fun Pen.job(key: String) = Launch.of(set.choice(key))
 
 private fun Pen.sign(launch: Launch, size: Float, color: Int, x: Float, y: Float) =
-    if (launch == Launch.ASSISTANT) logo(Logos.spark, size, color, x, y) else icon(launch.symbol, size, color, x, y, 1)
+    if (launch.thinks) logo(Logos.spark, size, color, x, y) else icon(launch.symbol, size, color, x, y, 1)
 
 /** The button [key] on a shape of [size] around a point. */
 private fun Pen.key(key: String, plate: String, x: Float, y: Float, wide: Float, fill: Int, content: Int) {

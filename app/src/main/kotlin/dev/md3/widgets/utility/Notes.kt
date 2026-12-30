@@ -50,7 +50,7 @@ private fun Pen.notes(all: List<Note>, x: Float, y: Float, w: Float, h: Float) =
                 line += 4 + paragraph(if (item) text.trim().drop(2) else text.trim(), style, colors.subtext, x + if (item) 32 else 12, line, w - if (item) 44 else 24, 8)
             }
         }
-        zone(x, top, w, minOf(h, height - top), edit("note:${note.id}"), note.title.ifBlank { "Untitled note" })
+        zone(x, top, w, minOf(h, height - top), if (note.keep) Action(Action.LAUNCH, "keep") else edit("note:${note.id}"), note.title.ifBlank { "Untitled note" })
         top += h + 8
     }
 }

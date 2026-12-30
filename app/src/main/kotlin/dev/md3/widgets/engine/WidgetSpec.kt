@@ -40,8 +40,12 @@ class WidgetSpec(
 ) {
     val settings: List<Setting> = own + Common.filter { it.key !in without && (it.key != "fit" || flow != Flow.WHOLE) } + Setting.Choice(
         "tap", "When tapped", if (opens == Opens.NOTHING) Action.SETTINGS else Action.OPEN,
-        listOfNotNull((Action.OPEN to opens.label).takeIf { opens != Opens.NOTHING }, Action.SETTINGS to "Customise", "none" to "Nothing"), "Behaviour",
-    )
+        listOfNotNull(
+            (Action.OPEN to opens.label).takeIf { opens != Opens.NOTHING }, (Action.REFRESH to "Refresh").takeIf { opens == Opens.WEATHER },
+            // Where the whole widget is made of buttons there is nothing left to tap.
+            (Action.OTHER to "Open an app").takeIf { opens != Opens.SWITCH && opens != Opens.APP }, Action.SETTINGS to "Customise", "none" to "Nothing",
+        ), "Behaviour",
+    ) + listOfNotNull(Setting.App(Action.OTHER_APP, "App to open", "Behaviour") { it.choice("tap") == Action.OTHER }.takeIf { opens != Opens.SWITCH && opens != Opens.APP })
 
     companion object {
         /** For clocks that are only text on the wallpaper. */
@@ -49,13 +53,17 @@ class WidgetSpec(
 
         /** What every widget has, as in the shell. */
         val Common = listOf(
+            Setting.Choice("palette", "Palette", "auto", Tint.options, "Appearance"),
+            Setting.Range("hue", "Hue", 200, 0, 350, 10, "Appearance", "°") { it.choice("palette") == Tint.CUSTOM },
             Setting.Choice("scheme", "Colours", "default", Palettes.schemes, "Appearance"),
             Setting.Choice(
                 "theme", "Light or dark", "system",
                 listOf("system" to "System", "light" to "Light", "dark" to "Dark"), "Appearance",
             ),
-            Setting.Toggle("tint", "See-through background", false, "Appearance"),
-            Setting.Range("tintOpacity", "Background opacity", 55, 0, 100, 5, "Appearance", "%") { it.bool("tint") },
+            Setting.Toggle("glass", "Liquid glass", false, "Appearance"),
+            Setting.Range("clear", "Clearness", 60, 10, 100, 10, "Appearance", "%") { it.bool("glass") },
+            Setting.Toggle("tint", "See-through background", false, "Appearance", visible = { !it.bool("glass") }),
+            Setting.Range("tintOpacity", "Background opacity", 55, 0, 100, 5, "Appearance", "%") { it.bool("tint") && !it.bool("glass") },
             Setting.Toggle("shadow", "Shadow", false, "Appearance"),
             Setting.Choice("fit", "In its tile", "fill", listOf("fill" to "Fills it", "keep" to "Keeps its shape"), "Appearance"),
             Setting.Range("scale", "Size", 100, 50, 100, 5, "Appearance", "%"),

@@ -32,6 +32,10 @@ data class Action(val name: String, val value: String = "") {
         /** A text message to the number in the value. */
         const val MESSAGE = "message"
 
+        /** As a choice for a tap: the app in the widget's setting [OTHER_APP]. */
+        const val OTHER = "other"
+        const val OTHER_APP = "tapApp"
+
         /** An installed app, by its launcher activity. */
         const val APP = "app"
 
@@ -70,11 +74,12 @@ data class Zone(val x: Float, val y: Float, val width: Float, val height: Float,
  */
 enum class Pace(val minutes: Int) { NEWS(1), MINUTE(1), QUARTER(15), DAY(24 * 60) }
 
-/** Where a tap on a widget leads, with the name of that choice in its settings. */
-enum class Opens(val label: String) {
-    CLOCK("Open clock"), WEATHER("Refresh"), CALENDAR("Open calendar"), BATTERY("Open battery usage"), STORAGE("Open device info"),
-    BLUETOOTH("Open Bluetooth"), SWITCH("Switch"), PLAYER("Open player"),
-    SCREEN("Open Digital Wellbeing"), HEALTH("Open Health Connect"), CONTACTS("Open contacts"), DATES("Edit dates"), TASKS("Edit tasks"), NOTES("Edit notes"),
-    MAIL("Open mail"), TRANSLATE("Open translator"), GITHUB("Open GitHub"), ASSISTANT("Open assistant"), SEARCH("Search"),
-    APP("Open"), DATA("Open data usage"), COMPASS("Find north"), NOTHING("Nothing"),
+/** Where a tap on a widget leads, with the name of that choice in its settings and what [Action.LAUNCH] calls it. */
+enum class Opens(val label: String, val launch: String = "") {
+    CLOCK("Open clock", "clock"), WEATHER("Open weather app", "weather"), CALENDAR("Open calendar", "calendar"), BATTERY("Open battery usage", "battery"),
+    STORAGE("Open device info", "device"), BLUETOOTH("Open Bluetooth", "bluetooth"), SWITCH("Switch"), PLAYER("Open player", "music"),
+    SCREEN("Open Digital Wellbeing", "screen"), HEALTH("Open health app", "health"), CONTACTS("Open contacts", "contacts"), DATES("Edit dates"), TASKS("Edit tasks"),
+    NOTES("Open notes", "notes"), MAIL("Open mail", "mail"), TRANSLATE("Open translator", "translator"), GITHUB("Open GitHub"), ASSISTANT("Open your AI", "assistant"),
+    SEARCH("Search", "search"), APP("Open"), DATA("Open data usage", "data_use"), COMPASS("Find north"), PHOTOS("Open photos", "photos"), TIMER("Open timers", "timer"),
+    HOME("Open Home Assistant", "home_app"), NOTHING("Nothing"),
 }
